@@ -25,6 +25,9 @@
 
 ## 🛠️ Cài đặt & Khởi chạy (Getting Started)
 
+Yêu cầu: **Node.js 22.12+ (nhánh 22 LTS) hoặc 24+**, npm và Docker Desktop đang chạy.
+Hướng dẫn đầy đủ, xử lý lỗi và minh chứng: [Backend/PostgreSQL](docs/backend-setup.md).
+
 ### 1. Clone repository
 ```bash
 git clone https://github.com/huyhandsome77/IPS_G1.10.git
@@ -36,12 +39,16 @@ Tạo file `.env` từ file mẫu:
 ```bash
 copy .env.example .env
 ```
-Cập nhật chuỗi kết nối Database `DATABASE_URL` trong file `.env`.
+Đổi `POSTGRES_PASSWORD` thành mật khẩu local của bạn và cập nhật cùng mật khẩu trong
+`DATABASE_URL`. File mẫu chỉ chứa placeholder; không commit `.env` hay mật khẩu thật.
+macOS/Linux dùng `cp .env.example .env`.
 
 ### 3. Cài đặt thư viện & Đồng bộ CSDL
 ```bash
-npm install
-npx prisma migrate dev
+npm ci
+npm run db:up
+npm run db:migrate
+npm run db:check
 ```
 
 ### 4. Khởi chạy dự án
@@ -49,6 +56,9 @@ npx prisma migrate dev
 npm run dev
 ```
 Mở trình duyệt truy cập: [http://localhost:3000](http://localhost:3000)
+
+Kiểm tra [http://localhost:3000/api/health/db](http://localhost:3000/api/health/db):
+HTTP 200 với `{"status":"ok","database":"connected","result":1}`.
 
 ---
 

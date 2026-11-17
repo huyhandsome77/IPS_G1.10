@@ -1,0 +1,14 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Isolated table for the smoke check; no business data required.
+model ConnectionCheck {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+}
