@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AssetStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+  RETIRED
+}
+
+model Asset {
+  id          String      @id @default(cuid())
+  assetCode   String      @unique
+  name        String
+  category    String
+  serial      String?     @unique
+  macAddress  String?     @unique
+  ipAddress   String?
+  location    String?
+  status      AssetStatus @default(ACTIVE)
+  description String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([category])
+  @@index([status])
+  @@index([location])
+}
