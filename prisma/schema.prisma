@@ -14,21 +14,216 @@ enum AssetStatus {
   RETIRED
 }
 
-model Asset {
-  id          String      @id @default(cuid())
-  assetCode   String      @unique
-  name        String
-  category    String
-  serial      String?     @unique
-  macAddress  String?     @unique
-  ipAddress   String?
-  location    String?
-  status      AssetStatus @default(ACTIVE)
-  description String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+model Department {
+  id             BigInt       @id @default(autoincrement())
+  parentId       BigInt?      @map("parent_id")
+  departmentCode String       @unique(map: "departments_department_code_key") @map("department_code") @db.VarChar(50)
+  departmentName String       @map("department_name") @db.VarChar(150)
+  isActive       Boolean      @default(true) @map("is_active")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  // A self relation does not prevent multi-level cycles; validate tree edits in a transaction.
+  parent         Department?  @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children       Department[] @relation("DepartmentTree")
+  users          User[]
+  assets         Asset[]
 
-  @@index([category])
-  @@index([status])
-  @@index([location])
+  @@index([parentId], map: "departments_parent_id_idx")
+  @@map("departments")
+}
+
+model Location {
+  id           BigInt     @id @default(autoincrement())
+  parentId     BigInt?    @map("parent_id")
+  locationCode String     @unique(map: "locations_location_code_key") @map("location_code") @db.VarChar(50)
+  locationName String     @map("location_name") @db.VarChar(150)
+  locationType String?    @map("location_type") @db.VarChar(50)
+  address      String?    @db.Text
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  // A self relation does not prevent multi-level cycles; validate tree edits in a transaction.
+  parent       Location?  @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children     Location[] @relation("LocationTree")
+  assets       Asset[]
+
+  @@index([parentId], map: "locations_parent_id_idx")
+  @@map("locations")
+}
+
+model User {
+  id              BigInt         @id @default(autoincrement())
+  // SQL-only FK to auth.users(id); keep the internal PK and all business FKs BigInt.
+  authUserId      String?        @unique(map: "users_auth_user_id_key") @map("auth_user_id") @db.Uuid
+  departmentId    BigInt?        @map("department_id")
+  employeeCode    String?        @unique(map: "users_employee_code_key") @map("employee_code") @db.VarChar(50)
+  fullName        String         @map("full_name") @db.VarChar(150)
+  // SQL-only case-insensitive unique index: uq_users_email_lower (after refinement).
+  email           String         @db.VarChar(150)
+  phone           String?        @unique(map: "users_phone_key") @db.VarChar(20)
+  username        String         @unique(map: "users_username_key") @db.VarChar(100)
+  /// @deprecated Legacy data only. Supabase Auth manages login credentials; do not use for authentication.
+  passwordHash    String?        @map("password_hash") @db.VarChar(255)
+  isActive        Boolean        @default(true) @map("is_active")
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  department      Department?    @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAssets   Asset[]        @relation("AssetCreator")
+  custodianAssets Asset[]        @relation("AssetCustodian")
+  assetHistories  AssetHistory[] @relation("AssetHistoryActor")
+
+  @@index([departmentId], map: "users_department_id_idx")
+  @@map("users")
+}
+
+model AssetCategory {
+  id              BigInt                @id @default(autoincrement())
+  parentId        BigInt?               @map("parent_id")
+  categoryCode    String                @unique(map: "asset_categories_category_code_key") @map("category_code") @db.VarChar(50)
+  categoryName    String                @map("category_name") @db.VarChar(150)
+  isActive        Boolean               @default(true) @map("is_active")
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  // The SQL self-parent CHECK does not prevent cycles across multiple categories.
+  parent          AssetCategory?        @relation("AssetCategoryTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children        AssetCategory[]       @relation("AssetCategoryTree")
+  models          AssetModel[]
+  specDefinitions AssetSpecDefinition[]
+
+  @@index([parentId], map: "asset_categories_parent_id_idx")
+  @@map("asset_categories")
+}
+
+model Manufacturer {
+  id               BigInt       @id @default(autoincrement())
+  manufacturerName String       @unique(map: "manufacturers_manufacturer_name_key") @map("manufacturer_name") @db.VarChar(150)
+  isActive         Boolean      @default(true) @map("is_active")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  models           AssetModel[]
+
+  @@map("manufacturers")
+}
+
+model AssetModel {
+  id             BigInt        @id @default(autoincrement())
+  categoryId     BigInt        @map("category_id")
+  manufacturerId BigInt?       @map("manufacturer_id")
+  modelCode      String?       @map("model_code") @db.VarChar(100)
+  modelName      String        @map("model_name") @db.VarChar(150)
+  isActive       Boolean       @default(true) @map("is_active")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  category       AssetCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  manufacturer   Manufacturer? @relation(fields: [manufacturerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assets         Asset[]
+  // SQL-only UNIQUE (manufacturer_id, model_code) WHERE model_code IS NOT NULL.
+  // Do not replace it with @@unique or create a second equivalent index.
+  @@index([categoryId], map: "asset_models_category_id_idx")
+  @@index([manufacturerId], map: "asset_models_manufacturer_id_idx")
+  @@map("asset_models")
+}
+
+model Asset {
+  id                 BigInt               @id @default(autoincrement())
+  modelId            BigInt               @map("model_id")
+  departmentId       BigInt?              @map("department_id")
+  locationId         BigInt?              @map("location_id")
+  custodianId        BigInt?              @map("custodian_id")
+  createdBy          BigInt               @map("created_by")
+  assetCode          String               @unique(map: "assets_asset_code_key") @map("asset_code") @db.VarChar(50)
+  assetName          String               @map("asset_name") @db.VarChar(200)
+  // Retained under the requested migration-history exception: init_assets defines
+  // Asset_serial_key and add_asset_profile_fr01 preserves it by renaming the index.
+  serialNumber       String?              @unique(map: "assets_serial_number_key") @map("serial_number") @db.VarChar(150)
+  description        String?              @db.Text
+  warrantyExpiryDate DateTime?            @map("warranty_expiry_date") @db.Date
+  receivedDate       DateTime?            @map("received_date") @db.Date
+  // SQL CHECKs constrain both status sets and require location_id for IN_USE.
+  lifecycleStatus    String               @default("IN_STOCK") @map("lifecycle_status") @db.VarChar(20)
+  conditionStatus    String               @default("UNKNOWN") @map("condition_status") @db.VarChar(20)
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  model              AssetModel           @relation(fields: [modelId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  department         Department?          @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  location           Location?            @relation(fields: [locationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  custodian          User?                @relation("AssetCustodian", fields: [custodianId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  creator            User                 @relation("AssetCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  specifications     AssetSpecification[]
+  histories          AssetHistory[]
+
+  legacyId         String?      @unique(map: "assets_legacy_id_key") @map("legacy_id") @db.Text
+  legacyCategory   String?      @map("legacy_category") @db.Text
+  legacyMacAddress String?      @unique(map: "assets_legacy_mac_address_key") @map("legacy_mac_address") @db.Text
+  legacyIpAddress  String?      @map("legacy_ip_address") @db.Text
+  legacyLocation   String?      @map("legacy_location") @db.Text
+  legacyStatus     AssetStatus? @map("legacy_status")
+
+  @@index([modelId], map: "assets_model_id_idx")
+  @@index([departmentId], map: "assets_department_id_idx")
+  @@index([locationId], map: "assets_location_id_idx")
+  @@index([custodianId], map: "assets_custodian_id_idx")
+  @@index([createdBy], map: "assets_created_by_idx")
+  @@index([lifecycleStatus], map: "assets_lifecycle_status_idx")
+  @@index([legacyCategory], map: "assets_legacy_category_idx")
+  @@index([legacyStatus], map: "assets_legacy_status_idx")
+  @@index([legacyLocation], map: "assets_legacy_location_idx")
+  @@map("assets")
+}
+
+model AssetSpecDefinition {
+  id             BigInt               @id @default(autoincrement())
+  categoryId     BigInt               @map("category_id")
+  key            String               @db.VarChar(100)
+  label          String               @db.VarChar(150)
+  // SQL CHECK: STRING, NUMBER, BOOLEAN, DATE.
+  dataType       String               @map("data_type") @db.VarChar(20)
+  unit           String?              @db.VarChar(50)
+  isRequired     Boolean              @default(false) @map("is_required")
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  category       AssetCategory        @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  specifications AssetSpecification[]
+
+  @@unique([categoryId, key], map: "asset_spec_definitions_category_id_key_key")
+  @@index([categoryId], map: "asset_spec_definitions_category_id_idx")
+  @@map("asset_spec_definitions")
+}
+
+model AssetSpecification {
+  id           BigInt              @id @default(autoincrement())
+  assetId      BigInt              @map("asset_id")
+  definitionId BigInt              @map("definition_id")
+  valueText    String?             @map("value_text") @db.Text
+  updatedAt    DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  asset        Asset               @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  // FK alone does not ensure definition.categoryId == asset.model.categoryId.
+  // Validate category, typed values and required specs in the later API transaction.
+  definition   AssetSpecDefinition @relation(fields: [definitionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([assetId, definitionId], map: "asset_specifications_asset_id_definition_id_key")
+  @@index([definitionId], map: "asset_specifications_definition_id_idx")
+  @@map("asset_specifications")
+}
+
+model AssetHistory {
+  id            BigInt   @id @default(autoincrement())
+  assetId       BigInt   @map("asset_id")
+  changedBy     BigInt?  @map("changed_by")
+  // Allowed events are enforced by asset_histories_event_type_check in SQL.
+  eventType     String   @map("event_type") @db.VarChar(30)
+  fieldName     String?  @map("field_name") @db.VarChar(100)
+  oldValue      String?  @map("old_value") @db.Text
+  newValue      String?  @map("new_value") @db.Text
+  referenceType String?  @map("reference_type") @db.VarChar(50)
+  referenceId   BigInt?  @map("reference_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  asset         Asset    @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  actor         User?    @relation("AssetHistoryActor", fields: [changedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([assetId, createdAt(sort: Desc)], map: "asset_histories_asset_id_created_at_idx")
+  @@index([changedBy], map: "asset_histories_changed_by_idx")
+  @@index([referenceType, referenceId], map: "asset_histories_reference_type_reference_id_idx")
+  @@map("asset_histories")
 }

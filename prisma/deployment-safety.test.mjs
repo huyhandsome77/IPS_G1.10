@@ -1,0 +1,254 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  assertPlanUnchanged, DeploymentSafetyError, inspectReadOnlyBaseline, loadMigrationPlan,
+  MIGRATIONS, readOnlyPreflight, redactDeploymentOutput, resolveDeploymentTarget,
+  safeFailureMessage, SQL,
+} from "./deployment-safety.mjs";
+import { deployMigrations } from "./migrate.mjs";
+
+// All responses are in memory. No live client, subprocess or SQL deployment is used.
+const root = fileURLToPath(new URL("../", import.meta.url));
+function approvedEnvironment() {
+  return {
+    DB_MIGRATION_TARGET: "development",
+    DB_MIGRATION_ALLOWED_HOST: "session.dev.invalid",
+    DB_MIGRATION_ALLOWED_PORT: "5432",
+    DB_MIGRATION_ALLOWED_DB_NAME: "fr01_dev",
+    DB_MIGRATION_ALLOWED_DB_USER: "postgres.project-dev",
+    DIRECT_URL: "postgresql://postgres.project-dev:unit-test-only@session.dev.invalid:5432/fr01_dev?schema=public",
+    DATABASE_URL: "postgresql://runtime:unused@runtime.invalid:6543/another_database",
+  };
+}
+const baselinePlan = loadMigrationPlan(root);
+
+function fixture(plan = baselinePlan) {
+  const columns = [
+    ["id", true], ["assetCode", true], ["name", true], ["category", true],
+    ["serial", false], ["macAddress", false], ["ipAddress", false], ["location", false],
+    ["status", true], ["description", false], ["createdAt", true], ["updatedAt", true],
+  ].map(([name, not_null]) => ({
+    name, not_null, type: name === "status" ? "AssetStatus" : name.endsWith("At") ? "timestamp" : "text",
+    type_schema: name === "status" ? "public" : "pg_catalog",
+    modifier: name.endsWith("At") ? 3 : -1, identity: "", generated: "",
+    default_expression: name === "status" ? "'ACTIVE'::\"AssetStatus\"" : name === "createdAt" ? "CURRENT_TIMESTAMP" : null,
+  }));
+  const indexes = [
+    ["Asset_pkey", "id", true, true], ["Asset_assetCode_key", "assetCode", true, false],
+    ["Asset_serial_key", "serial", true, false], ["Asset_macAddress_key", "macAddress", true, false],
+    ["Asset_category_idx", "category", false, false], ["Asset_status_idx", "status", false, false],
+    ["Asset_location_idx", "location", false, false],
+  ].map(([name, column, unique, primary]) => ({
+    name, unique, primary, valid: true, ready: true, method: "btree", key_count: 1,
+    attribute_count: 1, unfiltered: true, simple: true, columns: [column],
+  }));
+  return {
+    identity: [{ database_name: "fr01_dev", read_only: "on" }],
+    relations: ["Asset", "_prisma_migrations"].map((name) => ({
+      name, kind: "r", persistence: "p", rls: true, force_rls: false, partitioned: false, can_alter: true,
+    })),
+    history: [{ migration_name: MIGRATIONS[0], checksum: plan.checksums[MIGRATIONS[0]], finished: true, rolled_back: false }],
+    conflicts: [], columns, constraints: [{ name: "Asset_pkey", type: "p", columns: ["id"] }], indexes,
+    enum: ["ACTIVE", "INACTIVE", "MAINTENANCE", "RETIRED"].map((value) => ({ value })),
+    references: [], empty: [{ has_rows: false }],
+    permissions: [{ public_usage: true, public_create: true, asset_select: true,
+      history_select: true, history_insert: true, history_update: true }],
+    auth: [{ kind: "r", uuid: true, usage: true, references: true, primary_key: true }],
+  };
+}
+
+function mockDatabase(rows) {
+  const calls = [];
+  return {
+    calls,
+    async query(sql) {
+      calls.push(sql);
+      const name = Object.keys(SQL).find((key) => SQL[key] === sql);
+      assert.ok(name, "Only reviewed fixed SELECT statements may be submitted");
+      return structuredClone(rows[name]);
+    },
+  };
+}
+function errorCode(code) {
+  return (error) => error instanceof DeploymentSafetyError && error.code === code;
+}
+
+test("requires explicit DIRECT_URL; never falls back to runtime DATABASE_URL", () => {
+  const env = approvedEnvironment(); delete env.DIRECT_URL;
+  assert.throws(() => resolveDeploymentTarget(env), errorCode("CONFIG_REQUIRED"));
+});
+
+for (const key of ["DB_MIGRATION_TARGET", "DB_MIGRATION_ALLOWED_HOST", "DB_MIGRATION_ALLOWED_PORT", "DB_MIGRATION_ALLOWED_DB_NAME", "DB_MIGRATION_ALLOWED_DB_USER"]) {
+  test(`missing ${key} fails closed`, () => {
+    const env = approvedEnvironment(); delete env[key];
+    assert.throws(() => resolveDeploymentTarget(env), errorCode("CONFIG_REQUIRED"));
+  });
+}
+
+test("target flag does not accept production even with matching endpoint values", () => {
+  assert.throws(() => resolveDeploymentTarget({ ...approvedEnvironment(), DB_MIGRATION_TARGET: "production" }), errorCode("TARGET_NOT_DEVELOPMENT"));
+});
+
+for (const [label, replacement] of [
+  ["host", "postgresql://postgres.project-dev:fake@production.invalid:5432/fr01_dev"],
+  ["database", "postgresql://postgres.project-dev:fake@session.dev.invalid:5432/production"],
+  ["port", "postgresql://postgres.project-dev:fake@session.dev.invalid:6543/fr01_dev"],
+  ["Supabase project/user", "postgresql://postgres.project-production:fake@session.dev.invalid:5432/fr01_dev"],
+]) {
+  test(`rejects mismatched ${label}; no automatic endpoint rewriting`, () => {
+    assert.throws(() => resolveDeploymentTarget({ ...approvedEnvironment(), DIRECT_URL: replacement }), errorCode("TARGET_MISMATCH"));
+  });
+}
+
+for (const parameter of ["host=override.invalid", "options=unsafe", "pgbouncer=true", "schema=public&schema=public"]) {
+  test(`rejects unsupported/duplicate URL parameter: ${parameter.split("=")[0]}`, () => {
+    const env = approvedEnvironment(); env.DIRECT_URL += `&${parameter}`;
+    assert.throws(() => resolveDeploymentTarget(env), errorCode("URL_PARAMETER_REJECTED"));
+  });
+}
+
+test("rejects non-public migration schema and invalid URL without leaking values", () => {
+  const env = approvedEnvironment();
+  assert.throws(() => resolveDeploymentTarget({ ...env, DIRECT_URL: env.DIRECT_URL.replace("schema=public", "schema=auth") }), errorCode("SCHEMA_MISMATCH"));
+  assert.throws(() => resolveDeploymentTarget({ ...env, DIRECT_URL: "invalid-secret-url" }), (error) => !error.message.includes("invalid-secret-url"));
+});
+
+test("initial baseline passes while users/departments/locations do not yet exist", async () => {
+  const database = mockDatabase(fixture());
+  const result = await inspectReadOnlyBaseline(database, resolveDeploymentTarget(approvedEnvironment()), baselinePlan);
+  assert.deepEqual(result.pending, MIGRATIONS.slice(1));
+  assert.equal(database.calls.length, Object.keys(SQL).length);
+  assert.ok(database.calls.every((sql) => sql.trimStart().startsWith("SELECT ")));
+});
+
+const badStates = [
+  ["connected database differs", "CONNECTED_TARGET_MISMATCH", (f) => { f.identity[0].database_name = "production"; }],
+  ["transaction is not read-only", "CONNECTED_TARGET_MISMATCH", (f) => { f.identity[0].read_only = "off"; }],
+  ["missing applied baseline", "BASELINE_HISTORY_MISMATCH", (f) => { f.history = []; }],
+  ["checksum differs", "HISTORY_CHECKSUM_MISMATCH", (f) => { f.history[0].checksum = "0".repeat(64); }],
+  ["failed migration", "HISTORY_CONFLICT", (f) => { f.history[0].finished = false; }],
+  ["rolled-back migration", "HISTORY_CONFLICT", (f) => { f.history[0].rolled_back = true; }],
+  ["duplicate history record", "HISTORY_CONFLICT", (f) => { f.history.push({ ...f.history[0] }); }],
+  ["unknown migration", "HISTORY_CHECKSUM_MISMATCH", (f) => { f.history[0].migration_name = "unknown"; }],
+  ["partially deployed FR-01", "BASELINE_HISTORY_MISMATCH", (f) => { f.history.push({ migration_name: MIGRATIONS[1], checksum: baselinePlan.checksums[MIGRATIONS[1]], finished: true, rolled_back: false }); }],
+  ["conflicting users relation", "TARGET_RELATIONS_EXIST", (f) => { f.conflicts = [{ name: "users" }]; }],
+  ["forced RLS can hide rows from the migration owner", "BASELINE_RELATIONS_MISMATCH", (f) => { f.relations[0].force_rls = true; }],
+  ["unexpected ID type", "BASELINE_COLUMNS_MISMATCH", (f) => { f.columns[0].type = "int8"; }],
+  ["unexpected default", "BASELINE_COLUMNS_MISMATCH", (f) => { f.columns[8].default_expression = "'RETIRED'::\"AssetStatus\""; }],
+  ["serial uniqueness lost", "BASELINE_INDEXES_MISMATCH", (f) => { f.indexes[2].unique = false; }],
+  ["unexpected primary key", "BASELINE_CONSTRAINTS_MISMATCH", (f) => { f.constraints[0].columns = ["assetCode"]; }],
+  ["enum differs", "BASELINE_ENUM_MISMATCH", (f) => { f.enum.pop(); }],
+  ["external FK", "LEGACY_REFERENCES_EXIST", (f) => { f.references = [{ name: "external_fk" }]; }],
+  ["legacy Asset has data", "LEGACY_ASSET_NOT_EMPTY", (f) => { f.empty[0].has_rows = true; }],
+  ["missing public CREATE", "PUBLIC_PRIVILEGES_MISSING", (f) => { f.permissions[0].public_create = false; }],
+  ["Auth UUID type differs", "AUTH_PREREQUISITES_MISSING", (f) => { f.auth[0].uuid = false; }],
+  ["Auth primary key missing", "AUTH_PREREQUISITES_MISSING", (f) => { f.auth[0].primary_key = false; }],
+  ["Auth USAGE missing", "AUTH_PREREQUISITES_MISSING", (f) => { f.auth[0].usage = false; }],
+  ["Auth REFERENCES missing", "AUTH_PREREQUISITES_MISSING", (f) => { f.auth[0].references = false; }],
+];
+for (const [label, code, mutate] of badStates) {
+  test(`preflight stops for ${label}`, async () => {
+    const rows = fixture(); mutate(rows);
+    await assert.rejects(inspectReadOnlyBaseline(mockDatabase(rows), resolveDeploymentTarget(approvedEnvironment()), baselinePlan), errorCode(code));
+  });
+}
+
+test("read-only wrapper establishes READ ONLY before queries and always disconnects", async () => {
+  const calls = [];
+  class MockClient {
+    constructor(options) { assert.equal(options.log.length, 0); }
+    async $transaction(callback, options) {
+      assert.equal(options.isolationLevel, "RepeatableRead");
+      return callback({
+        $executeRawUnsafe: async (sql) => { calls.push(sql); },
+        $queryRawUnsafe: async (sql) => {
+          assert.deepEqual(calls, [
+            "SET TRANSACTION READ ONLY",
+            "SET LOCAL search_path = pg_catalog, public",
+            "SET LOCAL statement_timeout = '10s'",
+          ]);
+          return mockDatabase(fixture()).query(sql);
+        },
+      });
+    }
+    async $disconnect() { calls.push("disconnect"); }
+  }
+  await readOnlyPreflight(resolveDeploymentTarget(approvedEnvironment()), baselinePlan, MockClient);
+  assert.equal(calls.at(-1), "disconnect");
+});
+
+test("connection errors are sanitized and the mocked client is closed", async () => {
+  let disconnected = false;
+  class MockClient {
+    async $transaction() { throw new Error(approvedEnvironment().DIRECT_URL); }
+    async $disconnect() { disconnected = true; }
+  }
+  await assert.rejects(readOnlyPreflight(resolveDeploymentTarget(approvedEnvironment()), baselinePlan, MockClient), errorCode("PREFLIGHT_CONNECTION_FAILED"));
+  assert.equal(disconnected, true);
+  assert.ok(!safeFailureMessage(new Error(approvedEnvironment().DIRECT_URL)).includes("unit-test-only"));
+});
+
+test("preflight rejection never spawns the migration command", async () => {
+  let spawned = false;
+  await assert.rejects(deployMigrations({
+    env: approvedEnvironment(), log: () => {},
+    preflight: async () => { throw new DeploymentSafetyError("AUTH_PREREQUISITES_MISSING", "Mocked refusal"); },
+    spawn: () => { spawned = true; },
+  }), errorCode("AUTH_PREREQUISITES_MISSING"));
+  assert.equal(spawned, false);
+});
+
+test("missing confirmation fails before even opening the mocked database", async () => {
+  let opened = false;
+  await assert.rejects(deployMigrations({ env: {}, preflight: async () => { opened = true; }, log: () => {} }), errorCode("CONFIG_REQUIRED"));
+  assert.equal(opened, false);
+});
+
+test("file checksum recheck prevents spawn after a changed local plan", async () => {
+  let spawned = false;
+  await assert.rejects(deployMigrations({
+    env: approvedEnvironment(), log: () => {},
+    preflight: async (_target, plan) => { plan.snapshots[0].checksum = "changed"; return { pending: MIGRATIONS.slice(1) }; },
+    spawn: () => { spawned = true; },
+  }), errorCode("LOCAL_FILES_CHANGED"));
+  assert.equal(spawned, false);
+  assert.doesNotThrow(() => assertPlanUnchanged(loadMigrationPlan(root)));
+});
+
+test("mocked success pins both URLs, deploys the full chain and redacts captured output", async () => {
+  const logs = []; let calls = 0; let preflightPassed = false;
+  const target = resolveDeploymentTarget(approvedEnvironment());
+  const status = await deployMigrations({
+    env: approvedEnvironment(), log: (message) => logs.push(message),
+    preflight: async () => { preflightPassed = true; return { pending: MIGRATIONS.slice(1) }; },
+    spawn: (_binary, args, options) => {
+      calls++; assert.equal(preflightPassed, true);
+      assert.deepEqual(args.slice(1, 4), ["migrate", "deploy", "--schema"]);
+      assert.equal(options.env.DATABASE_URL, target.connectionString);
+      assert.equal(options.env.DIRECT_URL, target.connectionString);
+      assert.equal(resolve(options.cwd), resolve(root));
+      return { status: 0, stdout: target.connectionString, stderr: "unit-test-only" };
+    },
+  });
+  assert.equal(status, 0); assert.equal(calls, 1);
+  assert.ok(logs[0].includes("host=session.dev.invalid") && logs[0].includes("database=fr01_dev"));
+  assert.ok(!logs.join("\n").includes("unit-test-only"));
+});
+
+test("nonzero mocked deployment is returned without reset, resolve or retry", async () => {
+  let calls = 0;
+  const status = await deployMigrations({
+    env: approvedEnvironment(), log: () => {},
+    preflight: async () => ({ pending: MIGRATIONS.slice(1) }),
+    spawn: () => { calls++; return { status: 1 }; },
+  });
+  assert.equal(status, 1); assert.equal(calls, 1);
+});
+
+test("redacts decoded and encoded passwords and database URLs", () => {
+  const target = resolveDeploymentTarget({ ...approvedEnvironment(), DIRECT_URL: approvedEnvironment().DIRECT_URL.replace("unit-test-only", "unit%40password") });
+  const safe = redactDeploymentOutput(`${target.connectionString} unit%40password unit@password`, target);
+  assert.ok(!safe.includes("password"));
+});
