@@ -1,0 +1,491 @@
+
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+
+type IconName =
+  | "dashboard"
+  | "asset"
+  | "handover"
+  | "transfer"
+  | "qr"
+  | "inventory"
+  | "maintenance"
+  | "repair"
+  | "report"
+  | "notification"
+  | "category"
+  | "users";
+
+type MenuItem = {
+  icon: IconName;
+  label: string;
+  href: string;
+};
+
+type MenuGroup = {
+  title: string;
+  items: MenuItem[];
+};
+
+const groups: MenuGroup[] = [
+  {
+    title: "",
+    items: [
+      {
+        icon: "dashboard",
+        label: "Tổng quan",
+        href: "/",
+      },
+    ],
+  },
+  {
+    title: "Quản lý tài sản",
+    items: [
+      {
+        icon: "asset",
+        label: "Hồ sơ tài sản",
+        href: "/assets",
+      },
+      {
+        icon: "handover",
+        label: "Phân bổ và bàn giao",
+        href: "",
+      },
+      {
+        icon: "transfer",
+        label: "Luân chuyển tài sản",
+        href: "",
+      },
+      {
+        icon: "qr",
+        label: "QR Code",
+        href: "",
+      },
+      {
+        icon: "inventory",
+        label: "Kiểm kê",
+        href: "",
+      },
+    ],
+  },
+  {
+    title: "Quản lý kỹ thuật",
+    items: [
+      {
+        icon: "maintenance",
+        label: "Bảo trì",
+        href: "",
+      },
+      {
+        icon: "repair",
+        label: "Sửa chữa",
+        href: "",
+      },
+    ],
+  },
+  {
+    title: "Giám sát",
+    items: [
+      {
+        icon: "report",
+        label: "Báo cáo và thống kê",
+        href: "",
+      },
+      {
+        icon: "notification",
+        label: "Thông báo và cảnh báo",
+        href: "",
+      },
+    ],
+  },
+  {
+    title: "Quản trị",
+    items: [
+      {
+        icon: "category",
+        label: "Danh mục",
+        href: "",
+      },
+      {
+        icon: "users",
+        label: "Quản trị hệ thống",
+        href: "",
+      },
+    ],
+  },
+];
+
+function SidebarIcon({ name }: { name: IconName }) {
+  const commonProps = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
+  };
+
+  switch (name) {
+    case "dashboard":
+      return (
+        <svg {...commonProps}>
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </svg>
+      );
+
+    case "asset":
+      return (
+        <svg {...commonProps}>
+          <path d="M12 2 21 7v10l-9 5-9-5V7l9-5Z" />
+          <path d="m3.3 7.2 8.7 5 8.7-5" />
+          <path d="M12 12.2V22" />
+        </svg>
+      );
+
+    case "handover":
+      return (
+        <svg {...commonProps}>
+          <rect x="4" y="5" width="16" height="16" rx="2" />
+          <path d="M9 3h6v4H9z" />
+          <path d="m8 14 3 3 5-6" />
+        </svg>
+      );
+
+    case "transfer":
+      return (
+        <svg {...commonProps}>
+          <path d="M4 7h16" />
+          <path d="m16 3 4 4-4 4" />
+          <path d="M20 17H4" />
+          <path d="m8 13-4 4 4 4" />
+        </svg>
+      );
+
+    case "qr":
+      return (
+        <svg {...commonProps}>
+          <rect x="2" y="2" width="8" height="8" rx="1" />
+          <rect x="14" y="2" width="8" height="8" rx="1" />
+          <rect x="2" y="14" width="8" height="8" rx="1" />
+          <path d="M5 5h2v2H5z" />
+          <path d="M17 5h2v2h-2z" />
+          <path d="M5 17h2v2H5z" />
+          <path d="M14 14h3v3h-3z" />
+          <path d="M21 14v4" />
+          <path d="M14 21h3" />
+          <path d="M18 19h3v2h-3" />
+        </svg>
+      );
+
+    case "inventory":
+      return (
+        <svg {...commonProps}>
+          <path d="m3 6 2 2 3-3" />
+          <path d="M11 7h10" />
+          <path d="m3 13 2 2 3-3" />
+          <path d="M11 14h10" />
+          <path d="m3 20 2 2 3-3" />
+          <path d="M11 21h10" />
+        </svg>
+      );
+
+    case "maintenance":
+      return (
+        <svg {...commonProps}>
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M7 3v4M17 3v4M3 10h18" />
+          <circle cx="12" cy="15" r="3" />
+          <path d="M12 13v2l1.5 1" />
+        </svg>
+      );
+
+    case "repair":
+      return (
+        <svg {...commonProps}>
+          <path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 17.6a2.4 2.4 0 0 0 3.4 3.4l5.3-5.3a5 5 0 0 0 6.4-6.4l-3.2 3.2-3.4-3.4z" />
+        </svg>
+      );
+
+    case "report":
+      return (
+        <svg {...commonProps}>
+          <path d="M4 20V11" />
+          <path d="M9 20V6" />
+          <path d="M14 20v-9" />
+          <path d="M19 20V3" />
+          <path d="M2 20h20" />
+        </svg>
+      );
+
+    case "notification":
+      return (
+        <svg {...commonProps}>
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+          <path d="M10 21h4" />
+        </svg>
+      );
+
+    case "category":
+      return (
+        <svg {...commonProps}>
+          <ellipse cx="12" cy="5" rx="8" ry="3" />
+          <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+          <path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+        </svg>
+      );
+
+    case "users":
+      return (
+        <svg {...commonProps}>
+          <circle cx="9" cy="8" r="4" />
+          <path d="M2 21v-2a7 7 0 0 1 14 0v2" />
+          <path d="M17 5a4 4 0 0 1 0 7" />
+          <path d="M19 15a6 6 0 0 1 3 5v1" />
+        </svg>
+      );
+  }
+}
+
+// Avatar tạm thời, chưa kết nối tài khoản đăng nhập
+function UserAvatar() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#45627F] bg-[#254766]"
+    >
+      <svg
+        width="23"
+        height="23"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#E2E8F0"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M5 20v-1.5a7 7 0 0 1 14 0V20" />
+      </svg>
+    </span>
+  );
+}
+
+export default function AssetLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+
+  const isCreatePage = pathname === "/assets/new";
+
+  const isDetailPage =
+    pathname.startsWith("/assets/") && !isCreatePage;
+
+  const pageName = isCreatePage
+    ? "Ghi nhận tài sản"
+    : isDetailPage
+      ? "Chi tiết hồ sơ tài sản"
+      : "Hồ sơ tài sản";
+
+  return (
+    <div className="min-h-screen bg-[#F5F7FA] text-[#0F172A]">
+      <aside className="fixed inset-y-0 left-0 z-30 flex w-[260px] flex-col bg-[#102237] px-3 text-white max-md:w-[72px]">
+        <div className="shrink-0 border-b border-slate-600/50 px-3 py-5 max-md:px-1">
+          <Link
+            href="/assets"
+            className="block text-[22px] font-bold leading-tight tracking-wide max-md:text-xs"
+          >
+            GTEL OTS
+          </Link>
+
+          <p className="mt-1.5 text-[12px] text-slate-400 max-md:hidden">
+            Quản lý tài sản và thiết bị
+          </p>
+        </div>
+
+        <nav
+          aria-label="Điều hướng chức năng"
+          className="min-h-0 flex-1 overflow-y-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {groups.map((group, groupIndex) => (
+            <div key={groupIndex} className="mb-3">
+              {group.title && (
+                <div className="mb-1.5 flex items-center gap-3 px-3 max-md:hidden">
+                  <span className="whitespace-nowrap text-[12px] font-semibold text-slate-400">
+                    {group.title}
+                  </span>
+
+                  <span className="h-px flex-1 bg-slate-600/60" />
+                </div>
+              )}
+
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active =
+                    item.href === "/assets" &&
+                    pathname.startsWith("/assets");
+
+                  const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
+                    active
+                      ? "bg-[#214D83] font-semibold text-white"
+                      : "text-slate-200"
+                  }`;
+
+                  const content = (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-5 w-5 shrink-0 items-center justify-center"
+                      >
+                        <SidebarIcon name={item.icon} />
+                      </span>
+
+                      <span className="max-md:hidden">
+                        {item.label}
+                      </span>
+                    </>
+                  );
+
+                  return item.href ? (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      className={`${itemClass} hover:bg-[#214D83]`}
+                      title={item.label}
+                    >
+                      {content}
+                    </Link>
+                  ) : (
+                    <div
+                      key={item.label}
+                      className={`${itemClass} cursor-default opacity-75`}
+                      title={`${item.label} (chưa triển khai)`}
+                    >
+                      {content}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+
+        <div className="shrink-0 border-t border-slate-600/50 px-2 py-3">
+          <div className="flex items-center gap-3">
+            <UserAvatar />
+
+            <div className="min-w-0 flex-1 max-md:hidden">
+              <p className="truncate text-[14px] font-semibold leading-5 text-white">
+                Người dùng
+              </p>
+
+              <p className="truncate text-[12px] leading-4 text-slate-400">
+                Quản lý tài sản
+              </p>
+            </div>
+
+            {/* Biểu tượng đăng xuất chưa có chức năng */}
+            <span
+              title="Đăng xuất (chưa triển khai)"
+              aria-label="Đăng xuất chưa triển khai"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-300 max-md:hidden"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+                <path d="M14 16l4-4-4-4" />
+                <path d="M9 12h9" />
+              </svg>
+            </span>
+          </div>
+        </div>
+      </aside>
+
+      <div className="ml-[260px] min-w-0 max-md:ml-[72px]">
+        <header className="sticky top-0 z-20 flex h-[72px] items-center justify-between border-b border-[#E2E8F0] bg-white px-6 max-sm:px-3">
+          <nav
+            aria-label="Đường dẫn"
+            className="flex min-w-0 items-center gap-2 truncate text-[13px]"
+          >
+            <Link
+              href="/"
+              className="text-[#64748B] hover:text-blue-600"
+            >
+              Tổng quan
+            </Link>
+
+            <span className="text-[#94A3B8]">›</span>
+
+            {isCreatePage || isDetailPage ? (
+              <>
+                <Link
+                  href="/assets"
+                  className="text-[#64748B] hover:text-blue-600"
+                >
+                  Hồ sơ tài sản
+                </Link>
+
+                <span className="text-[#94A3B8]">›</span>
+
+                <span className="truncate font-semibold">
+                  {pageName}
+                </span>
+              </>
+            ) : (
+              <span className="font-semibold">
+                Hồ sơ tài sản
+              </span>
+            )}
+          </nav>
+
+          {/* Chuông thông báo chỉ hiển thị giao diện */}
+          <span
+            title="Thông báo (chưa triển khai)"
+            aria-label="Thông báo"
+            className="p-2 text-[#64748B]"
+          >
+            <svg
+              aria-hidden="true"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+              <path d="M10 21h4" />
+            </svg>
+          </span>
+        </header>
+
+        <main className="min-h-[calc(100vh-72px)] px-4 py-6 sm:px-6">
+          <div className="mx-auto w-full max-w-[1280px]">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
