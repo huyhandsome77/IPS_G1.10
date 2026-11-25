@@ -42,3 +42,8 @@ next-env.d.ts
 *.swp
 Thumbs.db
 
+# Archive / Local scratch & intermediate phase reports
+/archive/
+archive/
+
+

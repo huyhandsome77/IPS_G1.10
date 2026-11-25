@@ -1,0 +1,753 @@
+openapi: 3.1.0
+info:
+  title: Asset Management System — Asset Profile APIs
+  version: 1.0.0
+  description: |
+    Tài liệu OpenAPI 3.1 cho các API quản lý hồ sơ tài sản (Story G1GO-23).
+    Bao gồm các endpoint:
+    - `POST /api/assets`: Tạo mới hồ sơ tài sản với thông số kỹ thuật động và lịch sử giao dịch.
+    - `GET /api/assets`: Lấy danh sách hồ sơ tài sản (sắp xếp theo `createdAt DESC`, loại trừ soft-deleted).
+    - `GET /api/assets/{id}`: Lấy thông tin chi tiết một tài sản theo khóa chính BigInt an toàn.
+    - `GET /api/assets?assetCode=...`: Tra cứu hồ sơ tài sản chính xác theo mã (không phân biệt hoa thường).
+
+    **Lưu ý quan trọng về xác thực:**
+    - Trong môi trường Development/Test, POST yêu cầu header `x-user-id: <user_id>`.
+    - Trong môi trường Production, hệ thống áp dụng cơ chế Fail-Closed (từ chối tất cả request khi chưa tích hợp Supabase Auth / Gateway).
+    - Các API `GET` hiện tại phục vụ truy xuất dữ liệu nội bộ.
+    - Các API `PATCH` và `DELETE` hiện tại đã bị vô hiệu hóa và không thuộc phạm vi tài liệu này.
+
+servers:
+  - url: http://localhost:3005
+    description: Máy chủ kiểm thử tích hợp (Local Integration Test Server)
+  - url: http://localhost:3000
+    description: Máy chủ phát triển mặc định (Local Next.js Development Server)
+
+tags:
+  - name: Assets
+    description: Các endpoint quản lý hồ sơ tài sản
+
+paths:
+  /api/assets:
+    get:
+      tags:
+        - Assets
+      summary: Lấy danh sách hồ sơ tài sản hoặc tra cứu theo mã tài sản
+      description: |
+        - **Khi không truyền `assetCode`:** Trả về danh sách tất cả tài sản đang hoạt động (`deletedAt: null`), sắp xếp giảm dần theo thời gian tạo (`createdAt DESC`), kèm theo quan hệ Model, Category (qua Model) và danh sách Specifications.
+        - **Khi truyền `assetCode`:** Thực hiện tìm kiếm chính xác theo mã tài sản (không phân biệt chữ hoa/chữ thường - case-insensitive), loại trừ các tài sản đã bị xóa mềm. Nếu tìm thấy trả về chi tiết tài sản (HTTP 200), nếu không tìm thấy trả về HTTP 404 `ASSET_NOT_FOUND`.
+      operationId: getAssets
+      parameters:
+        - name: assetCode
+          in: query
+          required: false
+          description: Mã tài sản để tra cứu đơn lẻ (case-insensitive, loại trừ soft-deleted).
+          schema:
+            type: string
+            example: AST-DELL-001
+      responses:
+        '200':
+          description: Lấy dữ liệu tài sản thành công.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/AssetListSuccessResponse'
+                  - $ref: '#/components/schemas/AssetSingleSuccessResponse'
+              examples:
+                listExample:
+                  summary: Ví dụ trả về danh sách tài sản (khi không có query param assetCode)
+                  value:
+                    success: true
+                    message: "Lấy danh sách hồ sơ tài sản thành công"
+                    data:
+                      - id: "10025"
+                        assetCode: "AST-DELL-001"
+                        assetName: "Dell Latitude 5420"
+                        serialNumber: "SN-DL-88219"
+                        description: "Máy tính kỹ thuật cho phòng IT"
+                        lifecycleStatus: "IN_STOCK"
+                        conditionStatus: "UNKNOWN"
+                        receivedDate: "2026-11-20"
+                        warrantyExpiryDate: "2028-11-20"
+                        departmentId: null
+                        locationId: null
+                        custodianId: null
+                        createdBy: "1"
+                        model:
+                          id: "3"
+                          modelCode: "LATITUDE-5420"
+                          modelName: "Dell Latitude 5420"
+                          category:
+                            id: "2"
+                            categoryCode: "LAPTOP"
+                            categoryName: "Máy tính xách tay"
+                        specifications:
+                          - definitionId: "5"
+                            key: "RAM"
+                            label: "Dung lượng RAM"
+                            dataType: "NUMBER"
+                            unit: "GB"
+                            value: "16"
+                        createdAt: "2026-11-24T09:00:00.000Z"
+                        updatedAt: "2026-11-24T09:00:00.000Z"
+                singleLookupExample:
+                  summary: Ví dụ trả về khi tra cứu qua assetCode (khi có query param ?assetCode=...)
+                  value:
+                    success: true
+                    message: "Lấy thông tin tài sản thành công"
+                    data:
+                      id: "10025"
+                      assetCode: "AST-DELL-001"
+                      assetName: "Dell Latitude 5420"
+                      serialNumber: "SN-DL-88219"
+                      description: "Máy tính kỹ thuật cho phòng IT"
+                      lifecycleStatus: "IN_STOCK"
+                      conditionStatus: "UNKNOWN"
+                      receivedDate: "2026-11-20"
+                      warrantyExpiryDate: "2028-11-20"
+                      departmentId: null
+                      locationId: null
+                      custodianId: null
+                      createdBy: "1"
+                      model:
+                        id: "3"
+                        modelCode: "LATITUDE-5420"
+                        modelName: "Dell Latitude 5420"
+                        category:
+                          id: "2"
+                          categoryCode: "LAPTOP"
+                          categoryName: "Máy tính xách tay"
+                      specifications:
+                        - definitionId: "5"
+                          key: "RAM"
+                          label: "Dung lượng RAM"
+                          dataType: "NUMBER"
+                          unit: "GB"
+                          value: "16"
+                      createdAt: "2026-11-24T09:00:00.000Z"
+                      updatedAt: "2026-11-24T09:00:00.000Z"
+        '404':
+          description: Không tìm thấy tài sản với mã assetCode đã cho hoặc tài sản đã bị xóa mềm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "Không tìm thấy tài sản với mã \"NON-EXISTENT-CODE\"."
+                error:
+                  code: "ASSET_NOT_FOUND"
+                  field: null
+                  details: null
+        '500':
+          description: Lỗi máy chủ nội bộ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "Đã xảy ra lỗi nội bộ khi lấy dữ liệu tài sản."
+                error:
+                  code: "INTERNAL_SERVER_ERROR"
+                  field: null
+                  details: null
+
+    post:
+      tags:
+        - Assets
+      summary: Tạo mới hồ sơ tài sản
+      description: |
+        Tạo mới một hồ sơ tài sản cùng với các thông số kỹ thuật động và lịch sử giao dịch khởi tạo (`CREATED`) trong một giao dịch cơ sở dữ liệu nguyên tử (`Atomic Transaction`).
+        
+        **Yêu cầu nghiệp vụ:**
+        - Trong môi trường Development/Test, người dùng được định danh qua header `x-user-id`.
+        - `modelId` phải tham chiếu đến một `AssetModel` đang hoạt động (`is_active = true`) và thuộc một `AssetCategory` đang hoạt động.
+        - Không cho phép truyền các trường phân bổ (`departmentId`, `locationId`, `custodianId`) hoặc trường cấm (`createdBy`, `categoryId`, `lifecycleStatus`, `conditionStatus`).
+        - Trạng thái mặc định được tự động gán: `lifecycleStatus = "IN_STOCK"`, `conditionStatus = "UNKNOWN"`.
+        - Toàn bộ thông số bắt buộc (`is_required = true`) của Category phải được cung cấp đầy đủ và đúng định dạng kiểu dữ liệu.
+      operationId: createAsset
+      parameters:
+        - name: x-user-id
+          in: header
+          required: true
+          description: ID người dùng tạo tài sản (test-only header cho môi trường Development/Test).
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+            example: '1'
+      requestBody:
+        required: true
+        description: Dữ liệu hồ sơ tài sản mới.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssetRequest'
+            example:
+              modelId: "3"
+              assetCode: "AST-DELL-001"
+              assetName: "Dell Latitude 5420 Workstation"
+              serialNumber: "SN-DL-88219"
+              description: "Máy tính kỹ thuật cho phòng IT"
+              receivedDate: "2026-11-20"
+              warrantyExpiryDate: "2028-11-20"
+              specifications:
+                - definitionId: "5"
+                  value: 16
+                - definitionId: "6"
+                  value: "512GB SSD NVMe"
+      responses:
+        '201':
+          description: Tạo hồ sơ tài sản thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetSingleSuccessResponse'
+              example:
+                success: true
+                message: "Tạo hồ sơ tài sản thành công"
+                data:
+                  id: "10025"
+                  assetCode: "AST-DELL-001"
+                  assetName: "Dell Latitude 5420 Workstation"
+                  serialNumber: "SN-DL-88219"
+                  description: "Máy tính kỹ thuật cho phòng IT"
+                  lifecycleStatus: "IN_STOCK"
+                  conditionStatus: "UNKNOWN"
+                  receivedDate: "2026-11-20"
+                  warrantyExpiryDate: "2028-11-20"
+                  departmentId: null
+                  locationId: null
+                  custodianId: null
+                  createdBy: "1"
+                  model:
+                    id: "3"
+                    modelCode: "LATITUDE-5420"
+                    modelName: "Dell Latitude 5420"
+                    category:
+                      id: "2"
+                      categoryCode: "LAPTOP"
+                      categoryName: "Máy tính xách tay"
+                  specifications:
+                    - definitionId: "5"
+                      key: "RAM"
+                      label: "Dung lượng RAM"
+                      dataType: "NUMBER"
+                      unit: "GB"
+                      value: "16"
+                    - definitionId: "6"
+                      key: "STORAGE"
+                      label: "Bộ nhớ trong"
+                      dataType: "STRING"
+                      unit: null
+                      value: "512GB SSD NVMe"
+                  createdAt: "2026-11-24T09:00:00.000Z"
+                  updatedAt: "2026-11-24T09:00:00.000Z"
+        '400':
+          description: Lỗi dữ liệu đầu vào hoặc vi phạm quy tắc nghiệp vụ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              examples:
+                validationError:
+                  summary: Thiếu trường bắt buộc
+                  value:
+                    success: false
+                    message: "Tên tài sản không được để trống"
+                    error:
+                      code: "VALIDATION_ERROR"
+                      field: "assetName"
+                      details: null
+                disallowedField:
+                  summary: Chứa trường bị cấm
+                  value:
+                    success: false
+                    message: "Không được phép gửi các trường ngoài hợp đồng: categoryId"
+                    error:
+                      code: "DISALLOWED_FIELD"
+                      field: "categoryId"
+                      details: null
+                invalidSpecValue:
+                  summary: Giá trị thông số kỹ thuật không hợp lệ
+                  value:
+                    success: false
+                    message: "Thông số \"Dung lượng RAM\" không phải định dạng số hợp lệ."
+                    error:
+                      code: "INVALID_SPECIFICATION_VALUE"
+                      field: null
+                      details: null
+        '401':
+          description: Chưa xác thực (thiếu x-user-id trong Dev hoặc chạy trong Production).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "Missing required x-user-id header for development/test authentication."
+                error:
+                  code: "AUTH_REQUIRED"
+                  field: null
+                  details: null
+        '404':
+          description: Không tìm thấy Model hoặc User.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "Không tìm thấy mẫu tài sản với ID đã cung cấp."
+                error:
+                  code: "MODEL_NOT_FOUND"
+                  field: null
+                  details: null
+        '409':
+          description: Trùng lặp mã tài sản (assetCode) hoặc số serial (serialNumber).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "Mã tài sản \"AST-DELL-001\" đã tồn tại trong hệ thống."
+                error:
+                  code: "ASSET_CODE_DUPLICATE"
+                  field: null
+                  details: null
+        '500':
+          description: Lỗi máy chủ nội bộ hoặc lỗi giao dịch database.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "Đã xảy ra lỗi hệ thống nội bộ."
+                error:
+                  code: "INTERNAL_SERVER_ERROR"
+                  field: null
+                  details: null
+
+  /api/assets/{id}:
+    get:
+      tags:
+        - Assets
+      summary: Lấy thông tin chi tiết hồ sơ tài sản theo ID
+      description: |
+        Truy xuất thông tin chi tiết một tài sản theo khóa chính BigInt `id`.
+        
+        **Yêu cầu và hành vi:**
+        - `id` phải là chuỗi số nguyên dương hợp lệ (`/^[1-9]\d*$/`) và không vượt quá giới hạn 64-bit có dấu của PostgreSQL (`9223372036854775807`).
+        - Nếu `id` sai định dạng, bằng 0, âm, chứa chữ cái, số thập phân hoặc vượt quá BigInt max, API trả về HTTP 400 `INVALID_ASSET_ID`.
+        - Nếu không tìm thấy hoặc tài sản đã bị xóa mềm (`deletedAt != null`), API trả về HTTP 404 `ASSET_NOT_FOUND`.
+        - Kết quả trả về chứa đầy đủ thông tin Model, Category (qua Model), danh sách Specifications và toàn bộ BigInt IDs được chuyển thành string.
+      operationId: getAssetById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Khóa chính BigInt của tài sản cần lấy chi tiết.
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+            example: '10025'
+      responses:
+        '200':
+          description: Lấy thông tin chi tiết tài sản thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetSingleSuccessResponse'
+              example:
+                success: true
+                message: "Lấy thông tin chi tiết tài sản thành công"
+                data:
+                  id: "10025"
+                  assetCode: "AST-DELL-001"
+                  assetName: "Dell Latitude 5420 Workstation"
+                  serialNumber: "SN-DL-88219"
+                  description: "Máy tính kỹ thuật cho phòng IT"
+                  lifecycleStatus: "IN_STOCK"
+                  conditionStatus: "UNKNOWN"
+                  receivedDate: "2026-11-20"
+                  warrantyExpiryDate: "2028-11-20"
+                  departmentId: null
+                  locationId: null
+                  custodianId: null
+                  createdBy: "1"
+                  model:
+                    id: "3"
+                    modelCode: "LATITUDE-5420"
+                    modelName: "Dell Latitude 5420"
+                    category:
+                      id: "2"
+                      categoryCode: "LAPTOP"
+                      categoryName: "Máy tính xách tay"
+                  specifications:
+                    - definitionId: "5"
+                      key: "RAM"
+                      label: "Dung lượng RAM"
+                      dataType: "NUMBER"
+                      unit: "GB"
+                      value: "16"
+                  createdAt: "2026-11-24T09:00:00.000Z"
+                  updatedAt: "2026-11-24T09:00:00.000Z"
+        '400':
+          description: ID tài sản không hợp lệ (không phải số nguyên dương hoặc vượt giới hạn BigInt).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "ID tài sản không hợp lệ. Phải là số nguyên dương."
+                error:
+                  code: "INVALID_ASSET_ID"
+                  field: "id"
+                  details: null
+        '404':
+          description: Không tìm thấy tài sản hoặc tài sản đã bị xóa mềm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "Không tìm thấy tài sản với ID \"9223372036854770000\"."
+                error:
+                  code: "ASSET_NOT_FOUND"
+                  field: "id"
+                  details: null
+        '500':
+          description: Lỗi máy chủ nội bộ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: "Đã xảy ra lỗi nội bộ khi lấy chi tiết tài sản."
+                error:
+                  code: "INTERNAL_SERVER_ERROR"
+                  field: null
+                  details: null
+
+components:
+  schemas:
+    SpecificationInputItem:
+      type: object
+      required:
+        - definitionId
+        - value
+      properties:
+        definitionId:
+          type: string
+          pattern: '^[1-9]\d*$'
+          description: Khóa chính BigInt của định nghĩa thông số (AssetSpecDefinition).
+          example: "5"
+        value:
+          description: Giá trị thông số (có thể là chuỗi, số hoặc boolean).
+          oneOf:
+            - type: string
+              example: "512GB SSD NVMe"
+            - type: number
+              example: 16
+            - type: boolean
+              example: true
+
+    CreateAssetRequest:
+      type: object
+      required:
+        - modelId
+        - assetCode
+        - assetName
+      properties:
+        modelId:
+          type: string
+          pattern: '^[1-9]\d*$'
+          description: ID của mẫu tài sản (AssetModel), phải là chuỗi số nguyên dương an toàn BigInt.
+          example: "3"
+        assetCode:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Mã tài sản duy nhất trong toàn hệ thống.
+          example: "AST-DELL-001"
+        assetName:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Tên định danh của tài sản.
+          example: "Dell Latitude 5420 Workstation"
+        serialNumber:
+          type: string
+          nullable: true
+          maxLength: 150
+          description: Số serial duy nhất của nhà sản xuất (nếu có).
+          example: "SN-DL-88219"
+        description:
+          type: string
+          nullable: true
+          description: Mô tả chi tiết hoặc ghi chú về tài sản.
+          example: "Máy tính kỹ thuật cho phòng IT"
+        receivedDate:
+          type: string
+          format: date
+          nullable: true
+          description: Ngày tiếp nhận tài sản (định dạng YYYY-MM-DD theo lịch chuẩn).
+          example: "2026-11-20"
+        warrantyExpiryDate:
+          type: string
+          format: date
+          nullable: true
+          description: Ngày hết hạn bảo hành (định dạng YYYY-MM-DD theo lịch chuẩn).
+          example: "2028-11-20"
+        specifications:
+          type: array
+          description: Danh sách các giá trị thông số kỹ thuật động theo định nghĩa của danh mục.
+          items:
+            $ref: '#/components/schemas/SpecificationInputItem'
+
+    AssetCategoryResponse:
+      type: object
+      required:
+        - id
+        - categoryCode
+        - categoryName
+      properties:
+        id:
+          type: string
+          description: Khóa chính BigInt của danh mục được chuỗi hóa.
+          example: "2"
+        categoryCode:
+          type: string
+          description: Mã danh mục tài sản.
+          example: "LAPTOP"
+        categoryName:
+          type: string
+          description: Tên danh mục tài sản.
+          example: "Máy tính xách tay"
+
+    AssetModelResponse:
+      type: object
+      required:
+        - id
+        - modelName
+        - category
+      properties:
+        id:
+          type: string
+          description: Khóa chính BigInt của mẫu tài sản được chuỗi hóa.
+          example: "3"
+        modelCode:
+          type: string
+          nullable: true
+          description: Mã mẫu sản phẩm do nhà sản xuất quy định.
+          example: "LATITUDE-5420"
+        modelName:
+          type: string
+          description: Tên đầy đủ của mẫu tài sản.
+          example: "Dell Latitude 5420"
+        category:
+          $ref: '#/components/schemas/AssetCategoryResponse'
+
+    AssetSpecificationResponse:
+      type: object
+      required:
+        - definitionId
+        - key
+        - label
+        - dataType
+      properties:
+        definitionId:
+          type: string
+          description: ID của định nghĩa thông số (chuỗi số nguyên BigInt).
+          example: "5"
+        key:
+          type: string
+          description: Mã khóa kỹ thuật của thông số.
+          example: "RAM"
+        label:
+          type: string
+          description: Nhãn hiển thị người dùng của thông số.
+          example: "Dung lượng RAM"
+        dataType:
+          type: string
+          enum: [STRING, NUMBER, BOOLEAN, DATE]
+          description: Kiểu dữ liệu kỹ thuật của thông số.
+          example: "NUMBER"
+        unit:
+          type: string
+          nullable: true
+          description: Đơn vị đo lường (nếu có).
+          example: "GB"
+        value:
+          type: string
+          nullable: true
+          description: Giá trị thông số kỹ thuật được lưu trữ và hiển thị dưới dạng chuỗi chuẩn tắc.
+          example: "16"
+
+    AssetResponse:
+      type: object
+      required:
+        - id
+        - assetCode
+        - assetName
+        - lifecycleStatus
+        - conditionStatus
+        - createdBy
+        - model
+        - specifications
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          description: Khóa chính duy nhất của tài sản (BigInt được serialize thành string).
+          example: "10025"
+        assetCode:
+          type: string
+          description: Mã tài sản duy nhất.
+          example: "AST-DELL-001"
+        assetName:
+          type: string
+          description: Tên tài sản.
+          example: "Dell Latitude 5420 Workstation"
+        serialNumber:
+          type: string
+          nullable: true
+          description: Số serial duy nhất của tài sản.
+          example: "SN-DL-88219"
+        description:
+          type: string
+          nullable: true
+          description: Ghi chú, mô tả tài sản.
+          example: "Máy tính kỹ thuật cho phòng IT"
+        lifecycleStatus:
+          type: string
+          description: Trạng thái vòng đời của tài sản (mặc định IN_STOCK khi mới tạo).
+          example: "IN_STOCK"
+        conditionStatus:
+          type: string
+          description: Tình trạng vật lý của tài sản (mặc định UNKNOWN khi mới tạo).
+          example: "UNKNOWN"
+        receivedDate:
+          type: string
+          format: date
+          nullable: true
+          description: Ngày tiếp nhận (YYYY-MM-DD).
+          example: "2026-11-20"
+        warrantyExpiryDate:
+          type: string
+          format: date
+          nullable: true
+          description: Ngày hết hạn bảo hành (YYYY-MM-DD).
+          example: "2028-11-20"
+        departmentId:
+          type: string
+          nullable: true
+          description: ID phòng ban được phân bổ (null khi mới tạo).
+          example: null
+        locationId:
+          type: string
+          nullable: true
+          description: ID vị trí tài sản (null khi mới tạo).
+          example: null
+        custodianId:
+          type: string
+          nullable: true
+          description: ID người trực tiếp quản lý/sử dụng (null khi mới tạo).
+          example: null
+        createdBy:
+          type: string
+          description: ID của người dùng đã tạo hồ sơ tài sản (chuỗi số nguyên BigInt).
+          example: "1"
+        model:
+          $ref: '#/components/schemas/AssetModelResponse'
+        specifications:
+          type: array
+          description: Danh sách thông số kỹ thuật thực tế của tài sản.
+          items:
+            $ref: '#/components/schemas/AssetSpecificationResponse'
+        createdAt:
+          type: string
+          format: date-time
+          description: Thời điểm tạo hồ sơ tài sản (ISO 8601).
+          example: "2026-11-24T09:00:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Thời điểm cập nhật hồ sơ gần nhất (ISO 8601).
+          example: "2026-11-24T09:00:00.000Z"
+
+    AssetSingleSuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Thao tác thành công"
+        data:
+          $ref: '#/components/schemas/AssetResponse'
+
+    AssetListSuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Lấy danh sách hồ sơ tài sản thành công"
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssetResponse'
+
+    ApiErrorDetail:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: Mã lỗi chuẩn tắc của hệ thống.
+          example: "VALIDATION_ERROR"
+        field:
+          type: string
+          nullable: true
+          description: Tên trường dữ liệu gây ra lỗi (nếu có).
+          example: "assetName"
+        details:
+          description: Chi tiết lỗi từ Zod validator hoặc hệ thống.
+          nullable: true
+
+    ApiErrorResponse:
+      type: object
+      required:
+        - success
+        - message
+        - error
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          description: Thông báo lỗi thân thiện dành cho người dùng / lập trình viên.
+          example: "Dữ liệu yêu cầu không hợp lệ."
+        error:
+          $ref: '#/components/schemas/ApiErrorDetail'
+
