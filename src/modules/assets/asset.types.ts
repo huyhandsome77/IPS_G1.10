@@ -9,6 +9,8 @@ export interface CreateAssetInput {
   assetName: string;
   serialNumber?: string | null;
   description?: string | null;
+  conditionStatus?: string;
+  locationId?: string | number | null;
   receivedDate?: string | null;
   warrantyExpiryDate?: string | null;
   specifications?: RawSpecificationInput[];
@@ -25,6 +27,8 @@ export interface ValidatedCreateAssetDto {
   assetName: string;
   serialNumber: string | null;
   description: string | null;
+  conditionStatus?: string;
+  locationId?: string | null;
   receivedDate: string | null;
   warrantyExpiryDate: string | null;
   specifications: ValidatedSpecificationItem[];
@@ -58,12 +62,15 @@ export interface AssetCategoryResponseDto {
   id: string;
   categoryCode: string;
   categoryName: string;
+  parentId?: string | null;
+  parentCategoryName?: string | null;
 }
 
 export interface AssetModelResponseDto {
   id: string;
   modelCode: string | null;
   modelName: string;
+  manufacturerName?: string | null;
   category: AssetCategoryResponseDto;
 }
 
@@ -78,9 +85,13 @@ export interface AssetResponseDto {
   receivedDate: string | null;
   warrantyExpiryDate: string | null;
   departmentId: string | null;
+  departmentName?: string | null;
   locationId: string | null;
+  locationName?: string | null;
   custodianId: string | null;
+  custodianName?: string | null;
   createdBy: string;
+  createdByName?: string | null;
   model: AssetModelResponseDto;
   specifications: AssetSpecificationResponseDto[];
   createdAt: string;

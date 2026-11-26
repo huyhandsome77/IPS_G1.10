@@ -298,6 +298,18 @@ export class AssetService {
       }
     }
 
+    if (dto.locationId) {
+      const locExists = await this.repository.checkActiveLocationExists(
+        BigInt(dto.locationId)
+      );
+      if (!locExists) {
+        throw new BadRequestError(
+          `Vị trí lưu giữ ban đầu với ID "${dto.locationId}" không tồn tại hoặc đang bị khóa.`,
+          ASSET_ERROR_CODES.VALIDATION_ERROR
+        );
+      }
+    }
+
     // 4. Execute atomic transaction (Asset + Specs + History + Response Query)
     try {
       const completeAsset =

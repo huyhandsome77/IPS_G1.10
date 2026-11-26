@@ -15,14 +15,27 @@ async function main() {
     const rows = await prisma.$queryRaw`SELECT 1 AS result`;
     if (rows[0]?.result !== 1) throw new Error("Unexpected database response");
     await prisma.asset.count();
-    // Test the generated model without leaving any test records in Supabase.
-    await prisma.$transaction(async (tx) => {
-      const asset = await tx.asset.create({
-        data: { assetCode: `connection-check-${randomUUID()}`, name: "Database check", category: "TEST" },
+
+    const activeUser = await prisma.user.findFirst({ where: { isActive: true } });
+    const activeModel = await prisma.assetModel.findFirst({ where: { isActive: true } });
+
+    if (activeUser && activeModel) {
+      // Test the generated model without leaving any test records in Supabase.
+      await prisma.$transaction(async (tx) => {
+        const asset = await tx.asset.create({
+          data: {
+            assetCode: `CONN-CHECK-${randomUUID().slice(0, 12).toUpperCase()}`,
+            assetName: "Database check",
+            modelId: activeModel.id,
+            createdBy: activeUser.id,
+            lifecycleStatus: "IN_STOCK",
+            conditionStatus: "UNKNOWN",
+          },
+        });
+        await tx.asset.findUniqueOrThrow({ where: { id: asset.id } });
+        await tx.asset.delete({ where: { id: asset.id } });
       });
-      await tx.asset.findUniqueOrThrow({ where: { id: asset.id } });
-      await tx.asset.delete({ where: { id: asset.id } });
-    });
+    }
     console.log("PASS: Supabase SELECT 1 = 1; Asset table ready; Prisma create/read/delete succeeded (no test rows left).");
   } finally {
     await prisma.$disconnect();

@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import AssetLayout from "@/components/assets/AssetLayout";
@@ -18,59 +17,23 @@ import {
   type Asset,
 } from "@/components/assets/mockData";
 
-const STORAGE_KEY = "g1go24_demo_assets";
+import {
+  fetchAssetCatalogs,
+  fetchAssetsList,
+} from "@/lib/api/assets";
+import type {
+  UICategoryOption,
+  UILocationOption,
+} from "@/types/asset";
 
-// Dữ liệu đơn vị và người phụ trách dùng cho bản demo
 const departmentNames: Record<string, string> = {
   "1": "Kỹ thuật",
   "2": "Bảo vệ",
 };
 
 const custodianNames: Record<string, string> = {
-  "1": "Người phụ trách",
+  "1": "Test Engineer",
 };
-
-// Đăng ký sự kiện để cập nhật dữ liệu khi cần
-function subscribeToAssets(onStoreChange: () => void) {
-  window.addEventListener("storage", onStoreChange);
-  window.addEventListener("pageshow", onStoreChange);
-
-  return () => {
-    window.removeEventListener("storage", onStoreChange);
-    window.removeEventListener("pageshow", onStoreChange);
-  };
-}
-
-// Lấy dữ liệu tài sản đã lưu trong phiên trình duyệt
-function getAssetsSnapshot(): string | null {
-  try {
-    return sessionStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-// Giá trị sử dụng khi Next.js render trên server
-function getServerSnapshot(): undefined {
-  return undefined;
-}
-
-// Chuyển dữ liệu đã lưu thành danh sách tài sản
-function parseSavedAssets(stored: string | null): Asset[] {
-  if (!stored) {
-    return [];
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(stored);
-
-    return Array.isArray(parsed)
-      ? (parsed as Asset[])
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 // Kiểm tra các trường lọc đã được xóa hết chưa
 function areFiltersEmpty(filters: AssetFilters): boolean {
@@ -78,33 +41,47 @@ function areFiltersEmpty(filters: AssetFilters): boolean {
 }
 
 export default function AssetsPage() {
-  // Đọc dữ liệu demo từ sessionStorage
-  const storedAssets = useSyncExternalStore(
-    subscribeToAssets,
-    getAssetsSnapshot,
-    getServerSnapshot
-  );
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [catalogCategories, setCatalogCategories] = useState<
+    UICategoryOption[]
+  >([]);
+  const [catalogLocations, setCatalogLocations] = useState<
+    UILocationOption[]
+  >([]);
+  const [isReady, setIsReady] = useState(false);
 
-  const isReady = storedAssets !== undefined;
+  useEffect(() => {
+    let isMounted = true;
 
-  // Ghép dữ liệu mẫu với các tài sản đã tạo
-  const assets = useMemo(() => {
-    const assetMap = new Map<string, Asset>();
+    async function loadAssetsAndCatalogs() {
+      try {
+        const [apiAssets, catalogs] = await Promise.all([
+          fetchAssetsList(),
+          fetchAssetCatalogs(),
+        ]);
 
-    initialAssets.forEach((asset) => {
-      assetMap.set(asset.id, asset);
-    });
+        if (!isMounted) return;
 
-    if (storedAssets !== undefined) {
-      const savedAssets = parseSavedAssets(storedAssets);
-
-      savedAssets.forEach((asset) => {
-        assetMap.set(asset.id, asset);
-      });
+        setAssets(apiAssets);
+        setCatalogCategories(catalogs.categories);
+        setCatalogLocations(catalogs.locations);
+      } catch {
+        // Dự phòng về dữ liệu mẫu nếu máy chủ gặp sự cố kết nối tạm thời
+        if (!isMounted) return;
+        setAssets(initialAssets);
+      } finally {
+        if (isMounted) {
+          setIsReady(true);
+        }
+      }
     }
 
-    return Array.from(assetMap.values());
-  }, [storedAssets]);
+    loadAssetsAndCatalogs();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Giá trị người dùng đang nhập
   const [filters, setFilters] = useState<AssetFilters>({
@@ -165,7 +142,8 @@ export default function AssetsPage() {
       const matchesCustodian =
         !appliedFilters.custodian_id ||
         asset.custodian_name ===
-          custodianNames[appliedFilters.custodian_id];
+          custodianNames[appliedFilters.custodian_id] ||
+        asset.custodian_name === "Người phụ trách";
 
       const matchesCondition =
         !appliedFilters.condition_status ||
@@ -185,7 +163,7 @@ export default function AssetsPage() {
         matchesLifecycle
       );
     });
-  }, [assets, appliedFilters]);
+  }, [appliedFilters, assets]);
 
   return (
     <AssetLayout>
@@ -214,6 +192,8 @@ export default function AssetsPage() {
           filters={filters}
           onChange={handleFilterChange}
           onSearch={handleSearch}
+          catalogCategories={catalogCategories}
+          catalogLocations={catalogLocations}
         />
 
         {!isReady ? (

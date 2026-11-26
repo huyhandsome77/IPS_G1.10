@@ -1,14 +1,17 @@
-
 "use client";
 
 import {
-  categories,
+  categories as defaultCategories,
   conditionLabels,
   lifecycleLabels,
-  locations,
+  locations as defaultLocations,
   type Condition,
   type Lifecycle,
 } from "./mockData";
+import type {
+  UICategoryOption,
+  UILocationOption,
+} from "@/types/asset";
 
 export type AssetFilters = {
   search: string;
@@ -24,6 +27,8 @@ type AssetFilterBarProps = {
   filters: AssetFilters;
   onChange: (filters: AssetFilters) => void;
   onSearch?: () => void;
+  catalogCategories?: UICategoryOption[];
+  catalogLocations?: UILocationOption[];
 };
 
 export const emptyAssetFilters: AssetFilters = {
@@ -36,14 +41,13 @@ export const emptyAssetFilters: AssetFilters = {
   lifecycle_status: "",
 };
 
-// Danh sách đơn vị và người phụ trách dùng cho bản demo
 const departments = [
   { id: "1", name: "Kỹ thuật" },
   { id: "2", name: "Bảo vệ" },
 ];
 
 const custodians = [
-  { id: "1", name: "Người phụ trách" },
+  { id: "1", name: "Test Engineer" },
 ];
 
 const inputClass =
@@ -56,7 +60,19 @@ export default function AssetFilterBar({
   filters,
   onChange,
   onSearch,
+  catalogCategories,
+  catalogLocations,
 }: AssetFilterBarProps) {
+  const categories =
+    catalogCategories && catalogCategories.length > 0
+      ? catalogCategories
+      : defaultCategories;
+
+  const locations =
+    catalogLocations && catalogLocations.length > 0
+      ? catalogLocations
+      : defaultLocations;
+
   // Chỉ cập nhật trường được chọn, giữ lại các bộ lọc khác
   function updateFilter(
     field: keyof AssetFilters,
