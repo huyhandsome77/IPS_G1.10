@@ -1,0 +1,99 @@
+import type {
+  AssetResponseDto,
+  AssetSpecificationResponseDto,
+} from "./asset.types";
+
+export interface CompleteAssetEntity {
+  id: bigint;
+  assetCode: string;
+  assetName: string;
+  serialNumber: string | null;
+  description: string | null;
+  lifecycleStatus: string;
+  conditionStatus: string;
+  receivedDate: Date | null;
+  warrantyExpiryDate: Date | null;
+  departmentId: bigint | null;
+  locationId: bigint | null;
+  custodianId: bigint | null;
+  createdBy: bigint;
+  createdAt: Date;
+  updatedAt: Date;
+  model: {
+    id: bigint;
+    modelCode: string | null;
+    modelName: string;
+    category: {
+      id: bigint;
+      categoryCode: string;
+      categoryName: string;
+    };
+  };
+  specifications: Array<{
+    id: bigint;
+    definitionId: bigint;
+    valueText: string | null;
+    definition: {
+      id: bigint;
+      key: string;
+      label: string;
+      dataType: string;
+      unit: string | null;
+    };
+  }>;
+}
+
+/**
+ * Converts a Date object to YYYY-MM-DD string representation.
+ */
+function formatDateOnly(date: Date | null): string | null {
+  if (!date) return null;
+  return date.toISOString().split("T")[0];
+}
+
+/**
+ * Maps a full Prisma Asset entity to the public AssetResponseDto,
+ * safely serializing all BigInt identifiers into string format.
+ */
+export function mapAssetEntityToDto(entity: CompleteAssetEntity): AssetResponseDto {
+  const specifications: AssetSpecificationResponseDto[] = (
+    entity.specifications || []
+  ).map((spec) => ({
+    definitionId: spec.definitionId.toString(),
+    key: spec.definition.key,
+    label: spec.definition.label,
+    dataType: spec.definition.dataType,
+    unit: spec.definition.unit,
+    value: spec.valueText,
+  }));
+
+  return {
+    id: entity.id.toString(),
+    assetCode: entity.assetCode,
+    assetName: entity.assetName,
+    serialNumber: entity.serialNumber,
+    description: entity.description,
+    lifecycleStatus: entity.lifecycleStatus,
+    conditionStatus: entity.conditionStatus,
+    receivedDate: formatDateOnly(entity.receivedDate),
+    warrantyExpiryDate: formatDateOnly(entity.warrantyExpiryDate),
+    departmentId: entity.departmentId ? entity.departmentId.toString() : null,
+    locationId: entity.locationId ? entity.locationId.toString() : null,
+    custodianId: entity.custodianId ? entity.custodianId.toString() : null,
+    createdBy: entity.createdBy.toString(),
+    model: {
+      id: entity.model.id.toString(),
+      modelCode: entity.model.modelCode,
+      modelName: entity.model.modelName,
+      category: {
+        id: entity.model.category.id.toString(),
+        categoryCode: entity.model.category.categoryCode,
+        categoryName: entity.model.category.categoryName,
+      },
+    },
+    specifications,
+    createdAt: entity.createdAt.toISOString(),
+    updatedAt: entity.updatedAt.toISOString(),
+  };
+}
+

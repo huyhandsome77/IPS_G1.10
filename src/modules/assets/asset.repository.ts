@@ -1,0 +1,367 @@
+import { Prisma, PrismaClient } from "@prisma/client";
+import { prisma as defaultPrisma } from "../../app/api/_lib/prisma";
+import {
+  DEFAULT_LIFECYCLE_STATUS,
+  DEFAULT_CONDITION_STATUS,
+  HISTORY_EVENT_CREATED,
+  HISTORY_EVENT_UPDATED,
+  HISTORY_EVENT_RETIRED,
+  HISTORY_REFERENCE_ASSET,
+} from "./asset.constants";
+import type {
+  NormalizedSpecification,
+  ValidatedCreateAssetDto,
+  ValidatedUpdateAssetDto,
+} from "./asset.types";
+import type { CompleteAssetEntity } from "./asset.mapper";
+
+export const ASSET_INCLUDE_RELATIONS = {
+  model: {
+    include: {
+      category: {
+        select: {
+          id: true,
+          categoryCode: true,
+          categoryName: true,
+        },
+      },
+    },
+  },
+  specifications: {
+    include: {
+      definition: {
+        select: {
+          id: true,
+          key: true,
+          label: true,
+          dataType: true,
+          unit: true,
+        },
+      },
+    },
+  },
+} as const;
+
+export class AssetRepository {
+  constructor(private readonly prisma: PrismaClient = defaultPrisma) {}
+
+  /**
+   * Retrieves a model along with its parent category and specification definitions.
+   */
+  async findModelWithCategoryAndDefinitions(modelId: bigint) {
+    return this.prisma.assetModel.findUnique({
+      where: { id: modelId },
+      include: {
+        category: {
+          include: {
+            specDefinitions: true,
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * Checks whether an asset code already exists in the database.
+   */
+  async checkAssetCodeExists(assetCode: string): Promise<boolean> {
+    const existing = await this.prisma.asset.findUnique({
+      where: { assetCode },
+      select: { id: true },
+    });
+    return existing !== null;
+  }
+
+  /**
+   * Checks whether a serial number already exists in the database.
+   */
+  async checkSerialNumberExists(serialNumber: string): Promise<boolean> {
+    const existing = await this.prisma.asset.findUnique({
+      where: { serialNumber },
+      select: { id: true },
+    });
+    return existing !== null;
+  }
+
+  /**
+   * Checks whether a serial number already exists in the database, excluding a specific asset ID.
+   */
+  async checkSerialNumberExistsExcludingAsset(
+    serialNumber: string,
+    excludeAssetId: bigint
+  ): Promise<boolean> {
+    const existing = await this.prisma.asset.findFirst({
+      where: {
+        serialNumber,
+        id: { not: excludeAssetId },
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    return existing !== null;
+  }
+
+  /**
+   * Atomically creates an Asset, its AssetSpecifications, and an AssetHistory record,
+   * then queries and returns the complete entity inside the same transaction.
+   */
+  async createAssetWithSpecificationsAndHistory(
+    dto: ValidatedCreateAssetDto,
+    userId: bigint,
+    normalizedSpecs: NormalizedSpecification[]
+  ): Promise<CompleteAssetEntity> {
+    const modelId = BigInt(dto.modelId);
+
+    const completeAsset = await this.prisma.$transaction(
+      async (tx) => {
+        // 1. Create the Asset record
+        const newAsset = await tx.asset.create({
+          data: {
+            modelId,
+            createdBy: userId,
+            assetCode: dto.assetCode,
+            assetName: dto.assetName,
+            serialNumber: dto.serialNumber,
+            description: dto.description,
+            receivedDate: dto.receivedDate ? new Date(dto.receivedDate) : null,
+            warrantyExpiryDate: dto.warrantyExpiryDate
+              ? new Date(dto.warrantyExpiryDate)
+              : null,
+            lifecycleStatus: DEFAULT_LIFECYCLE_STATUS,
+            conditionStatus: DEFAULT_CONDITION_STATUS,
+            departmentId: null,
+            locationId: null,
+            custodianId: null,
+          },
+        });
+
+        // 2. Create AssetSpecifications records if any
+        if (normalizedSpecs.length > 0) {
+          await tx.assetSpecification.createMany({
+            data: normalizedSpecs.map((spec) => ({
+              assetId: newAsset.id,
+              definitionId: spec.definitionId,
+              valueText: spec.normalizedValueText,
+            })),
+          });
+        }
+
+        // 3. Create AssetHistory record
+        await tx.assetHistory.create({
+          data: {
+            assetId: newAsset.id,
+            changedBy: userId,
+            eventType: HISTORY_EVENT_CREATED,
+            fieldName: null,
+            oldValue: null,
+            newValue: JSON.stringify({
+              assetCode: newAsset.assetCode,
+              lifecycleStatus: newAsset.lifecycleStatus,
+              conditionStatus: newAsset.conditionStatus,
+            }),
+            referenceType: HISTORY_REFERENCE_ASSET,
+            referenceId: newAsset.id,
+          },
+        });
+
+        // 4. Query the complete Asset entity WITH all required relations INSIDE the transaction callback
+        const fullAsset = await tx.asset.findUniqueOrThrow({
+          where: { id: newAsset.id },
+          include: ASSET_INCLUDE_RELATIONS,
+        });
+
+        return fullAsset as unknown as CompleteAssetEntity;
+      },
+      {
+        timeout: 10000,
+      }
+    );
+
+    return completeAsset;
+  }
+
+  /**
+   * Atomically updates an Asset, upserts its specifications if provided, and records AssetHistory.
+   */
+  async updateAssetWithSpecificationsAndHistory(
+    assetId: bigint,
+    dto: ValidatedUpdateAssetDto,
+    userId: bigint,
+    normalizedSpecs?: NormalizedSpecification[],
+    previousSnapshot?: Record<string, unknown>
+  ): Promise<CompleteAssetEntity> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        // 1. Prepare update data
+        const updateData: Prisma.AssetUpdateInput = {
+          updatedAt: new Date(),
+        };
+
+        if (dto.assetName !== undefined) updateData.assetName = dto.assetName;
+        if (dto.serialNumber !== undefined) updateData.serialNumber = dto.serialNumber;
+        if (dto.description !== undefined) updateData.description = dto.description;
+        if (dto.receivedDate !== undefined) {
+          updateData.receivedDate = dto.receivedDate
+            ? new Date(dto.receivedDate + "T00:00:00.000Z")
+            : null;
+        }
+        if (dto.warrantyExpiryDate !== undefined) {
+          updateData.warrantyExpiryDate = dto.warrantyExpiryDate
+            ? new Date(dto.warrantyExpiryDate + "T00:00:00.000Z")
+            : null;
+        }
+        if (dto.conditionStatus !== undefined) updateData.conditionStatus = dto.conditionStatus;
+
+        // 2. Update asset record
+        const updatedAsset = await tx.asset.update({
+          where: { id: assetId },
+          data: updateData,
+        });
+
+        // 3. Upsert specifications if provided
+        if (normalizedSpecs && normalizedSpecs.length > 0) {
+          for (const spec of normalizedSpecs) {
+            await tx.assetSpecification.upsert({
+              where: {
+                assetId_definitionId: {
+                  assetId,
+                  definitionId: spec.definitionId,
+                },
+              },
+              update: {
+                valueText: spec.normalizedValueText,
+                updatedAt: new Date(),
+              },
+              create: {
+                assetId,
+                definitionId: spec.definitionId,
+                valueText: spec.normalizedValueText,
+              },
+            });
+          }
+        }
+
+        // 4. Create history record (UPDATED)
+        const newSnapshot = {
+          assetName: updatedAsset.assetName,
+          serialNumber: updatedAsset.serialNumber,
+          conditionStatus: updatedAsset.conditionStatus,
+          receivedDate: updatedAsset.receivedDate,
+          warrantyExpiryDate: updatedAsset.warrantyExpiryDate,
+        };
+
+        await tx.assetHistory.create({
+          data: {
+            assetId,
+            changedBy: userId,
+            eventType: HISTORY_EVENT_UPDATED,
+            fieldName: null,
+            oldValue: previousSnapshot ? JSON.stringify(previousSnapshot) : null,
+            newValue: JSON.stringify(newSnapshot),
+            referenceType: HISTORY_REFERENCE_ASSET,
+            referenceId: assetId,
+          },
+        });
+
+        // 5. Query and return complete updated entity
+        const fullAsset = await tx.asset.findUniqueOrThrow({
+          where: { id: assetId },
+          include: ASSET_INCLUDE_RELATIONS,
+        });
+
+        return fullAsset as unknown as CompleteAssetEntity;
+      },
+      {
+        timeout: 10000,
+      }
+    );
+  }
+
+  /**
+   * Atomically soft-deletes an Asset (deletedAt = now) and records AssetHistory (RETIRED).
+   */
+  async softDeleteAssetWithHistory(
+    assetId: bigint,
+    userId: bigint
+  ): Promise<{ id: string; deletedAt: string }> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const now = new Date();
+
+        const deletedAsset = await tx.asset.update({
+          where: { id: assetId },
+          data: {
+            deletedAt: now,
+            updatedAt: now,
+          },
+        });
+
+        await tx.assetHistory.create({
+          data: {
+            assetId,
+            changedBy: userId,
+            eventType: HISTORY_EVENT_RETIRED,
+            fieldName: "deleted_at",
+            oldValue: null,
+            newValue: now.toISOString(),
+            referenceType: HISTORY_REFERENCE_ASSET,
+            referenceId: assetId,
+          },
+        });
+
+        return {
+          id: deletedAsset.id.toString(),
+          deletedAt: now.toISOString(),
+        };
+      },
+      {
+        timeout: 10000,
+      }
+    );
+  }
+
+  /**
+   * Retrieves all non-deleted assets ordered by createdAt desc with full relations.
+   */
+  async findAssetsList(): Promise<CompleteAssetEntity[]> {
+    const assets = await this.prisma.asset.findMany({
+      where: { deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      include: ASSET_INCLUDE_RELATIONS,
+    });
+    return assets as unknown as CompleteAssetEntity[];
+  }
+
+  /**
+   * Retrieves a single non-deleted asset by ID with full relations.
+   */
+  async findAssetById(id: bigint): Promise<CompleteAssetEntity | null> {
+    const asset = await this.prisma.asset.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+      },
+      include: ASSET_INCLUDE_RELATIONS,
+    });
+    return asset ? (asset as unknown as CompleteAssetEntity) : null;
+  }
+
+  /**
+   * Retrieves a single non-deleted asset by assetCode (case-insensitive) with full relations.
+   */
+  async findAssetByCode(assetCode: string): Promise<CompleteAssetEntity | null> {
+    const asset = await this.prisma.asset.findFirst({
+      where: {
+        assetCode: {
+          equals: assetCode,
+          mode: "insensitive",
+        },
+        deletedAt: null,
+      },
+      include: ASSET_INCLUDE_RELATIONS,
+    });
+    return asset ? (asset as unknown as CompleteAssetEntity) : null;
+  }
+}
+
+export const assetRepository = new AssetRepository();

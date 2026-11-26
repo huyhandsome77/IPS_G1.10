@@ -7,56 +7,94 @@
 
 ## 🚀 Tech Stack
 
-* **Frontend:** Next.js (App Router), React, Tailwind CSS
-* **Backend:** Next.js Route Handlers (Node.js & TypeScript)
-* **Database & ORM:** PostgreSQL, Prisma ORM
+* **Frontend:** Next.js 16.4.6 (App Router), React 19, Tailwind CSS
+* **Backend:** Next.js Route Handlers (Node.js 22 & TypeScript 5)
+* **Database & ORM:** PostgreSQL 17 (Supabase PgBouncer), Prisma ORM 6.19.3
+* **Validation & Security:** Zod 4, Fail-Closed Authentication Resolver
+* **Documentation UI:** Swagger UI (Thiết kế chuẩn phong cách Google Developers / Google Cloud)
 * **Libraries:** `html5-qrcode` (Quét QR Code), `qrcode` (Sinh mã QR tem nhãn)
 
 ---
 
-## ✨ Tính năng chính
+## 🛠️ Hướng dẫn Khởi chạy Backend (Getting Started)
 
-* 📦 **Quản lý thiết bị an ninh:** Theo dõi thông số kỹ thuật (Serial, MAC, IP), vị trí và trạng thái hoạt động của Camera, Sensor, Switch, Server.
-* 🔍 **Định danh QR Code:** Sinh mã QR tự động, hỗ trợ in tem nhãn và dùng camera quét mã tra cứu tức thời lý lịch thiết bị.
-* 🛠️ **Bảo trì & Sự cố:** Lập lịch bảo dưỡng định kỳ, ghi nhận nhật ký sửa chữa kèm hình ảnh hiện trường.
-* 📊 **Dashboard & Báo cáo:** Thống kê trực quan thiết bị theo phân loại/trạng thái và xuất báo cáo kiểm kê.
-
----
-
-## 🛠️ Cài đặt & Khởi chạy (Getting Started)
-
-### 1. Clone repository
+### 1. Cài đặt thư viện & Cấu hình môi trường
 ```bash
-git clone https://github.com/huyhandsome77/IPS_G1.10.git
+# Di chuyển vào thư mục dự án
 cd IPS_G1.10
-```
 
-### 2. Cấu hình môi trường
-Tạo file `.env` từ file mẫu:
-```bash
-copy .env.example .env
-```
-Cập nhật chuỗi kết nối Database `DATABASE_URL` trong file `.env`.
-
-### 3. Cài đặt thư viện & Đồng bộ CSDL
-```bash
+# Cài đặt các gói phụ thuộc
 npm install
-npx prisma migrate dev
+
+# Sinh mã Prisma Client tương thích database
+npx prisma generate
 ```
 
-### 4. Khởi chạy dự án
+### 2. Khởi động máy chủ Backend Development
 ```bash
 npm run dev
 ```
-Mở trình duyệt truy cập: [http://localhost:3000](http://localhost:3000)
+* **Ứng dụng & API Backend lắng nghe tại:** [http://localhost:3000](http://localhost:3000)
+* **Giao diện Tài liệu API Swagger UI tương tác trực tiếp:** [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
+
+### 3. Chạy kiểm thử tự động (Automated Test Suites)
+```bash
+# Kiểm thử tạo tài sản & transaction rollback (40 tests)
+node tests/api/create-asset.test.mjs
+
+# Kiểm thử truy xuất danh sách, phân trang, lọc xóa mềm (23 tests)
+node tests/api/get-assets.test.mjs
+
+# Kiểm thử cập nhật PATCH và xóa mềm DELETE tài sản (13 tests)
+node --test tests/api/patch-delete-assets.test.mjs
+
+# Kiểm thử API Danh mục hỗ trợ Categories & Models (14 tests)
+node --test tests/api/categories-models.test.mjs
+
+# Kiểm thử tích hợp Postman Collection E2E (20 tests)
+node tests/api/postman-collection-runner.test.mjs
+```
+*(Toàn bộ 110/110 bài test đều tự động dọn dẹp dữ liệu thử nghiệm sau khi hoàn tất).*
 
 ---
 
-## 🌿 Quy ước Git (Git Workflow)
+## 📡 Danh mục API Hệ thống Hiện có
 
-* **Nhánh `main`:** Nhánh ổn định (Production). Tuyệt đối **không push trực tiếp**.
-* **Tạo nhánh tính năng:** `feature/<ten-tinh-nang>` (Ví dụ: `feature/asset-list`, `feature/qr-scanner`).
-* **Pull Request:** Hoàn thành tính năng $\rightarrow$ Tạo PR vào `main` $\rightarrow$ Review & Merge.
-* **Lưu ý:** Không push file `.env`. Luôn commit thư mục `prisma/migrations` khi thay đổi cấu trúc CSDL.
+Hệ thống cung cấp bộ RESTful Route Handlers chuẩn mực, phân tầng Clean Architecture, hỗ trợ giao dịch nguyên tử (`$transaction`), kiểm tra thông số kỹ thuật động theo danh mục và bảo toàn khóa BigInt dạng chuỗi (String serialization):
+
+### 1. API Quản lý Hồ sơ Tài sản (`/api/assets`)
+| Phương thức | Đường dẫn API | Xác thực | Trạng thái | Chức năng chính |
+| :---: | :--- | :---: | :---: | :--- |
+| `POST` | `/api/assets` | `x-user-id` | 🟢 **Hoạt động** | Khởi tạo hồ sơ tài sản nguyên tử kèm thông số kỹ thuật động và lịch sử ban đầu (`CREATED`). |
+| `GET` | `/api/assets` | Không | 🟢 **Hoạt động** | Lấy danh sách tài sản đang hoạt động (`createdAt DESC`, tự động loại trừ xóa mềm). |
+| `GET` | `/api/assets/[id]` | Không | 🟢 **Hoạt động** | Xem chi tiết 1 tài sản theo ID khóa chính BigInt an toàn. |
+| `GET` | `/api/assets?assetCode=...` | Không | 🟢 **Hoạt động** | Tra cứu nhanh tài sản theo mã (hỗ trợ case-insensitive, không phân biệt chữ hoa/thường). |
+| `PATCH` | `/api/assets/[id]` | `x-user-id` | 🟢 **Hoạt động** | Cập nhật một phần thông tin tài sản, upsert thông số kỹ thuật động, ghi nhận lịch sử `UPDATED`. |
+| `DELETE` | `/api/assets/[id]` | `x-user-id` | 🟢 **Hoạt động** | Xóa mềm hồ sơ tài sản (`deletedAt = now()`), chặn xóa tài sản đang sử dụng (`ASSET_IN_USE`), ghi lịch sử `RETIRED`. |
+
+### 2. API Danh mục Hỗ trợ (`/api/categories` & `/api/models`)
+| Phương thức | Đường dẫn API | Xác thực | Trạng thái | Chức năng chính |
+| :---: | :--- | :---: | :---: | :--- |
+| `GET` | `/api/categories` | Không | 🟢 **Hoạt động** | Lấy danh sách danh mục (hỗ trợ lọc `isActive`, `includeSpecs`, `includeModels`). |
+| `GET` | `/api/categories/[id]` | Không | 🟢 **Hoạt động** | Xem chi tiết danh mục kèm toàn bộ định nghĩa thông số kỹ thuật động và danh sách models. |
+| `POST` | `/api/categories` | Không | 🟢 **Hoạt động** | Tạo mới danh mục tài sản cùng các thông số kỹ thuật động khởi tạo. |
+| `GET` | `/api/models` | Không | 🟢 **Hoạt động** | Lấy danh sách mẫu tài sản (hỗ trợ lọc `categoryId` phục vụ liên kết dropdown UI, `isActive`, `search`). |
+| `GET` | `/api/models/[id]` | Không | 🟢 **Hoạt động** | Xem chi tiết mẫu tài sản kèm Category và các thông số kỹ thuật động của Category đó. |
+| `POST` | `/api/models` | Không | 🟢 **Hoạt động** | Tạo mới mẫu tài sản liên kết với Category đang hoạt động. |
+
+### 3. API Tài liệu & Kiểm tra Hệ thống
+| Phương thức | Đường dẫn API | Xác thực | Trạng thái | Chức năng chính |
+| :---: | :--- | :---: | :---: | :--- |
+| `GET` | `/api/docs` | Không | 🟢 **Hoạt động** | Mở giao diện Swagger UI tương tác trực tiếp hoặc tải đặc tả OpenAPI YAML (`?format=yaml`). |
+| `GET` | `/api/health/db` | Không | 🟢 **Hoạt động** | Kiểm tra kết nối cơ sở dữ liệu Supabase PostgreSQL. |
 
 ---
+
+## 📖 Tài liệu Kỹ thuật Chi tiết
+
+Toàn bộ tài liệu tích hợp và đặc tả đã được chuẩn hóa trong thư mục `docs/`:
+* [docs/api/API-GUIDE.md](docs/api/API-GUIDE.md): Cẩm nang hướng dẫn tích hợp nhanh cho Frontend / Backend kèm sơ đồ luồng Mermaid và ví dụ cURL/PowerShell.
+* [docs/api/ASSET-API.md](docs/api/ASSET-API.md): Tài liệu đặc tả kỹ thuật chi tiết từng trường dữ liệu, validation rules và mã lỗi toàn hệ thống.
+* [docs/api/openapi.yaml](docs/api/openapi.yaml): Đặc tả tiêu chuẩn OpenAPI 3.1.0 dùng cho Swagger UI.
+* [docs/reports/G1GO-23-PHASE-4.1-TEST-REPORT.md](docs/reports/G1GO-23-PHASE-4.1-TEST-REPORT.md): Báo cáo nghiệm thu & kết quả test suites.
+* [postman/](postman/): Bộ Postman Collection & Environment đã được chuẩn hóa tiếng Việt.

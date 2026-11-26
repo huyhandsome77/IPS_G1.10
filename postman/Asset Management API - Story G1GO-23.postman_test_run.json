@@ -1,0 +1,946 @@
+{
+	"id": "cb165c19-dd14-467d-a6a0-2315f313dff4",
+	"name": "Asset Management API - Story G1GO-23",
+	"timestamp": "2026-11-25T12:42:52.576Z",
+	"collection_id": "38502440-8d54f9f7-0230-4616-b7b3-69eee107912e",
+	"folder_id": 0,
+	"environment_id": "38502440-888f116b-8ddb-49cb-9896-1610d4926701",
+	"totalPass": 54,
+	"delay": 0,
+	"persist": true,
+	"status": "finished",
+	"startedAt": "2026-11-25T12:41:50.102Z",
+	"totalFail": 0,
+	"results": [
+		{
+			"id": "a0d27674-efb9-4fd2-97f6-b095cd2ff2f9",
+			"name": "PC-CR-01: Tạo tài sản - Request hợp lệ (201 Created)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 13067,
+			"responseCode": {
+				"code": 201,
+				"name": "Created"
+			},
+			"tests": {
+				"Status code is 201 Created": true,
+				"Response matches uniform success structure": true,
+				"BigInt IDs are safely serialized as strings": true,
+				"Default statuses are properly initialized": true,
+				"Date fields follow YYYY-MM-DD and ISO 8601 formatting": true
+			},
+			"testPassFailCounts": {
+				"Status code is 201 Created": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response matches uniform success structure": {
+					"pass": 1,
+					"fail": 0
+				},
+				"BigInt IDs are safely serialized as strings": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Default statuses are properly initialized": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Date fields follow YYYY-MM-DD and ISO 8601 formatting": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				13067
+			],
+			"allTests": [
+				{
+					"Status code is 201 Created": true,
+					"Response matches uniform success structure": true,
+					"BigInt IDs are safely serialized as strings": true,
+					"Default statuses are properly initialized": true,
+					"Date fields follow YYYY-MM-DD and ISO 8601 formatting": true
+				}
+			]
+		},
+		{
+			"id": "219efa66-6bbd-4d6a-933b-3da9f701b658",
+			"name": "PC-CR-02: Tạo tài sản - Thiếu trường bắt buộc (400 VALIDATION_ERROR)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 1025,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400 Bad Request": true,
+				"Error structure matches uniform api-response": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400 Bad Request": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Error structure matches uniform api-response": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				1025
+			],
+			"allTests": [
+				{
+					"Status code is 400 Bad Request": true,
+					"Error structure matches uniform api-response": true
+				}
+			]
+		},
+		{
+			"id": "1e25df16-84a9-42d9-a603-7f52184e3c6b",
+			"name": "PC-CR-03: Tạo tài sản - Model ID không tồn tại (404 MODEL_NOT_FOUND)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 1951,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found": true,
+				"Returns MODEL_NOT_FOUND error code": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns MODEL_NOT_FOUND error code": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				1951
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found": true,
+					"Returns MODEL_NOT_FOUND error code": true
+				}
+			]
+		},
+		{
+			"id": "059f9c69-4907-46eb-9e29-b4874d5acaa8",
+			"name": "PC-CR-04: Tạo tài sản - Thông số kỹ thuật sai kiểu (400 INVALID_SPECIFICATION_VALUE)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 2687,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400 Bad Request": true,
+				"Returns INVALID_SPECIFICATION_VALUE error code": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400 Bad Request": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns INVALID_SPECIFICATION_VALUE error code": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2687
+			],
+			"allTests": [
+				{
+					"Status code is 400 Bad Request": true,
+					"Returns INVALID_SPECIFICATION_VALUE error code": true
+				}
+			]
+		},
+		{
+			"id": "68741629-8533-4ac1-bc7a-044b792a7971",
+			"name": "PC-CR-05: Tạo tài sản - Trùng mã tài sản (409 ASSET_CODE_DUPLICATE)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 3883,
+			"responseCode": {
+				"code": 409,
+				"name": "Conflict"
+			},
+			"tests": {
+				"Status code is 409 Conflict": true,
+				"Returns ASSET_CODE_DUPLICATE error code": true
+			},
+			"testPassFailCounts": {
+				"Status code is 409 Conflict": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns ASSET_CODE_DUPLICATE error code": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				3883
+			],
+			"allTests": [
+				{
+					"Status code is 409 Conflict": true,
+					"Returns ASSET_CODE_DUPLICATE error code": true
+				}
+			]
+		},
+		{
+			"id": "53bbbc38-e6f5-48b0-a67e-dda69728c7d2",
+			"name": "PC-CR-06: Tạo tài sản - Trùng số Serial (409 SERIAL_NUMBER_DUPLICATE)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 4583,
+			"responseCode": {
+				"code": 409,
+				"name": "Conflict"
+			},
+			"tests": {
+				"Status code is 409 Conflict": true,
+				"Returns SERIAL_NUMBER_DUPLICATE error code": true
+			},
+			"testPassFailCounts": {
+				"Status code is 409 Conflict": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns SERIAL_NUMBER_DUPLICATE error code": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4583
+			],
+			"allTests": [
+				{
+					"Status code is 409 Conflict": true,
+					"Returns SERIAL_NUMBER_DUPLICATE error code": true
+				}
+			]
+		},
+		{
+			"id": "98d0b2a4-7d5a-416e-80d7-23f3ca909b0b",
+			"name": "PC-LS-01: Lấy danh sách tài sản đang hoạt động (200 OK)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 2755,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Response is uniform success with an array in data": true,
+				"Results are sorted descending by createdAt": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Response is uniform success with an array in data": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Results are sorted descending by createdAt": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2755
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Response is uniform success with an array in data": true,
+					"Results are sorted descending by createdAt": true
+				}
+			]
+		},
+		{
+			"id": "2581901f-f26d-46ae-aaa3-76c28c625cba",
+			"name": "PC-LS-02: Kiểm tra cấu trúc phản hồi khi danh sách rỗng (200 OK)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 2510,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Data property is an array even when items exist or empty": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Data property is an array even when items exist or empty": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2510
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Data property is an array even when items exist or empty": true
+				}
+			]
+		},
+		{
+			"id": "d8e7852d-9054-48fc-a9f8-374d969d1f20",
+			"name": "PC-LS-03: Kiểm tra loại trừ tài sản đã xóa mềm (200 OK)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 2522,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"No soft-deleted assets (deletedAt != null) are returned": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"No soft-deleted assets (deletedAt != null) are returned": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2522
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"No soft-deleted assets (deletedAt != null) are returned": true
+				}
+			]
+		},
+		{
+			"id": "d98a2a98-73d1-40e7-879c-a3a69798bae9",
+			"name": "PC-LS-04: Kiểm tra nạp quan hệ Model và Category (200 OK)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 2702,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Model includes Category via model.category, no direct category_id": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Model includes Category via model.category, no direct category_id": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2702
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Model includes Category via model.category, no direct category_id": true
+				}
+			]
+		},
+		{
+			"id": "ebb49ee4-4a28-4335-93f8-12362cd3aa62",
+			"name": "PC-LS-05: Kiểm tra nạp thông số kỹ thuật Specifications (200 OK)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 2502,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Specifications array is present and contains required definition attributes": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Specifications array is present and contains required definition attributes": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2502
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Specifications array is present and contains required definition attributes": true
+				}
+			]
+		},
+		{
+			"id": "897d0e9a-09d2-43f3-813a-a9126138bcaf",
+			"name": "PC-LS-06: Kiểm tra BigInt dạng chuỗi an toàn (200 OK)",
+			"url": "http://localhost:3000/api/assets",
+			"time": 2506,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"All IDs across all items are strictly serialized as strings": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"All IDs across all items are strictly serialized as strings": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2506
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"All IDs across all items are strictly serialized as strings": true
+				}
+			]
+		},
+		{
+			"id": "19cb7af0-9132-447e-869a-b65f55e0b410",
+			"name": "PC-DT-01: Lấy chi tiết tài sản theo ID hợp lệ (200 OK)",
+			"url": "http://localhost:3000/api/assets/54",
+			"time": 4574,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Returns target asset data matching assetId": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns target asset data matching assetId": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4574
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Returns target asset data matching assetId": true
+				}
+			]
+		},
+		{
+			"id": "44dbb572-3d1e-49ae-917e-36fc1d44cece",
+			"name": "PC-DT-02: Lấy chi tiết - ID sai định dạng chuỗi số (400 INVALID_ASSET_ID)",
+			"url": "http://localhost:3000/api/assets/invalid-id-xyz",
+			"time": 32,
+			"responseCode": {
+				"code": 400,
+				"name": "Bad Request"
+			},
+			"tests": {
+				"Status code is 400 Bad Request": true,
+				"Returns INVALID_ASSET_ID error code": true
+			},
+			"testPassFailCounts": {
+				"Status code is 400 Bad Request": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns INVALID_ASSET_ID error code": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				32
+			],
+			"allTests": [
+				{
+					"Status code is 400 Bad Request": true,
+					"Returns INVALID_ASSET_ID error code": true
+				}
+			]
+		},
+		{
+			"id": "f55646c3-9a9b-41c0-b5f5-ea9a80a7bf1f",
+			"name": "PC-DT-03: Lấy chi tiết - ID không tồn tại (404 ASSET_NOT_FOUND)",
+			"url": "http://localhost:3000/api/assets/9223372036854770000",
+			"time": 976,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found": true,
+				"Returns ASSET_NOT_FOUND error code": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns ASSET_NOT_FOUND error code": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				976
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found": true,
+					"Returns ASSET_NOT_FOUND error code": true
+				}
+			]
+		},
+		{
+			"id": "0ff94274-fcdb-4d7f-a006-a240fa4d9b9d",
+			"name": "PC-DT-04: Lấy chi tiết - ID đã bị xóa mềm (404 ASSET_NOT_FOUND)",
+			"url": "http://localhost:3000/api/assets/9223372036854771111",
+			"time": 970,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found": true,
+				"Returns ASSET_NOT_FOUND error code for deleted asset": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns ASSET_NOT_FOUND error code for deleted asset": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				970
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found": true,
+					"Returns ASSET_NOT_FOUND error code for deleted asset": true
+				}
+			]
+		},
+		{
+			"id": "3734494c-24f3-4437-a1ab-7df2bdc05545",
+			"name": "PC-DT-05: Lấy chi tiết - Xử lý trường tùy chọn null (200 OK)",
+			"url": "http://localhost:3000/api/assets/54",
+			"time": 2603,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Nullable fields (serialNumber, description) serialize as null rather than missing": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Nullable fields (serialNumber, description) serialize as null rather than missing": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2603
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Nullable fields (serialNumber, description) serialize as null rather than missing": true
+				}
+			]
+		},
+		{
+			"id": "41b63081-14d6-45a4-81d8-6722e73dd16d",
+			"name": "PC-LK-01: Tra cứu theo mã tài sản chính xác (200 OK)",
+			"url": "http://localhost:3000/api/assets?assetCode=TEST-AST-MWW44XO6-X7SUA0",
+			"time": 2800,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK": true,
+				"Returns exact matching asset code": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns exact matching asset code": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2800
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK": true,
+					"Returns exact matching asset code": true
+				}
+			]
+		},
+		{
+			"id": "7b22008b-78a5-47f2-927f-61d206972a2c",
+			"name": "PC-LK-02: Tra cứu theo mã chữ thường case-insensitive (200 OK)",
+			"url": "http://localhost:3000/api/assets?assetCode=test-ast-mww44xo6-x7sua0",
+			"time": 2500,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code is 200 OK for case-insensitive match": true,
+				"Case-insensitively resolves to target asset": true
+			},
+			"testPassFailCounts": {
+				"Status code is 200 OK for case-insensitive match": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Case-insensitively resolves to target asset": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2500
+			],
+			"allTests": [
+				{
+					"Status code is 200 OK for case-insensitive match": true,
+					"Case-insensitively resolves to target asset": true
+				}
+			]
+		},
+		{
+			"id": "adb0a087-7c1b-4acd-b9b0-bde0791a3ed1",
+			"name": "PC-LK-03: Tra cứu theo mã không tồn tại (404 ASSET_NOT_FOUND)",
+			"url": "http://localhost:3000/api/assets?assetCode=NON-EXISTENT-AST-XYZ",
+			"time": 974,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found": true,
+				"Returns ASSET_NOT_FOUND error code": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Returns ASSET_NOT_FOUND error code": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				974
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found": true,
+					"Returns ASSET_NOT_FOUND error code": true
+				}
+			]
+		},
+		{
+			"id": "cf4c6aa2-123d-4529-8aac-531f1c11264e",
+			"name": "PC-LK-04: Tra cứu khi tham số mã rỗng (404 ASSET_NOT_FOUND)",
+			"url": "http://localhost:3000/api/assets?assetCode=",
+			"time": 13,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found": true,
+				"Empty assetCode triggers ASSET_NOT_FOUND": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Empty assetCode triggers ASSET_NOT_FOUND": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				13
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found": true,
+					"Empty assetCode triggers ASSET_NOT_FOUND": true
+				}
+			]
+		},
+		{
+			"id": "8ca300d8-c02d-44a1-b435-d6002bda8b8e",
+			"name": "PC-LK-05: Tra cứu mã của tài sản đã xóa mềm (404 ASSET_NOT_FOUND)",
+			"url": "http://localhost:3000/api/assets?assetCode=DELETED-AST-CODE-999",
+			"time": 966,
+			"responseCode": {
+				"code": 404,
+				"name": "Not Found"
+			},
+			"tests": {
+				"Status code is 404 Not Found for soft-deleted asset": true,
+				"Soft deleted assetCode yields ASSET_NOT_FOUND": true
+			},
+			"testPassFailCounts": {
+				"Status code is 404 Not Found for soft-deleted asset": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Soft deleted assetCode yields ASSET_NOT_FOUND": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				966
+			],
+			"allTests": [
+				{
+					"Status code is 404 Not Found for soft-deleted asset": true,
+					"Soft deleted assetCode yields ASSET_NOT_FOUND": true
+				}
+			]
+		},
+		{
+			"id": "93124336-39f5-4f64-8373-e98feeaecf02",
+			"name": "PC-DC-01: Tải đặc tả OpenAPI dạng YAML (GET /api/docs?format=yaml)",
+			"url": "http://localhost:3000/api/docs?format=yaml",
+			"time": 200,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code là 200 OK": true,
+				"Content-Type là text/yaml": true,
+				"Nội dung chứa định dạng chuẩn OpenAPI 3.1": true
+			},
+			"testPassFailCounts": {
+				"Status code là 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Content-Type là text/yaml": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Nội dung chứa định dạng chuẩn OpenAPI 3.1": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				200
+			],
+			"allTests": [
+				{
+					"Status code là 200 OK": true,
+					"Content-Type là text/yaml": true,
+					"Nội dung chứa định dạng chuẩn OpenAPI 3.1": true
+				}
+			]
+		},
+		{
+			"id": "fa07226d-4fe5-4189-a0da-fab62db71c33",
+			"name": "PC-DC-02: Truy cập giao diện Swagger UI HTML (GET /api/docs)",
+			"url": "http://localhost:3000/api/docs",
+			"time": 12,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"Status code là 200 OK": true,
+				"Content-Type là text/html": true,
+				"Trang web nạp thư viện SwaggerUIBundle": true
+			},
+			"testPassFailCounts": {
+				"Status code là 200 OK": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Content-Type là text/html": {
+					"pass": 1,
+					"fail": 0
+				},
+				"Trang web nạp thư viện SwaggerUIBundle": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				12
+			],
+			"allTests": [
+				{
+					"Status code là 200 OK": true,
+					"Content-Type là text/html": true,
+					"Trang web nạp thư viện SwaggerUIBundle": true
+				}
+			]
+		}
+	],
+	"count": 1,
+	"totalTime": 59313,
+	"collection": {
+		"requests": [
+			{
+				"id": "a0d27674-efb9-4fd2-97f6-b095cd2ff2f9",
+				"method": "POST"
+			},
+			{
+				"id": "219efa66-6bbd-4d6a-933b-3da9f701b658",
+				"method": "POST"
+			},
+			{
+				"id": "1e25df16-84a9-42d9-a603-7f52184e3c6b",
+				"method": "POST"
+			},
+			{
+				"id": "059f9c69-4907-46eb-9e29-b4874d5acaa8",
+				"method": "POST"
+			},
+			{
+				"id": "68741629-8533-4ac1-bc7a-044b792a7971",
+				"method": "POST"
+			},
+			{
+				"id": "53bbbc38-e6f5-48b0-a67e-dda69728c7d2",
+				"method": "POST"
+			},
+			{
+				"id": "98d0b2a4-7d5a-416e-80d7-23f3ca909b0b",
+				"method": "GET"
+			},
+			{
+				"id": "2581901f-f26d-46ae-aaa3-76c28c625cba",
+				"method": "GET"
+			},
+			{
+				"id": "d8e7852d-9054-48fc-a9f8-374d969d1f20",
+				"method": "GET"
+			},
+			{
+				"id": "d98a2a98-73d1-40e7-879c-a3a69798bae9",
+				"method": "GET"
+			},
+			{
+				"id": "ebb49ee4-4a28-4335-93f8-12362cd3aa62",
+				"method": "GET"
+			},
+			{
+				"id": "897d0e9a-09d2-43f3-813a-a9126138bcaf",
+				"method": "GET"
+			},
+			{
+				"id": "19cb7af0-9132-447e-869a-b65f55e0b410",
+				"method": "GET"
+			},
+			{
+				"id": "44dbb572-3d1e-49ae-917e-36fc1d44cece",
+				"method": "GET"
+			},
+			{
+				"id": "f55646c3-9a9b-41c0-b5f5-ea9a80a7bf1f",
+				"method": "GET"
+			},
+			{
+				"id": "0ff94274-fcdb-4d7f-a006-a240fa4d9b9d",
+				"method": "GET"
+			},
+			{
+				"id": "3734494c-24f3-4437-a1ab-7df2bdc05545",
+				"method": "GET"
+			},
+			{
+				"id": "41b63081-14d6-45a4-81d8-6722e73dd16d",
+				"method": "GET"
+			},
+			{
+				"id": "7b22008b-78a5-47f2-927f-61d206972a2c",
+				"method": "GET"
+			},
+			{
+				"id": "adb0a087-7c1b-4acd-b9b0-bde0791a3ed1",
+				"method": "GET"
+			},
+			{
+				"id": "cf4c6aa2-123d-4529-8aac-531f1c11264e",
+				"method": "GET"
+			},
+			{
+				"id": "8ca300d8-c02d-44a1-b435-d6002bda8b8e",
+				"method": "GET"
+			},
+			{
+				"id": "93124336-39f5-4f64-8373-e98feeaecf02",
+				"method": "GET"
+			},
+			{
+				"id": "fa07226d-4fe5-4189-a0da-fab62db71c33",
+				"method": "GET"
+			}
+		]
+	}
+}
