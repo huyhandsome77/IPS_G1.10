@@ -30,6 +30,16 @@ export interface ValidatedCreateAssetDto {
   specifications: ValidatedSpecificationItem[];
 }
 
+export interface ValidatedUpdateAssetDto {
+  assetName?: string;
+  serialNumber?: string | null;
+  description?: string | null;
+  receivedDate?: string | null;
+  warrantyExpiryDate?: string | null;
+  conditionStatus?: string;
+  specifications?: ValidatedSpecificationItem[];
+}
+
 export interface NormalizedSpecification {
   definitionId: bigint;
   normalizedValueText: string;
@@ -77,3 +87,7 @@ export interface AssetResponseDto {
   updatedAt: string;
 }
 
+export interface DeleteAssetResponseDto {
+  id: string;
+  deletedAt: string;
+}

@@ -102,3 +102,35 @@ export const CreateAssetSchema = z
   })
   .strict();
 
+export const UpdateAssetSchema = z
+  .object({
+    assetName: z
+      .string()
+      .trim()
+      .min(1, "assetName không được để trống")
+      .max(200, "assetName tối đa 200 ký tự")
+      .optional(),
+    serialNumber: z
+      .string()
+      .trim()
+      .max(150, "serialNumber tối đa 150 ký tự")
+      .transform((val) => (val === "" ? null : val))
+      .nullable()
+      .optional(),
+    description: z
+      .string()
+      .trim()
+      .max(2000, "description tối đa 2000 ký tự")
+      .transform((val) => (val === "" ? null : val))
+      .nullable()
+      .optional(),
+    receivedDate: DateStringSchema,
+    warrantyExpiryDate: DateStringSchema,
+    conditionStatus: z
+      .string()
+      .trim()
+      .max(50, "conditionStatus tối đa 50 ký tự")
+      .optional(),
+    specifications: z.array(AssetSpecificationItemSchema).optional(),
+  })
+  .strict();

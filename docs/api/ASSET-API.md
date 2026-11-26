@@ -12,8 +12,11 @@
 3. [GET /api/assets — Lấy danh sách hồ sơ tài sản](#3-get-apiassets--lấy-danh-sách-hồ-sơ-tài-sản)
 4. [GET /api/assets/[id] — Xem chi tiết tài sản theo ID](#4-get-apiassetsid--xem-chi-tiết-tài-sản-theo-id)
 5. [GET /api/assets?assetCode=... — Tra cứu nhanh theo mã](#5-get-apiassetsassetcode--tra-cứu-nhanh-theo-mã)
-6. [Quy chuẩn kiểm tra thông số kỹ thuật động (Dynamic Specifications Engine)](#6-quy-chuẩn-kiểm-tra-thông-số-kỹ-thuật-động)
-7. [Bảng mã lỗi toàn hệ thống (Error Code Reference)](#7-bảng-mã-lỗi-toàn-hệ-thống)
+6. [PATCH /api/assets/[id] — Cập nhật một phần hồ sơ tài sản](#6-patch-apiassetsid--cập-nhật-một-phần-hồ-sơ-tài-sản)
+7. [DELETE /api/assets/[id] — Xóa mềm hồ sơ tài sản](#7-delete-apiassetsid--xóa-mềm-hồ-sơ-tài-sản)
+8. [API Danh mục hỗ trợ (Categories & Models APIs)](#8-api-danh-mục-hỗ-trợ-categories--models-apis)
+9. [Quy chuẩn kiểm tra thông số kỹ thuật động (Dynamic Specifications Engine)](#9-quy-chuẩn-kiểm-tra-thông-số-kỹ-thuật-động)
+10. [Bảng mã lỗi toàn hệ thống (Error Code Reference)](#10-bảng-mã-lỗi-toàn-hệ-thống)
 
 ---
 
@@ -244,7 +247,101 @@ Trả về một Object duy nhất chứa thông tin chi tiết tài sản (`dat
 
 ---
 
-## 6. QUY CHUẨN KIỂM TRA THÔNG SỐ KỸ THUẬT ĐỘNG
+## 6. PATCH /api/assets/[id] — CẬP NHẬT MỘT PHẦN HỒ SƠ TÀI SẢN
+
+### 6.1. Mục đích
+Cập nhật một phần thông tin của một hồ sơ tài sản đang hoạt động, cập nhật/bổ sung thông số kỹ thuật động và tự động ghi nhận nhật ký lịch sử (`UPDATED`) trong một giao dịch nguyên tử (`Atomic Transaction`).
+
+### 6.2. Request Headers
+| Header | Kiểu | Bắt buộc | Mô tả & Giá trị |
+| :--- | :---: | :---: | :--- |
+| `Content-Type` | `string` | **Có** | `application/json` |
+| `x-user-id` | `string` | **Có** | ID người dùng thực hiện (chuỗi BigInt). Chỉ hỗ trợ trong Development/Test. |
+
+### 6.3. Request Body Schema
+Tất cả các trường đều là tùy chọn (`optional`), nhưng phải có **ít nhất một trường** được gửi:
+```json
+{
+  "assetName": "Dell Latitude 5420 Workstation v2",
+  "serialNumber": "SN-DL-88219-REV2",
+  "description": "Máy tính kỹ thuật đã nâng cấp RAM",
+  "receivedDate": "2026-11-20",
+  "warrantyExpiryDate": "2028-11-20",
+  "conditionStatus": "GOOD",
+  "specifications": [
+    {
+      "definitionId": "5",
+      "value": 32
+    }
+  ]
+}
+```
+
+### 6.4. Các trường bị cấm (Disallowed Fields)
+Các trường sau đây không được phép gửi lên trong body PATCH (trả về HTTP 400 `DISALLOWED_FIELD`):
+- `id`, `assetCode`, `modelId`, `categoryId`
+- `lifecycleStatus`
+- `departmentId`, `locationId`, `custodianId`
+- `createdBy`, `createdAt`, `deletedAt`
+
+### 6.5. Phản hồi thành công (`HTTP 200 OK`)
+Trả về cấu trúc Object chi tiết tài sản sau khi cập nhật thành công (DTO chuyển đổi BigInt sang string).
+
+---
+
+## 7. DELETE /api/assets/[id] — XÓA MỀM HỒ SƠ TÀI SẢN
+
+### 7.1. Mục đích
+Đánh dấu xóa mềm tài sản (`deletedAt = now()`) và tự động ghi nhận nhật ký lịch sử (`RETIRED`) trong một giao dịch nguyên tử.
+
+### 7.2. Request Headers
+| Header | Kiểu | Bắt buộc | Mô tả & Giá trị |
+| :--- | :---: | :---: | :--- |
+| `x-user-id` | `string` | **Có** | ID người dùng thực hiện (chuỗi BigInt). |
+
+### 7.3. Ràng buộc nghiệp vụ
+- **Chỉ xóa tài sản chưa được phân bổ:** Tài sản chỉ được phép xóa khi chưa được bàn giao hoặc phân bổ (`custodianId === null` và `departmentId === null`).
+- Nếu tài sản đang được phân bổ hoặc sử dụng, API từ chối với lỗi HTTP 400 `ASSET_IN_USE`.
+- Tài sản đã bị xóa mềm trước đó sẽ trả về HTTP 404 `ASSET_NOT_FOUND`.
+
+### 7.4. Phản hồi thành công (`HTTP 200 OK`)
+```json
+{
+  "success": true,
+  "message": "Xóa hồ sơ tài sản thành công",
+  "data": {
+    "id": "10025",
+    "assetCode": "AST-DELL-5420-001",
+    "deletedAt": "2026-11-26T12:00:00.000Z"
+  }
+}
+```
+
+---
+
+## 8. API DANH MỤC HỖ TRỢ (CATEGORIES & MODELS APIS)
+
+### 8.1. API Danh mục tài sản (`/api/categories`)
+- **`GET /api/categories`**: Lấy danh sách danh mục tài sản.
+  - Query parameters:
+    - `isActive` (`boolean`): Lọc theo trạng thái hoạt động.
+    - `includeSpecs=true`: Kèm theo định nghĩa thông số kỹ thuật động (`specDefinitions`).
+    - `includeModels=true`: Kèm theo danh sách các mẫu tài sản (`models`).
+- **`GET /api/categories/[id]`**: Lấy chi tiết một danh mục theo ID, tự động trả về toàn bộ `specDefinitions` và danh sách `models` trực thuộc.
+- **`POST /api/categories`**: Tạo mới một danh mục tài sản cùng các thông số kỹ thuật động khởi tạo.
+
+### 8.2. API Mẫu tài sản (`/api/models`)
+- **`GET /api/models`**: Lấy danh sách mẫu tài sản.
+  - Query parameters:
+    - `categoryId` (`string` BigInt): Lọc danh sách mẫu tài sản theo danh mục (phục vụ liên kết dropdown trên UI).
+    - `isActive` (`boolean`): Lọc theo trạng thái hoạt động.
+    - `search` (`string`): Tìm kiếm theo tên hoặc mã mẫu tài sản.
+- **`GET /api/models/[id]`**: Lấy chi tiết mẫu tài sản theo ID, trả về thông tin danh mục và kèm theo các định nghĩa thông số kỹ thuật động (`specDefinitions`) của danh mục để frontend render form nhập liệu động.
+- **`POST /api/models`**: Tạo mới một mẫu tài sản thuộc về danh mục đang hoạt động.
+
+---
+
+## 9. QUY CHUẨN KIỂM TRA THÔNG SỐ KỸ THUẬT ĐỘNG
 
 | Kiểu dữ liệu (`dataType`) | Giá trị hợp lệ | Giá trị bị từ chối (HTTP 400) | Lưu ý kỹ thuật |
 | :--- | :--- | :--- | :--- |
@@ -255,13 +352,15 @@ Trả về một Object duy nhất chứa thông tin chi tiết tài sản (`dat
 
 ---
 
-## 7. BẢNG MÃ LỖI TOÀN HỆ THỐNG
+## 10. BẢNG MÃ LỖI TOÀN HỆ THỐNG
 
 | HTTP Status | Mã lỗi hệ thống (`error.code`) | Mô tả chi tiết |
 | :---: | :--- | :--- |
 | **`400`** | `VALIDATION_ERROR` | Lỗi kiểm tra dữ liệu đầu vào (thiếu trường, sai format). |
 | **`400`** | `MALFORMED_JSON` | Body request không đúng chuẩn cú pháp JSON. |
 | **`400`** | `DISALLOWED_FIELD` | Payload chứa các trường bị cấm can thiệp trực tiếp. |
+| **`400`** | `NO_FIELDS_TO_UPDATE` | Body PATCH không chứa bất kỳ trường hợp lệ nào để cập nhật. |
+| **`400`** | `ASSET_IN_USE` | Tài sản đang được phân bổ hoặc sử dụng, không thể xóa mềm. |
 | **`400`** | `INVALID_USER_ID` | Header `x-user-id` không hợp lệ. |
 | **`400`** | `USER_INACTIVE` | Tài khoản người dùng đang bị vô hiệu hóa. |
 | **`400`** | `MODEL_INACTIVE` | Mẫu tài sản đang bị vô hiệu hóa. |
@@ -277,5 +376,4 @@ Trả về một Object duy nhất chứa thông tin chi tiết tài sản (`dat
 | **`404`** | `ASSET_NOT_FOUND` | Tài sản không tồn tại hoặc đã bị xóa mềm (`deleted_at != null`). |
 | **`409`** | `ASSET_CODE_DUPLICATE` | Mã `assetCode` đã tồn tại trên một tài sản khác. |
 | **`409`** | `SERIAL_NUMBER_DUPLICATE` | Số `serialNumber` đã tồn tại trên một tài sản khác. |
-| **`405`** | `METHOD_NOT_ALLOWED` | Gọi vào các phương thức đã vô hiệu hóa (`PATCH`, `DELETE`). |
 | **`500`** | `INTERNAL_SERVER_ERROR` | Lỗi kết nối cơ sở dữ liệu hoặc lỗi hệ thống không xác định. |

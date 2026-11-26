@@ -9,12 +9,15 @@ info:
     - `GET /api/assets`: Lấy danh sách hồ sơ tài sản (sắp xếp theo `createdAt DESC`, loại trừ soft-deleted).
     - `GET /api/assets/{id}`: Lấy thông tin chi tiết một tài sản theo khóa chính BigInt an toàn.
     - `GET /api/assets?assetCode=...`: Tra cứu hồ sơ tài sản chính xác theo mã (không phân biệt hoa thường).
+    - `PATCH /api/assets/{id}`: Cập nhật một phần hồ sơ tài sản và thông số kỹ thuật động.
+    - `DELETE /api/assets/{id}`: Xóa mềm hồ sơ tài sản (yêu cầu tài sản chưa được phân bổ/sử dụng).
+    - `GET /api/categories`: Danh mục tài sản và thông số kỹ thuật động (Dynamic Specifications).
+    - `GET /api/models`: Danh mục mẫu thiết bị/tài sản hỗ trợ phân loại.
 
     **Lưu ý quan trọng về xác thực:**
-    - Trong môi trường Development/Test, POST yêu cầu header `x-user-id: <user_id>`.
+    - Trong môi trường Development/Test, các phương thức thay đổi dữ liệu của Assets (POST, PATCH, DELETE) yêu cầu header `x-user-id: <user_id>`.
     - Trong môi trường Production, hệ thống áp dụng cơ chế Fail-Closed (từ chối tất cả request khi chưa tích hợp Supabase Auth / Gateway).
     - Các API `GET` hiện tại phục vụ truy xuất dữ liệu nội bộ.
-    - Các API `PATCH` và `DELETE` hiện tại đã bị vô hiệu hóa và không thuộc phạm vi tài liệu này.
 
 servers:
   - url: http://localhost:3005
@@ -25,6 +28,10 @@ servers:
 tags:
   - name: Assets
     description: Các endpoint quản lý hồ sơ tài sản
+  - name: Categories
+    description: Danh mục tài sản và định nghĩa thông số kỹ thuật động (Dynamic Specifications)
+  - name: Models
+    description: Mẫu tài sản và cấu hình thiết bị tham chiếu
 
 paths:
   /api/assets:
@@ -434,6 +441,316 @@ paths:
                   field: null
                   details: null
 
+    patch:
+      tags:
+        - Assets
+      summary: Cập nhật một phần hồ sơ tài sản
+      description: |
+        Cập nhật một phần thông tin của một hồ sơ tài sản đang hoạt động, cập nhật/bổ sung thông số kỹ thuật động và tự động ghi nhận nhật ký lịch sử (`UPDATED`) trong một giao dịch nguyên tử (`Atomic Transaction`).
+      operationId: updateAsset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Khóa chính BigInt của tài sản.
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+            example: '10025'
+        - name: x-user-id
+          in: header
+          required: true
+          description: ID người dùng cập nhật (Dev/Test).
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+            example: '1'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAssetRequest'
+      responses:
+        '200':
+          description: Cập nhật hồ sơ tài sản thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetSingleSuccessResponse'
+        '400':
+          description: Dữ liệu không hợp lệ hoặc chứa trường bị cấm.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Không tìm thấy tài sản.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Trùng lặp số serialNumber.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+    delete:
+      tags:
+        - Assets
+      summary: Xóa mềm hồ sơ tài sản
+      description: |
+        Đánh dấu xóa mềm hồ sơ tài sản (`deletedAt = now()`) và tự động ghi nhận nhật ký lịch sử (`RETIRED`). Chỉ cho phép xóa khi tài sản chưa được phân bổ (`custodianId == null` và `departmentId == null`).
+      operationId: deleteAsset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Khóa chính BigInt của tài sản cần xóa mềm.
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+            example: '10025'
+        - name: x-user-id
+          in: header
+          required: true
+          description: ID người dùng xóa (Dev/Test).
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+            example: '1'
+      responses:
+        '200':
+          description: Xóa hồ sơ tài sản thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteAssetSuccessResponse'
+        '400':
+          description: Tài sản đang được phân bổ / sử dụng (ASSET_IN_USE).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Không tìm thấy tài sản hoặc đã bị xóa trước đó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/categories:
+    get:
+      tags:
+        - Categories
+      summary: Lấy danh sách danh mục tài sản
+      description: |
+        Truy xuất danh sách danh mục tài sản (`AssetCategory`).
+        Hỗ trợ lọc theo `isActive`, kèm thông số kỹ thuật `includeSpecs=true`, hoặc kèm danh sách mẫu tài sản `includeModels=true`.
+      operationId: getCategories
+      parameters:
+        - name: isActive
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: includeSpecs
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: includeModels
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Lấy danh sách danh mục thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Lấy danh sách danh mục thành công"
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CategoryResponse'
+
+    post:
+      tags:
+        - Categories
+      summary: Tạo mới danh mục tài sản
+      description: Tạo mới danh mục tài sản cùng các thông số kỹ thuật động ban đầu.
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCategoryRequest'
+      responses:
+        '201':
+          description: Tạo mới danh mục thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategorySingleSuccessResponse'
+        '400':
+          description: Dữ liệu không hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Trùng mã danh mục (CATEGORY_CODE_DUPLICATE).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/categories/{id}:
+    get:
+      tags:
+        - Categories
+      summary: Lấy chi tiết danh mục tài sản
+      description: Truy xuất thông tin chi tiết một danh mục theo ID, bao gồm toàn bộ định nghĩa thông số kỹ thuật (`specDefinitions`) và danh sách các mẫu tài sản (`models`).
+      operationId: getCategoryById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+      responses:
+        '200':
+          description: Lấy chi tiết danh mục thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategorySingleSuccessResponse'
+        '404':
+          description: Không tìm thấy danh mục.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/models:
+    get:
+      tags:
+        - Models
+      summary: Lấy danh sách mẫu tài sản
+      description: |
+        Truy xuất danh sách mẫu tài sản (`AssetModel`).
+        Hỗ trợ lọc theo `categoryId` để hiển thị trên giao diện dropdown.
+      operationId: getModels
+      parameters:
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+        - name: isActive
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lấy danh sách mẫu tài sản thành công.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Lấy danh sách mẫu tài sản thành công"
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModelResponse'
+
+    post:
+      tags:
+        - Models
+      summary: Tạo mới mẫu tài sản
+      description: Tạo mới mẫu tài sản liên kết với danh mục đang hoạt động.
+      operationId: createModel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateModelRequest'
+      responses:
+        '201':
+          description: Tạo mới mẫu tài sản thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelSingleSuccessResponse'
+        '400':
+          description: Dữ liệu không hợp lệ hoặc danh mục bị vô hiệu hóa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '404':
+          description: Danh mục không tồn tại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
+  /api/models/{id}:
+    get:
+      tags:
+        - Models
+      summary: Lấy chi tiết mẫu tài sản
+      description: |
+        Truy xuất thông tin chi tiết một mẫu tài sản theo ID, bao gồm danh mục liên kết và các định nghĩa thông số kỹ thuật (`specDefinitions`) của danh mục đó.
+      operationId: getModelById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9]\d*$'
+      responses:
+        '200':
+          description: Lấy chi tiết mẫu tài sản thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelSingleSuccessResponse'
+        '404':
+          description: Mẫu tài sản không tồn tại.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+
 components:
   schemas:
     SpecificationInputItem:
@@ -750,4 +1067,192 @@ components:
           example: "Dữ liệu yêu cầu không hợp lệ."
         error:
           $ref: '#/components/schemas/ApiErrorDetail'
+
+    CategoryResponse:
+      type: object
+      required:
+        - id
+        - categoryCode
+        - categoryName
+        - isActive
+      properties:
+        id:
+          type: string
+          example: "2"
+        parentId:
+          type: string
+          nullable: true
+          example: null
+        categoryCode:
+          type: string
+          example: "LAPTOP"
+        categoryName:
+          type: string
+          example: "Máy tính xách tay"
+        isActive:
+          type: boolean
+          example: true
+        specDefinitions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                example: "5"
+              key:
+                type: string
+                example: "RAM"
+              label:
+                type: string
+                example: "Dung lượng RAM"
+              dataType:
+                type: string
+                example: "NUMBER"
+              unit:
+                type: string
+                nullable: true
+                example: "GB"
+              isRequired:
+                type: boolean
+                example: true
+
+    CategorySingleSuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Thao tác danh mục thành công"
+        data:
+          $ref: '#/components/schemas/CategoryResponse'
+
+    CreateCategoryRequest:
+      type: object
+      required:
+        - categoryCode
+        - categoryName
+      properties:
+        categoryCode:
+          type: string
+          example: "SERVER"
+        categoryName:
+          type: string
+          example: "Máy chủ & Tủ Rack"
+        parentId:
+          type: string
+          nullable: true
+          example: null
+        isActive:
+          type: boolean
+          default: true
+        specDefinitions:
+          type: array
+          items:
+            type: object
+            required:
+              - key
+              - label
+              - dataType
+            properties:
+              key:
+                type: string
+                example: "CPU_CORES"
+              label:
+                type: string
+                example: "Số nhân CPU"
+              dataType:
+                type: string
+                enum: [STRING, NUMBER, BOOLEAN, DATE]
+                example: "NUMBER"
+              unit:
+                type: string
+                nullable: true
+                example: "Cores"
+              isRequired:
+                type: boolean
+                default: false
+
+    ModelResponse:
+      type: object
+      required:
+        - id
+        - modelName
+        - categoryId
+        - category
+      properties:
+        id:
+          type: string
+          example: "3"
+        modelCode:
+          type: string
+          nullable: true
+          example: "LATITUDE-5420"
+        modelName:
+          type: string
+          example: "Dell Latitude 5420"
+        categoryId:
+          type: string
+          example: "2"
+        isActive:
+          type: boolean
+          example: true
+        category:
+          type: object
+          properties:
+            id:
+              type: string
+              example: "2"
+            categoryCode:
+              type: string
+              example: "LAPTOP"
+            categoryName:
+              type: string
+              example: "Máy tính xách tay"
+
+    ModelSingleSuccessResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Thao tác mẫu tài sản thành công"
+        data:
+          $ref: '#/components/schemas/ModelResponse'
+
+    CreateModelRequest:
+      type: object
+      required:
+        - categoryId
+        - modelName
+      properties:
+        categoryId:
+          type: string
+          example: "2"
+        manufacturerId:
+          type: string
+          nullable: true
+          example: "1"
+        modelCode:
+          type: string
+          nullable: true
+          example: "THINKPAD-X1"
+        modelName:
+          type: string
+          example: "Lenovo ThinkPad X1 Carbon Gen 10"
+        isActive:
+          type: boolean
+          default: true
 

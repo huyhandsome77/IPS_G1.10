@@ -259,6 +259,16 @@ export async function GET(request: NextRequest) {
       color: var(--gc-blue);
     }
 
+    .gc-pill-patch {
+      background: #fef7e0;
+      color: #b06000;
+    }
+
+    .gc-pill-delete {
+      background: #fce8e6;
+      color: #c5221f;
+    }
+
     /* Main Content Area */
     .gc-main {
       flex: 1;
@@ -606,6 +616,46 @@ export async function GET(request: NextRequest) {
           <span class="gc-method-pill gc-pill-get">GET</span>
           <span>assets.lookupByCode</span>
         </a>
+        <a href="#operations-Assets-updateAsset" class="gc-sidebar-link">
+          <span class="gc-method-pill gc-pill-patch">PATCH</span>
+          <span>assets.update</span>
+        </a>
+        <a href="#operations-Assets-deleteAsset" class="gc-sidebar-link">
+          <span class="gc-method-pill gc-pill-delete">DELETE</span>
+          <span>assets.delete</span>
+        </a>
+      </div>
+
+      <div class="gc-sidebar-section">
+        <div class="gc-sidebar-title">Resource: Categories</div>
+        <a href="#operations-Categories-getCategories" class="gc-sidebar-link">
+          <span class="gc-method-pill gc-pill-get">GET</span>
+          <span>categories.list</span>
+        </a>
+        <a href="#operations-Categories-getCategoryById" class="gc-sidebar-link">
+          <span class="gc-method-pill gc-pill-get">GET</span>
+          <span>categories.get</span>
+        </a>
+        <a href="#operations-Categories-createCategory" class="gc-sidebar-link">
+          <span class="gc-method-pill gc-pill-post">POST</span>
+          <span>categories.create</span>
+        </a>
+      </div>
+
+      <div class="gc-sidebar-section">
+        <div class="gc-sidebar-title">Resource: Models</div>
+        <a href="#operations-Models-getModels" class="gc-sidebar-link">
+          <span class="gc-method-pill gc-pill-get">GET</span>
+          <span>models.list</span>
+        </a>
+        <a href="#operations-Models-getModelById" class="gc-sidebar-link">
+          <span class="gc-method-pill gc-pill-get">GET</span>
+          <span>models.get</span>
+        </a>
+        <a href="#operations-Models-createModel" class="gc-sidebar-link">
+          <span class="gc-method-pill gc-pill-post">POST</span>
+          <span>models.create</span>
+        </a>
       </div>
 
       <div class="gc-sidebar-section">
@@ -693,8 +743,8 @@ export async function GET(request: NextRequest) {
         persistAuthorization: true,
         requestSnippetsEnabled: true,
         requestInterceptor: function(req) {
-          // Auto-inject development x-user-id header for POST /api/assets if missing
-          if (req.url.includes("/api/assets") && req.method === "POST") {
+          // Auto-inject development x-user-id header for mutating operations if missing
+          if (req.url.includes("/api/assets") && ["POST", "PATCH", "DELETE"].includes(req.method)) {
             if (!req.headers["x-user-id"]) {
               req.headers["x-user-id"] = "1";
             }
