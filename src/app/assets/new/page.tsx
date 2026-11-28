@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -13,125 +12,84 @@ import {
   type Asset,
 } from "@/components/assets/mockData";
 
-const STORAGE_KEY = "g1go24_demo_assets";
-
-// Đọc các tài sản được lưu trong phiên demo
-function readSavedAssets(): Asset[] {
-  try {
-    const stored = sessionStorage.getItem(STORAGE_KEY);
-
-    if (!stored) {
-      return [];
-    }
-
-    const parsed: unknown = JSON.parse(stored);
-
-    return Array.isArray(parsed)
-      ? (parsed as Asset[])
-      : [];
-  } catch {
-    return [];
-  }
-}
+import {
+  createAssetProfile,
+  fetchAssetCatalogs,
+  fetchAssetsList,
+} from "@/lib/api/assets";
+import type {
+  UICategoryOption,
+  UILocationOption,
+  UIModelOption,
+} from "@/types/asset";
 
 export default function NewAssetPage() {
   const router = useRouter();
 
   const [existingAssets, setExistingAssets] =
-    useState<Asset[]>(initialAssets);
+    useState<Asset[]>([]);
+  const [catalogCategories, setCatalogCategories] = useState<
+    UICategoryOption[]
+  >([]);
+  const [catalogModels, setCatalogModels] = useState<
+    UIModelOption[]
+  >([]);
+  const [catalogLocations, setCatalogLocations] = useState<
+    UILocationOption[]
+  >([]);
+  const [catalogSpecLabels, setCatalogSpecLabels] = useState<
+    Record<string, string>
+  >({});
 
   const [isReady, setIsReady] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
 
   useEffect(() => {
-    function prepareNewForm() {
-      const savedAssets = readSavedAssets();
+    let isMounted = true;
 
-      setExistingAssets([
-        ...initialAssets,
-        ...savedAssets,
-      ]);
+    async function prepareNewForm() {
+      try {
+        const [apiAssets, catalogs] = await Promise.all([
+          fetchAssetsList(),
+          fetchAssetCatalogs(),
+        ]);
 
-      // Tạo lại form để xóa dữ liệu nhập từ lần trước
-      setFormVersion((previous) => previous + 1);
-      setIsReady(true);
+        if (!isMounted) return;
+
+        setExistingAssets(apiAssets);
+        setCatalogCategories(catalogs.categories);
+        setCatalogModels(catalogs.models);
+        setCatalogLocations(catalogs.locations);
+        setCatalogSpecLabels(catalogs.specLabels);
+      } catch {
+        if (!isMounted) return;
+        setExistingAssets(initialAssets);
+      } finally {
+        if (isMounted) {
+          setFormVersion((previous) => previous + 1);
+          setIsReady(true);
+        }
+      }
     }
 
     prepareNewForm();
 
-    // Làm mới form nếu trình duyệt khôi phục trang từ bộ nhớ
-    function handlePageShow(event: PageTransitionEvent) {
-      if (event.persisted) {
-        prepareNewForm();
-      }
-    }
-
-    window.addEventListener("pageshow", handlePageShow);
-
     return () => {
-      window.removeEventListener(
-        "pageshow",
-        handlePageShow
-      );
+      isMounted = false;
     };
   }, []);
 
-  async function handleSave(asset: Asset): Promise<void> {
-    const savedAssets = readSavedAssets();
-
-    const normalizedCode = asset.asset_code
-      .trim()
-      .toUpperCase();
-
-    const allAssets = [
-      ...initialAssets,
-      ...savedAssets,
-    ];
-
-    // Kiểm tra mã trùng trước khi ghi nhận
-    const isDuplicate = allAssets.some(
-      (item) =>
-        item.asset_code.trim().toUpperCase() ===
-        normalizedCode
-    );
-
-    if (isDuplicate) {
-      throw new Error("DUPLICATE_ASSET_CODE");
-    }
-
-    // Giả lập thời gian xử lý lưu hồ sơ
-    await new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 700);
-    });
-
-    const latestSavedAssets = readSavedAssets();
-
-    // Đọc lại dữ liệu để kiểm tra trước khi lưu
-    const duplicateBeforeWrite = [
-      ...initialAssets,
-      ...latestSavedAssets,
-    ].some(
-      (item) =>
-        item.asset_code.trim().toUpperCase() ===
-        normalizedCode
-    );
-
-    if (duplicateBeforeWrite) {
-      throw new Error("DUPLICATE_ASSET_CODE");
-    }
-
-    const updatedAssets = [
-      ...latestSavedAssets,
+  async function handleSave(
+    asset: Asset,
+    selectedCategoryOption?: UICategoryOption
+  ): Promise<void> {
+    const createdAsset = await createAssetProfile(
       asset,
-    ];
-
-    sessionStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(updatedAssets)
+      selectedCategoryOption
     );
 
     router.push(
-      `/assets/${encodeURIComponent(asset.id)}?created=1`
+      `/assets/${encodeURIComponent(createdAsset.id)}?created=1`
     );
   }
 
@@ -164,6 +122,10 @@ export default function NewAssetPage() {
             key={formVersion}
             existingAssets={existingAssets}
             onSave={handleSave}
+            catalogCategories={catalogCategories}
+            catalogModels={catalogModels}
+            catalogLocations={catalogLocations}
+            catalogSpecLabels={catalogSpecLabels}
           />
         ) : (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">

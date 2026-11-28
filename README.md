@@ -30,11 +30,17 @@ npm install
 npx prisma generate
 ```
 
-### 2. Khởi động máy chủ Backend Development
+### 2. Khởi động máy chủ Development (Frontend & Backend)
 ```bash
+# (Tùy chọn) Khởi tạo dữ liệu mẫu 5 nhóm thiết bị an ninh GTel OTS lên Supabase
+node --env-file=.env prisma/seed.mjs
+
+# Khởi chạy ứng dụng
 npm run dev
 ```
-* **Ứng dụng & API Backend lắng nghe tại:** [http://localhost:3000](http://localhost:3000)
+* **Trang chủ Ứng dụng:** [http://localhost:3000]
+* **Giao diện Quản lý & Tra cứu Hồ sơ Tài sản (`/assets`):** [http://localhost:3000/assets](http://localhost:3000/assets)
+* **Giao diện Ghi nhận Hồ sơ Tài sản mới (`/assets/new`):** [http://localhost:3000/assets/new](http://localhost:3000/assets/new)
 * **Giao diện Tài liệu API Swagger UI tương tác trực tiếp:** [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
 
 ### 3. Chạy kiểm thử tự động (Automated Test Suites)
@@ -98,3 +104,6 @@ Toàn bộ tài liệu tích hợp và đặc tả đã được chuẩn hóa tr
 * [docs/api/openapi.yaml](docs/api/openapi.yaml): Đặc tả tiêu chuẩn OpenAPI 3.1.0 dùng cho Swagger UI.
 * [docs/reports/G1GO-23-PHASE-4.1-TEST-REPORT.md](docs/reports/G1GO-23-PHASE-4.1-TEST-REPORT.md): Báo cáo nghiệm thu & kết quả test suites.
 * [postman/](postman/): Bộ Postman Collection & Environment đã được chuẩn hóa tiếng Việt.
+
+---
+

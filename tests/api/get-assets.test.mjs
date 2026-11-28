@@ -145,7 +145,10 @@ after(async () => {
     await prisma.assetHistory.deleteMany({
       where: {
         asset: {
-          assetCode: { startsWith: `TEST-AST-${RUN_ID}` },
+          assetCode: {
+            startsWith: `TEST-AST-${RUN_ID}`,
+            mode: "insensitive",
+          },
         },
       },
     });
@@ -154,7 +157,10 @@ after(async () => {
     await prisma.assetSpecification.deleteMany({
       where: {
         asset: {
-          assetCode: { startsWith: `TEST-AST-${RUN_ID}` },
+          assetCode: {
+            startsWith: `TEST-AST-${RUN_ID}`,
+            mode: "insensitive",
+          },
         },
       },
     });
@@ -162,7 +168,10 @@ after(async () => {
     // 3. Delete assets
     await prisma.asset.deleteMany({
       where: {
-        assetCode: { startsWith: `TEST-AST-${RUN_ID}` },
+        assetCode: {
+          startsWith: `TEST-AST-${RUN_ID}`,
+          mode: "insensitive",
+        },
       },
     });
   } catch (err) {

@@ -69,6 +69,13 @@ export const AssetSpecificationItemSchema = z
   })
   .strict();
 
+export const VALID_CONDITION_STATUSES = [
+  "UNKNOWN",
+  "GOOD",
+  "DEGRADED",
+  "BROKEN",
+] as const;
+
 export const CreateAssetSchema = z
   .object({
     modelId: SafeBigIntIdSchema,
@@ -96,6 +103,13 @@ export const CreateAssetSchema = z
       .transform((val) => (val === "" ? null : val))
       .nullable()
       .optional(),
+    conditionStatus: z
+      .enum(VALID_CONDITION_STATUSES, {
+        message:
+          "conditionStatus phải thuộc một trong các giá trị: UNKNOWN, GOOD, DEGRADED, BROKEN",
+      })
+      .optional(),
+    locationId: SafeBigIntIdSchema.nullable().optional(),
     receivedDate: DateStringSchema,
     warrantyExpiryDate: DateStringSchema,
     specifications: z.array(AssetSpecificationItemSchema).optional().default([]),

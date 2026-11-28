@@ -1,22 +1,34 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 
 import {
-  categories,
-  models,
-  locations,
+  categories as defaultCategories,
+  models as defaultModels,
+  locations as defaultLocations,
   conditionLabels,
-  specLabels,
+  specLabels as defaultSpecLabels,
   type Asset,
   type Condition,
 } from "./mockData";
+import {
+  AssetApiClientError,
+  type UICategoryOption,
+  type UILocationOption,
+  type UIModelOption,
+} from "@/types/asset";
 
 type AssetFormProps = {
   existingAssets: Asset[];
-  onSave: (asset: Asset) => Promise<void> | void;
+  onSave: (
+    asset: Asset,
+    selectedCategoryOption?: UICategoryOption
+  ) => Promise<void> | void;
+  catalogCategories?: UICategoryOption[];
+  catalogModels?: UIModelOption[];
+  catalogLocations?: UILocationOption[];
+  catalogSpecLabels?: Record<string, string>;
 };
 
 type FormErrors = Record<string, string>;
@@ -30,14 +42,46 @@ const disabledClass =
 const labelClass =
   "mb-1.5 block text-sm font-medium text-[#334155]";
 
-const parentCategories = [
-  ...new Set(categories.map((category) => category.parent)),
-];
-
 export default function AssetForm({
   existingAssets,
   onSave,
+  catalogCategories,
+  catalogModels,
+  catalogLocations,
+  catalogSpecLabels,
 }: AssetFormProps) {
+  const categories: UICategoryOption[] =
+    catalogCategories && catalogCategories.length > 0
+      ? catalogCategories
+      : defaultCategories.map((c) => ({
+          ...c,
+          code: `CAT_${c.id}`,
+          specDefinitionIds: {},
+          specLabels: defaultSpecLabels,
+        }));
+
+  const models: UIModelOption[] =
+    catalogModels && catalogModels.length > 0
+      ? catalogModels
+      : defaultModels.map((m) => ({
+          ...m,
+          code: null,
+        }));
+
+  const locations: UILocationOption[] =
+    catalogLocations && catalogLocations.length > 0
+      ? catalogLocations
+      : defaultLocations;
+
+  const specLabels: Record<string, string> = {
+    ...defaultSpecLabels,
+    ...(catalogSpecLabels || {}),
+  };
+
+  const parentCategories = [
+    ...new Set(categories.map((category) => category.parent)),
+  ];
+
   const [assetCode, setAssetCode] = useState("");
   const [assetName, setAssetName] = useState("");
   const [parentCategory, setParentCategory] = useState("");
@@ -132,6 +176,7 @@ export default function AssetForm({
 
     const normalizedCode = assetCode.trim().toUpperCase();
     const normalizedName = assetName.trim();
+    const normalizedSerial = serialNumber.trim();
 
     if (!normalizedCode) {
       nextErrors.asset_code = "Vui lòng nhập mã tài sản.";
@@ -168,8 +213,18 @@ export default function AssetForm({
       nextErrors.model_id = "Vui lòng chọn Model.";
     }
 
-    if (serialNumber.trim().length > 150) {
+    if (normalizedSerial.length > 150) {
       nextErrors.serial_number = "Serial tối đa 150 ký tự.";
+    } else if (
+      normalizedSerial &&
+      existingAssets.some(
+        (asset) =>
+          (asset.serial_number ?? "").trim().toUpperCase() ===
+          normalizedSerial.toUpperCase()
+      )
+    ) {
+      nextErrors.serial_number =
+        "Số serial đã tồn tại trên một tài sản khác.";
     }
 
     if (selectedCategory) {
@@ -210,7 +265,6 @@ export default function AssetForm({
 
     if (!selectedCategory || !selectedModel) return;
 
-    // ID chỉ dùng cho bản demo, chưa phải ID từ Database
     const newAsset: Asset = {
       id: window.crypto.randomUUID(),
 
@@ -251,9 +305,23 @@ export default function AssetForm({
 
     try {
       setIsSubmitting(true);
-      await onSave(newAsset);
+      await onSave(newAsset, selectedCategory);
     } catch (error) {
-      if (
+      if (error instanceof AssetApiClientError) {
+        if (Object.keys(error.fieldErrors).length > 0) {
+          setErrors((previous) => ({
+            ...previous,
+            ...error.fieldErrors,
+          }));
+          if (error.fieldErrors.asset_code) {
+            document.getElementById("asset-code")?.focus();
+          } else if (error.fieldErrors.serial_number) {
+            document.getElementById("asset-serial")?.focus();
+          }
+        } else {
+          setSubmitError(error.message);
+        }
+      } else if (
         error instanceof Error &&
         error.message === "DUPLICATE_ASSET_CODE"
       ) {
@@ -268,7 +336,9 @@ export default function AssetForm({
           ?.focus();
       } else {
         setSubmitError(
-          "Không thể lưu hồ sơ. Vui lòng thử lại."
+          error instanceof Error && error.message
+            ? error.message
+            : "Không thể lưu hồ sơ. Vui lòng thử lại."
         );
       }
     } finally {
@@ -517,7 +587,9 @@ export default function AssetForm({
               maxLength={150}
               autoComplete="off"
               placeholder="Nhập số serial nếu có"
-              className={inputClass}
+              className={`${inputClass} ${
+                errors.serial_number ? "border-red-500" : ""
+              }`}
             />
 
             {errorText("serial_number")}

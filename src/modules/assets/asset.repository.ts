@@ -18,13 +18,50 @@ import type { CompleteAssetEntity } from "./asset.mapper";
 export const ASSET_INCLUDE_RELATIONS = {
   model: {
     include: {
+      manufacturer: {
+        select: {
+          id: true,
+          manufacturerName: true,
+        },
+      },
       category: {
         select: {
           id: true,
           categoryCode: true,
           categoryName: true,
+          parentId: true,
+          parent: {
+            select: {
+              id: true,
+              categoryName: true,
+            },
+          },
         },
       },
+    },
+  },
+  department: {
+    select: {
+      id: true,
+      departmentName: true,
+    },
+  },
+  location: {
+    select: {
+      id: true,
+      locationName: true,
+    },
+  },
+  custodian: {
+    select: {
+      id: true,
+      fullName: true,
+    },
+  },
+  creator: {
+    select: {
+      id: true,
+      fullName: true,
     },
   },
   specifications: {
@@ -62,14 +99,33 @@ export class AssetRepository {
   }
 
   /**
-   * Checks whether an asset code already exists in the database.
+   * Checks whether an asset code already exists in the database (case-insensitive per FR-04 / A-02).
    */
   async checkAssetCodeExists(assetCode: string): Promise<boolean> {
-    const existing = await this.prisma.asset.findUnique({
-      where: { assetCode },
+    const existing = await this.prisma.asset.findFirst({
+      where: {
+        assetCode: {
+          equals: assetCode.trim(),
+          mode: "insensitive",
+        },
+      },
       select: { id: true },
     });
     return existing !== null;
+  }
+
+  /**
+   * Checks whether an active location exists by ID.
+   */
+  async checkActiveLocationExists(locationId: bigint): Promise<boolean> {
+    const loc = await this.prisma.location.findFirst({
+      where: {
+        id: locationId,
+        isActive: true,
+      },
+      select: { id: true },
+    });
+    return loc !== null;
   }
 
   /**
@@ -128,9 +184,9 @@ export class AssetRepository {
               ? new Date(dto.warrantyExpiryDate)
               : null,
             lifecycleStatus: DEFAULT_LIFECYCLE_STATUS,
-            conditionStatus: DEFAULT_CONDITION_STATUS,
+            conditionStatus: dto.conditionStatus || DEFAULT_CONDITION_STATUS,
             departmentId: null,
-            locationId: null,
+            locationId: dto.locationId ? BigInt(dto.locationId) : null,
             custodianId: null,
           },
         });

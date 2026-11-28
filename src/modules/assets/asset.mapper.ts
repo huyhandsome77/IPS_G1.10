@@ -19,14 +19,39 @@ export interface CompleteAssetEntity {
   createdBy: bigint;
   createdAt: Date;
   updatedAt: Date;
+  department?: {
+    id: bigint;
+    departmentName: string;
+  } | null;
+  location?: {
+    id: bigint;
+    locationName: string;
+  } | null;
+  custodian?: {
+    id: bigint;
+    fullName: string;
+  } | null;
+  creator?: {
+    id: bigint;
+    fullName: string;
+  } | null;
   model: {
     id: bigint;
     modelCode: string | null;
     modelName: string;
+    manufacturer?: {
+      id: bigint;
+      manufacturerName: string;
+    } | null;
     category: {
       id: bigint;
       categoryCode: string;
       categoryName: string;
+      parentId?: bigint | null;
+      parent?: {
+        id: bigint;
+        categoryName: string;
+      } | null;
     };
   };
   specifications: Array<{
@@ -78,17 +103,26 @@ export function mapAssetEntityToDto(entity: CompleteAssetEntity): AssetResponseD
     receivedDate: formatDateOnly(entity.receivedDate),
     warrantyExpiryDate: formatDateOnly(entity.warrantyExpiryDate),
     departmentId: entity.departmentId ? entity.departmentId.toString() : null,
+    departmentName: entity.department?.departmentName ?? null,
     locationId: entity.locationId ? entity.locationId.toString() : null,
+    locationName: entity.location?.locationName ?? null,
     custodianId: entity.custodianId ? entity.custodianId.toString() : null,
+    custodianName: entity.custodian?.fullName ?? null,
     createdBy: entity.createdBy.toString(),
+    createdByName: entity.creator?.fullName ?? null,
     model: {
       id: entity.model.id.toString(),
       modelCode: entity.model.modelCode,
       modelName: entity.model.modelName,
+      manufacturerName: entity.model.manufacturer?.manufacturerName ?? null,
       category: {
         id: entity.model.category.id.toString(),
         categoryCode: entity.model.category.categoryCode,
         categoryName: entity.model.category.categoryName,
+        parentId: entity.model.category.parentId
+          ? entity.model.category.parentId.toString()
+          : null,
+        parentCategoryName: entity.model.category.parent?.categoryName ?? null,
       },
     },
     specifications,

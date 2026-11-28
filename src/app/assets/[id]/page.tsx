@@ -1,12 +1,9 @@
-
 "use client";
 
 import {
   Suspense,
   useEffect,
-  useMemo,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -14,17 +11,20 @@ import Link from "next/link";
 import AssetLayout from "@/components/assets/AssetLayout";
 
 import {
-  initialAssets,
   conditionLabels,
   lifecycleLabels,
-  specLabels,
-  categories,
+  specLabels as defaultSpecLabels,
+  categories as defaultCategories,
   type Asset,
   type Condition,
   type Lifecycle,
 } from "@/components/assets/mockData";
 
-const STORAGE_KEY = "g1go24_demo_assets";
+import {
+  fetchAssetCatalogs,
+  fetchAssetDetailById,
+} from "@/lib/api/assets";
+import type { UICategoryOption } from "@/types/asset";
 
 const conditionColors: Record<Condition, string> = {
   UNKNOWN: "bg-slate-100 text-slate-600",
@@ -79,68 +79,54 @@ function formatDateTime(value: string): string {
   }).format(date);
 }
 
-// Theo dõi dữ liệu demo khi trình duyệt thay đổi hoặc khôi phục trang
-function subscribeToAssets(onStoreChange: () => void) {
-  window.addEventListener("storage", onStoreChange);
-  window.addEventListener("pageshow", onStoreChange);
-
-  return () => {
-    window.removeEventListener("storage", onStoreChange);
-    window.removeEventListener("pageshow", onStoreChange);
-  };
-}
-
-function getAssetsSnapshot(): string | null {
-  try {
-    return sessionStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function getServerSnapshot(): undefined {
-  return undefined;
-}
-
-function parseSavedAssets(stored: string | null): Asset[] {
-  if (!stored) {
-    return [];
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(stored);
-    return Array.isArray(parsed) ? (parsed as Asset[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 function AssetDetailContent({ assetId }: { assetId: string }) {
   const searchParams = useSearchParams();
 
-  const storedAssets = useSyncExternalStore(
-    subscribeToAssets,
-    getAssetsSnapshot,
-    getServerSnapshot
-  );
+  const [asset, setAsset] = useState<Asset | null>(null);
+  const [catalogCategories, setCatalogCategories] = useState<
+    UICategoryOption[]
+  >([]);
+  const [specLabels, setSpecLabels] = useState<
+    Record<string, string>
+  >(defaultSpecLabels);
+  const [isReady, setIsReady] = useState(false);
 
-  const isReady = storedAssets !== undefined;
+  useEffect(() => {
+    let isMounted = true;
 
-  // Tìm tài sản theo ID từ dữ liệu mẫu và dữ liệu đã lưu
-  const asset = useMemo(() => {
-    if (storedAssets === undefined) {
-      return null;
+    async function loadDetail() {
+      try {
+        const [detail, catalogs] = await Promise.all([
+          fetchAssetDetailById(assetId),
+          fetchAssetCatalogs().catch(() => null),
+        ]);
+
+        if (!isMounted) return;
+
+        setAsset(detail);
+        if (catalogs) {
+          setCatalogCategories(catalogs.categories);
+          setSpecLabels((prev) => ({
+            ...prev,
+            ...catalogs.specLabels,
+          }));
+        }
+      } catch {
+        if (!isMounted) return;
+        setAsset(null);
+      } finally {
+        if (isMounted) {
+          setIsReady(true);
+        }
+      }
     }
 
-    const allAssets = [
-      ...initialAssets,
-      ...parseSavedAssets(storedAssets),
-    ];
+    loadDetail();
 
-    return (
-      allAssets.find((item) => item.id === assetId) ?? null
-    );
-  }, [assetId, storedAssets]);
+    return () => {
+      isMounted = false;
+    };
+  }, [assetId]);
 
   // Khởi tạo thông báo nếu vừa chuyển từ trang ghi nhận
   const [showSuccess, setShowSuccess] = useState(
@@ -172,7 +158,12 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
     return () => window.clearTimeout(timeout);
   }, [showSuccess, asset]);
 
-  const category = categories.find(
+  const categoriesToUse =
+    catalogCategories.length > 0
+      ? catalogCategories
+      : defaultCategories;
+
+  const category = categoriesToUse.find(
     (item) => item.id === asset?.category_id
   );
 
@@ -180,7 +171,11 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
     ? [
         ...category.specs,
         ...Object.keys(asset?.specifications ?? {}).filter(
-          (key) => !category.specs.includes(key)
+          (key) =>
+            !category.specs.includes(key) &&
+            !category.specs
+              .map((s) => s.toLowerCase())
+              .includes(key.toLowerCase())
         ),
       ]
     : Object.keys(asset?.specifications ?? {});
@@ -219,8 +214,7 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
             </h2>
 
             <p className="mt-2 text-sm text-[#64748B]">
-              Tài sản không tồn tại hoặc dữ liệu demo
-              không còn trong phiên làm việc này.
+              Tài sản không tồn tại hoặc đã bị xóa khỏi hệ thống.
             </p>
 
             <Link
@@ -412,9 +406,11 @@ export default function AssetDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-6 text-sm text-slate-500">
-          Đang tải chi tiết hồ sơ tài sản...
-        </div>
+        <AssetLayout>
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+            Đang tải chi tiết hồ sơ tài sản...
+          </div>
+        </AssetLayout>
       }
     >
       <AssetDetailPageContent />
