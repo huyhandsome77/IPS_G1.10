@@ -15,62 +15,73 @@ enum AssetStatus {
 }
 
 model Department {
-  id             BigInt       @id @default(autoincrement())
-  parentId       BigInt?      @map("parent_id")
-  departmentCode String       @unique(map: "departments_department_code_key") @map("department_code") @db.VarChar(50)
-  departmentName String       @map("department_name") @db.VarChar(150)
-  isActive       Boolean      @default(true) @map("is_active")
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                   BigInt                 @id @default(autoincrement())
+  parentId             BigInt?                @map("parent_id")
+  departmentCode       String                 @unique(map: "departments_department_code_key") @map("department_code") @db.VarChar(50)
+  departmentName       String                 @map("department_name") @db.VarChar(150)
+  isActive             Boolean                @default(true) @map("is_active")
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   // A self relation does not prevent multi-level cycles; validate tree edits in a transaction.
-  parent         Department?  @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  children       Department[] @relation("DepartmentTree")
-  users          User[]
-  assets         Asset[]
+  parent               Department?            @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children             Department[]           @relation("DepartmentTree")
+  users                User[]
+  assets               Asset[]
+  transactionItemsFrom AssetTransactionItem[] @relation("AssetTransactionItemFromDepartment")
+  transactionItemsTo   AssetTransactionItem[] @relation("AssetTransactionItemToDepartment")
 
   @@index([parentId], map: "departments_parent_id_idx")
   @@map("departments")
 }
 
 model Location {
-  id           BigInt     @id @default(autoincrement())
-  parentId     BigInt?    @map("parent_id")
-  locationCode String     @unique(map: "locations_location_code_key") @map("location_code") @db.VarChar(50)
-  locationName String     @map("location_name") @db.VarChar(150)
-  locationType String?    @map("location_type") @db.VarChar(50)
-  address      String?    @db.Text
-  isActive     Boolean    @default(true) @map("is_active")
-  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                   BigInt                 @id @default(autoincrement())
+  parentId             BigInt?                @map("parent_id")
+  locationCode         String                 @unique(map: "locations_location_code_key") @map("location_code") @db.VarChar(50)
+  locationName         String                 @map("location_name") @db.VarChar(150)
+  locationType         String?                @map("location_type") @db.VarChar(50)
+  address              String?                @db.Text
+  isActive             Boolean                @default(true) @map("is_active")
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   // A self relation does not prevent multi-level cycles; validate tree edits in a transaction.
-  parent       Location?  @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  children     Location[] @relation("LocationTree")
-  assets       Asset[]
+  parent               Location?              @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children             Location[]             @relation("LocationTree")
+  assets               Asset[]
+  transactionItemsFrom AssetTransactionItem[] @relation("AssetTransactionItemFromLocation")
+  transactionItemsTo   AssetTransactionItem[] @relation("AssetTransactionItemToLocation")
 
   @@index([parentId], map: "locations_parent_id_idx")
   @@map("locations")
 }
 
 model User {
-  id              BigInt         @id @default(autoincrement())
+  id                         BigInt                 @id @default(autoincrement())
   // SQL-only FK to auth.users(id); keep the internal PK and all business FKs BigInt.
-  authUserId      String?        @unique(map: "users_auth_user_id_key") @map("auth_user_id") @db.Uuid
-  departmentId    BigInt?        @map("department_id")
-  employeeCode    String?        @unique(map: "users_employee_code_key") @map("employee_code") @db.VarChar(50)
-  fullName        String         @map("full_name") @db.VarChar(150)
+  authUserId                 String?                @unique(map: "users_auth_user_id_key") @map("auth_user_id") @db.Uuid
+  departmentId               BigInt?                @map("department_id")
+  employeeCode               String?                @unique(map: "users_employee_code_key") @map("employee_code") @db.VarChar(50)
+  fullName                   String                 @map("full_name") @db.VarChar(150)
   // SQL-only case-insensitive unique index: uq_users_email_lower (after refinement).
-  email           String         @db.VarChar(150)
-  phone           String?        @unique(map: "users_phone_key") @db.VarChar(20)
-  username        String         @unique(map: "users_username_key") @db.VarChar(100)
+  email                      String                 @db.VarChar(150)
+  phone                      String?                @unique(map: "users_phone_key") @db.VarChar(20)
+  username                   String                 @unique(map: "users_username_key") @db.VarChar(100)
   /// @deprecated Legacy data only. Supabase Auth manages login credentials; do not use for authentication.
-  passwordHash    String?        @map("password_hash") @db.VarChar(255)
-  isActive        Boolean        @default(true) @map("is_active")
-  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  department      Department?    @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdAssets   Asset[]        @relation("AssetCreator")
-  custodianAssets Asset[]        @relation("AssetCustodian")
-  assetHistories  AssetHistory[] @relation("AssetHistoryActor")
+  passwordHash               String?                @map("password_hash") @db.VarChar(255)
+  isActive                   Boolean                @default(true) @map("is_active")
+  createdAt                  DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  department                 Department?            @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAssets              Asset[]                @relation("AssetCreator")
+  custodianAssets            Asset[]                @relation("AssetCustodian")
+  assetHistories             AssetHistory[]         @relation("AssetHistoryActor")
+  createdAssetTransactions   AssetTransaction[]     @relation("AssetTransactionCreator")
+  completedAssetTransactions AssetTransaction[]     @relation("AssetTransactionCompleter")
+  receivedAssetTransactions  AssetTransaction[]     @relation("AssetTransactionReceiver")
+  handoverAssetTransactions  AssetTransaction[]     @relation("AssetTransactionHandover")
+  respondedAssetTransactions AssetTransaction[]     @relation("AssetTransactionResponder")
+  transactionItemsFrom       AssetTransactionItem[] @relation("AssetTransactionItemFromCustodian")
+  transactionItemsTo         AssetTransactionItem[] @relation("AssetTransactionItemToCustodian")
 
   @@index([departmentId], map: "users_department_id_idx")
   @@map("users")
@@ -117,6 +128,7 @@ model AssetModel {
   category       AssetCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   manufacturer   Manufacturer? @relation(fields: [manufacturerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   assets         Asset[]
+
   // SQL-only UNIQUE (manufacturer_id, model_code) WHERE model_code IS NOT NULL.
   // Do not replace it with @@unique or create a second equivalent index.
   @@index([categoryId], map: "asset_models_category_id_idx")
@@ -125,33 +137,34 @@ model AssetModel {
 }
 
 model Asset {
-  id                 BigInt               @id @default(autoincrement())
-  modelId            BigInt               @map("model_id")
-  departmentId       BigInt?              @map("department_id")
-  locationId         BigInt?              @map("location_id")
-  custodianId        BigInt?              @map("custodian_id")
-  createdBy          BigInt               @map("created_by")
-  assetCode          String               @unique(map: "assets_asset_code_key") @map("asset_code") @db.VarChar(50)
-  assetName          String               @map("asset_name") @db.VarChar(200)
+  id                 BigInt                 @id @default(autoincrement())
+  modelId            BigInt                 @map("model_id")
+  departmentId       BigInt?                @map("department_id")
+  locationId         BigInt?                @map("location_id")
+  custodianId        BigInt?                @map("custodian_id")
+  createdBy          BigInt                 @map("created_by")
+  assetCode          String                 @unique(map: "assets_asset_code_key") @map("asset_code") @db.VarChar(50)
+  assetName          String                 @map("asset_name") @db.VarChar(200)
   // Retained under the requested migration-history exception: init_assets defines
   // Asset_serial_key and add_asset_profile_fr01 preserves it by renaming the index.
-  serialNumber       String?              @unique(map: "assets_serial_number_key") @map("serial_number") @db.VarChar(150)
-  description        String?              @db.Text
-  warrantyExpiryDate DateTime?            @map("warranty_expiry_date") @db.Date
-  receivedDate       DateTime?            @map("received_date") @db.Date
+  serialNumber       String?                @unique(map: "assets_serial_number_key") @map("serial_number") @db.VarChar(150)
+  description        String?                @db.Text
+  warrantyExpiryDate DateTime?              @map("warranty_expiry_date") @db.Date
+  receivedDate       DateTime?              @map("received_date") @db.Date
   // SQL CHECKs constrain both status sets and require location_id for IN_USE.
-  lifecycleStatus    String               @default("IN_STOCK") @map("lifecycle_status") @db.VarChar(20)
-  conditionStatus    String               @default("UNKNOWN") @map("condition_status") @db.VarChar(20)
-  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime?            @map("deleted_at") @db.Timestamptz(6)
-  model              AssetModel           @relation(fields: [modelId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  department         Department?          @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  location           Location?            @relation(fields: [locationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  custodian          User?                @relation("AssetCustodian", fields: [custodianId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  creator            User                 @relation("AssetCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  lifecycleStatus    String                 @default("IN_STOCK") @map("lifecycle_status") @db.VarChar(20)
+  conditionStatus    String                 @default("UNKNOWN") @map("condition_status") @db.VarChar(20)
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  model              AssetModel             @relation(fields: [modelId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  department         Department?            @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  location           Location?              @relation(fields: [locationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  custodian          User?                  @relation("AssetCustodian", fields: [custodianId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  creator            User                   @relation("AssetCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
   specifications     AssetSpecification[]
   histories          AssetHistory[]
+  transactionItems   AssetTransactionItem[]
 
   legacyId         String?      @unique(map: "assets_legacy_id_key") @map("legacy_id") @db.Text
   legacyCategory   String?      @map("legacy_category") @db.Text
@@ -226,4 +239,75 @@ model AssetHistory {
   @@index([changedBy], map: "asset_histories_changed_by_idx")
   @@index([referenceType, referenceId], map: "asset_histories_reference_type_reference_id_idx")
   @@map("asset_histories")
+}
+
+// SQL-only CHECKs also enforce handover details for sent/completed ALLOCATION,
+// response metadata, a nonblank NOT_RECEIVED reason, matching successful receipt,
+// and receipt/completion metadata for completed ALLOCATION.
+model AssetTransaction {
+  id                 BigInt    @id @default(autoincrement())
+  transactionCode    String    @unique(map: "asset_transactions_transaction_code_key") @map("transaction_code") @db.VarChar(50)
+  // SQL CHECK: ALLOCATION, TRANSFER, RECOVERY, RETIREMENT. Sprint 3 implements ALLOCATION only.
+  transactionType    String    @map("transaction_type") @db.VarChar(20)
+  // SQL CHECK: DRAFT, PENDING, COMPLETED, CANCELLED.
+  status             String    @default("DRAFT") @db.VarChar(20)
+  reason             String?   @db.Text
+  createdBy          BigInt    @map("created_by")
+  completedBy        BigInt?   @map("completed_by")
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  receivedBy         BigInt?   @map("received_by")
+  receivedAt         DateTime? @map("received_at") @db.Timestamptz(6)
+  handoverBy         BigInt?   @map("handover_by")
+  expectedHandoverAt DateTime? @map("expected_handover_at") @db.Timestamptz(6)
+  // SQL CHECK: DEPARTMENT, INDIVIDUAL, or NULL.
+  allocationType     String?   @map("allocation_type") @db.VarChar(20)
+  // SQL CHECK: RECEIVED, NOT_RECEIVED, or NULL before a response.
+  receiptResult      String?   @map("receipt_result") @db.VarChar(20)
+  receiptNote        String?   @map("receipt_note") @db.Text
+  respondedBy        BigInt?   @map("responded_by")
+  respondedAt        DateTime? @map("responded_at") @db.Timestamptz(6)
+
+  creator   User                   @relation("AssetTransactionCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  completer User?                  @relation("AssetTransactionCompleter", fields: [completedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  receiver  User?                  @relation("AssetTransactionReceiver", fields: [receivedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  handover  User?                  @relation("AssetTransactionHandover", fields: [handoverBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  responder User?                  @relation("AssetTransactionResponder", fields: [respondedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  // Keep 1-N; the Sprint 3 single-asset submission limit belongs in business validation.
+  items     AssetTransactionItem[]
+
+  @@index([transactionType, status], map: "asset_transactions_transaction_type_status_idx")
+  @@index([createdAt], map: "asset_transactions_created_at_idx")
+  @@map("asset_transactions")
+}
+
+model AssetTransactionItem {
+  id               BigInt   @id @default(autoincrement())
+  transactionId    BigInt   @map("transaction_id")
+  assetId          BigInt   @map("asset_id")
+  fromDepartmentId BigInt?  @map("from_department_id")
+  toDepartmentId   BigInt?  @map("to_department_id")
+  fromLocationId   BigInt?  @map("from_location_id")
+  toLocationId     BigInt?  @map("to_location_id")
+  fromCustodianId  BigInt?  @map("from_custodian_id")
+  toCustodianId    BigInt?  @map("to_custodian_id")
+  note             String?  @db.Text
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  // SQL CHECK: GOOD, DEGRADED, BROKEN, UNKNOWN, or NULL.
+  // Observation at handover only; never automatically overwrite Asset.conditionStatus.
+  conditionAfter   String?  @map("condition_after") @db.VarChar(20)
+
+  transaction    AssetTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  asset          Asset            @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  fromDepartment Department?      @relation("AssetTransactionItemFromDepartment", fields: [fromDepartmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  toDepartment   Department?      @relation("AssetTransactionItemToDepartment", fields: [toDepartmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  fromLocation   Location?        @relation("AssetTransactionItemFromLocation", fields: [fromLocationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  toLocation     Location?        @relation("AssetTransactionItemToLocation", fields: [toLocationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  fromCustodian  User?            @relation("AssetTransactionItemFromCustodian", fields: [fromCustodianId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  toCustodian    User?            @relation("AssetTransactionItemToCustodian", fields: [toCustodianId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([transactionId, assetId], map: "asset_transaction_items_transaction_id_asset_id_key")
+  @@index([assetId], map: "asset_transaction_items_asset_id_idx")
+  @@map("asset_transaction_items")
 }
