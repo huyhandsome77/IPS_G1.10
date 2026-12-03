@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  assertPlanUnchanged, DeploymentSafetyError, loadMigrationPlan, readOnlyPreflight,
-  redactDeploymentOutput, resolveDeploymentTarget, safeFailureMessage,
+  assertPlanUnchanged, assertSprint3Pending, DeploymentSafetyError, loadMigrationPlan, readOnlyPreflight,
+  resolveDeploymentTarget, safeFailureMessage,
 } from "./deployment-safety.mjs";
 
 const require = createRequire(import.meta.url);
@@ -20,7 +20,7 @@ export async function deployMigrations({
 } = {}) {
   // Configuration fails closed before importing a database client or spawning Prisma.
   const target = resolveDeploymentTarget(env);
-  log(`Approved development target: host=${target.host}, port=${target.port}, database=${target.database}`);
+  log("Approved development migration target validated; connection details are hidden.");
   const cliPackage = JSON.parse(readFileSync(require.resolve("prisma/package.json"), "utf8"));
   const clientPackage = JSON.parse(readFileSync(require.resolve("@prisma/client/package.json"), "utf8"));
   if (cliPackage.version !== "6.19.3" || clientPackage.version !== "6.19.3") {
@@ -29,11 +29,12 @@ export async function deployMigrations({
   const plan = loadMigrationPlan(projectDirectory);
   const result = await preflight(target, plan);
   assertPlanUnchanged(plan);
+  assertSprint3Pending(result);
   log(`Read-only preflight passed. Pending chain: ${result.pending.join(" -> ")}`);
   log("Runtime conditions can still change. Existing SQL guards remain in force; failures require manual review.");
   const deployment = spawn(
     process.execPath,
-    // Deploy the complete pending chain from this repository, never Auth SQL alone.
+    // Preflight permits only G1GO-43 pending; never apply missing Sprint 2 migrations.
     [require.resolve("prisma/build/index.js"), "migrate", "deploy", "--schema", schemaPath],
     {
       cwd: projectDirectory,
@@ -43,14 +44,15 @@ export async function deployMigrations({
       maxBuffer: 8 * 1024 * 1024,
     },
   );
-  for (const output of [deployment.stdout, deployment.stderr]) {
-    if (output) log(redactDeploymentOutput(output, target));
-  }
+  // Prisma output can contain host/database/user details outside a URL. Do not
+  // forward raw stdout/stderr; status messages below intentionally omit them.
   if (deployment.error || deployment.signal || deployment.status == null) {
     throw new DeploymentSafetyError("DEPLOY_PROCESS_FAILED", "The migration process did not finish normally. Database changes may have occurred; inspect history before retrying.");
   }
   if (deployment.status !== 0) {
-    log("Migration deployment failed. Earlier migrations may already have committed; inspect history and do not reset or auto-resolve.");
+    log("G1GO-43 deployment failed. Inspect schema/history before retrying; do not reset or auto-resolve.");
+  } else {
+    log("G1GO-43 migration deployment completed successfully.");
   }
   return deployment.status;
 }

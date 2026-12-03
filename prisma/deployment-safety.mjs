@@ -7,6 +7,7 @@ export const MIGRATIONS = Object.freeze([
   "20261119060000_add_asset_profile_fr01",
   "20261120000000_refine_asset_profile_constraints",
   "20261120010000_link_users_supabase_auth",
+  "20261202000000_add_asset_allocation_handover",
 ]);
 
 export class DeploymentSafetyError extends Error {
@@ -59,6 +60,9 @@ export function resolveDeploymentTarget(env) {
   requireSafe(url.hostname.toLowerCase() === host && (url.port || "5432") === port
     && actualDatabase === database && actualUsername === username,
   "TARGET_MISMATCH", "DIRECT_URL does not match the approved development host/port/database/user tuple.");
+  requireSafe((url.port || "5432") !== "6543"
+    && (!url.hostname.endsWith(".pooler.supabase.com") || (url.port || "5432") === "5432"),
+  "TRANSACTION_POOLER_REJECTED", "Use an approved direct endpoint or Session pooler, never the runtime Transaction pooler.");
   const allowedParameters = new Set([
     "schema", "sslmode", "sslaccept", "sslcert", "sslidentity", "sslpassword",
     "connect_timeout", "pool_timeout", "connection_limit", "statement_cache_size",
@@ -85,7 +89,7 @@ export function loadMigrationPlan(projectDirectory) {
   const directory = join(projectDirectory, "prisma", "migrations");
   const names = readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-  requireSafe(JSON.stringify(names) === JSON.stringify(MIGRATIONS), "LOCAL_CHAIN_MISMATCH", "The local migration chain differs from the reviewed four migrations. Review before deployment.");
+  requireSafe(JSON.stringify(names) === JSON.stringify(MIGRATIONS), "LOCAL_CHAIN_MISMATCH", "The local migration chain differs from the reviewed five migrations. Review before deployment.");
   const lockPath = join(directory, "migration_lock.toml");
   requireSafe(/^\s*provider\s*=\s*"postgresql"\s*$/m.test(readFileSync(lockPath, "utf8")), "PROVIDER_MISMATCH", "Migration provider must be PostgreSQL.");
   const files = [lockPath, join(projectDirectory, "prisma", "schema.prisma"),
@@ -192,7 +196,8 @@ const BASELINE_INDEXES = [
   ["Asset_location_idx", "location", false, false],
 ];
 
-// Supports the reviewed initial baseline only, not automatic recovery/resumption.
+// Legacy FR-01 diagnostic retained for regression coverage. The deployer uses
+// inspectReadOnlySprint3 instead and never applies missing Sprint 2 migrations.
 export async function inspectReadOnlyBaseline(database, target, plan) {
   const identity = await database.query(SQL.identity);
   requireSafe(identity.length === 1 && identity[0].database_name === target.database
@@ -258,7 +263,94 @@ export async function inspectReadOnlyBaseline(database, target, plan) {
   requireSafe(auth.length === 1 && auth[0].kind === "r" && auth[0].uuid === true
     && auth[0].usage === true && auth[0].references === true && auth[0].primary_key === true,
   "AUTH_PREREQUISITES_MISSING", "Auth UUID primary key or USAGE/REFERENCES privileges are missing. Never skip the Auth FK.");
-  return { pending: MIGRATIONS.slice(1) };
+  return { pending: MIGRATIONS.slice(1, 4) };
+}
+
+// Only catalog metadata is inspected. These checks cover drift relevant to the
+// new tables: referenced relations/PKs, privileges and generated object names.
+// They do not claim a complete audit of unrelated Sprint 2 columns or data.
+export const SPRINT3_SQL = Object.freeze({
+  relations: `SELECT t.relname::text AS name, t.relkind::text AS kind,
+    t.relpersistence::text AS persistence, t.relforcerowsecurity AS force_rls,
+    t.relispartition AS partitioned, pg_has_role(current_user,t.relowner,'USAGE') AS can_alter
+    FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace
+    WHERE n.nspname='public' AND t.relname IN
+      ('Asset','_prisma_migrations','users','assets','departments','locations')`,
+  conflicts: `SELECT t.relname::text AS name FROM pg_class t
+    JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='public'
+    AND t.relname IN ('asset_transactions','asset_transaction_items',
+      'asset_transactions_id_seq','asset_transaction_items_id_seq',
+      'asset_transactions_pkey','asset_transaction_items_pkey',
+      'asset_transactions_transaction_code_key','asset_transaction_items_transaction_id_asset_id_key',
+      'asset_transactions_transaction_type_status_idx','asset_transactions_created_at_idx',
+      'asset_transaction_items_asset_id_idx')
+    UNION ALL SELECT t.typname::text AS name FROM pg_type t
+    JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='public'
+      AND t.typname IN ('asset_transactions','asset_transaction_items')`,
+  keys: `SELECT t.relname::text AS table_name, a.attname::text AS name,
+    ty.typname::text AS type, tn.nspname::text AS type_schema,
+    a.attnotnull AS not_null, a.attidentity::text AS identity,
+    a.attgenerated::text AS generated,
+    has_column_privilege(current_user,t.oid,a.attnum,'REFERENCES') AS can_reference,
+    EXISTS(SELECT 1 FROM pg_constraint c JOIN pg_index i ON i.indexrelid=c.conindid
+      WHERE c.conrelid=t.oid AND c.contype='p' AND c.conkey=ARRAY[a.attnum]::smallint[]
+      AND c.convalidated AND NOT c.condeferrable AND i.indisvalid AND i.indisready
+      AND i.indisunique AND i.indimmediate AND i.indnkeyatts=1 AND i.indnatts=1
+      AND i.indpred IS NULL AND i.indexprs IS NULL) AS primary_key
+    FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace
+    JOIN pg_attribute a ON a.attrelid=t.oid AND a.attname='id' AND NOT a.attisdropped
+    JOIN pg_type ty ON ty.oid=a.atttypid JOIN pg_namespace tn ON tn.oid=ty.typnamespace
+    WHERE n.nspname='public' AND t.relname IN ('users','assets','departments','locations')`,
+  permissions: `SELECT has_schema_privilege(current_user,'public','USAGE') AS public_usage,
+    has_schema_privilege(current_user,'public','CREATE') AS public_create,
+    has_table_privilege(current_user,'public._prisma_migrations','SELECT') AS history_select,
+    has_table_privilege(current_user,'public._prisma_migrations','INSERT') AS history_insert,
+    has_table_privilege(current_user,'public._prisma_migrations','UPDATE') AS history_update`,
+});
+
+export function assertSprint3Pending(result) {
+  requireSafe(JSON.stringify(result?.pending) === JSON.stringify(MIGRATIONS.slice(4)),
+    "SPRINT3_PENDING_MISMATCH", "Only the reviewed G1GO-43 migration may be pending. Do not deploy missing Sprint 2 migrations through this runner.");
+}
+
+export async function inspectReadOnlySprint3(database, target, plan) {
+  const identity = await database.query(SQL.identity);
+  requireSafe(identity.length === 1 && identity[0].database_name === target.database
+    && identity[0].read_only === "on", "CONNECTED_TARGET_MISMATCH",
+  "Connected database or read-only transaction state does not match approval.");
+  const relations = await database.query(SPRINT3_SQL.relations);
+  const expected = ["_prisma_migrations", "users", "assets", "departments", "locations"];
+  requireSafe(relations.length === expected.length && expected.every((name) => relations.some((r) =>
+    r.name === name && r.kind === "r" && r.persistence === "p" && r.partitioned === false
+      && (name !== "_prisma_migrations" || (r.force_rls === false && r.can_alter === true)))),
+  "SPRINT3_RELATIONS_MISMATCH", "Expected completed FR-01 tables and an owner-visible migration ledger. Missing/legacy/conflicting relations require review.");
+  const history = await database.query(SQL.history);
+  const seen = new Set();
+  for (const row of history) {
+    requireSafe(!seen.has(row.migration_name) && row.finished === true && row.rolled_back === false,
+      "HISTORY_CONFLICT", "Duplicate, incomplete, failed or rolled-back migration records require manual review.");
+    seen.add(row.migration_name);
+    requireSafe(plan.checksums[row.migration_name] && plan.checksums[row.migration_name] === row.checksum,
+      "HISTORY_CHECKSUM_MISMATCH", "An applied migration is unknown or its checksum differs from local files.");
+  }
+  requireSafe(history.length === 4 && MIGRATIONS.slice(0, 4).every((name) => seen.has(name)),
+    "SPRINT3_HISTORY_MISMATCH", "All four Sprint 2 migrations must be applied successfully; G1GO-43 must not already be applied. No automatic recovery or older deployment.");
+  requireSafe((await database.query(SPRINT3_SQL.conflicts)).length === 0,
+    "SPRINT3_OBJECTS_EXIST", "A Sprint 3 table, type, sequence or index name already exists. Reconcile schema/history without altering or replacing it.");
+  const keys = await database.query(SPRINT3_SQL.keys);
+  requireSafe(keys.length === 4 && expected.slice(1).every((name) => keys.some((k) =>
+    k.table_name === name && k.name === "id" && k.type === "int8" && k.type_schema === "pg_catalog"
+      && k.not_null === true && k.identity === "d" && k.generated === "" && k.primary_key === true)),
+  "SPRINT3_SCHEMA_DRIFT", "Referenced BIGINT IDENTITY primary keys differ from the reviewed FR-01 baseline. Stop without changing inherited tables.");
+  requireSafe(keys.every((k) => k.can_reference === true), "SPRINT3_REFERENCES_MISSING",
+    "The migration role lacks REFERENCES on an inherited primary key.");
+  const permissions = await database.query(SPRINT3_SQL.permissions);
+  requireSafe(permissions.length === 1 && ["public_usage", "public_create", "history_select",
+    "history_insert", "history_update"].every((key) => permissions[0][key] === true),
+  "PUBLIC_PRIVILEGES_MISSING", "The migration role lacks required public/history privileges.");
+  const result = { pending: MIGRATIONS.slice(4) };
+  assertSprint3Pending(result);
+  return result;
 }
 
 // Instantiated only by an explicitly invoked deployer, never by importing this module.
@@ -270,7 +362,7 @@ export async function readOnlyPreflight(target, plan, ClientClass) {
       await transaction.$executeRawUnsafe("SET TRANSACTION READ ONLY");
       await transaction.$executeRawUnsafe("SET LOCAL search_path = pg_catalog, public");
       await transaction.$executeRawUnsafe("SET LOCAL statement_timeout = '10s'");
-      return inspectReadOnlyBaseline({ query: (sql) => transaction.$queryRawUnsafe(sql) }, target, plan);
+      return inspectReadOnlySprint3({ query: (sql) => transaction.$queryRawUnsafe(sql) }, target, plan);
     }, { isolationLevel: "RepeatableRead", maxWait: 10000, timeout: 60000 });
   } catch (error) {
     if (error instanceof DeploymentSafetyError) throw error;
