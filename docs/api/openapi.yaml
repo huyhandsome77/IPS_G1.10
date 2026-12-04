@@ -2,49 +2,97 @@ openapi: 3.1.0
 info:
   title: IPS_G1.10 — API hồ sơ, phân bổ và bàn giao tài sản
   version: 1.0.0
-  description: 'OpenAPI 3.1 cho API hồ sơ/danh mục/mẫu thiết bị Sprint 2 và API-01–10 Sprint 3. Bốn nhóm nghiệp
-    vụ: Asset Allocations, Asset Handovers, Receipt Confirmation, Allocation History. API-11 cancellation disabled,
-    không operation runtime. Asset/allocation/handover yêu cầu verified Supabase Bearer + permission/data scope;
-    shared security/configuration còn phụ thuộc, fail closed. Profile write guards giữ deny. Không dùng x-user-id
-    hoặc credential thật; không thực hiện write trên database dùng chung.'
+  description: |-
+    ### Quy ước chung
+
+    - **Authentication:** dùng Authorize với Supabase Bearer token cho operation có biểu tượng khóa. Runtime xác minh tài khoản nội bộ và quyền/data scope; token hợp lệ chưa đủ quyền. Adapter quyền đọc từ database; cần áp dụng migration RBAC và cấp grant tường minh trước khi Try it out; thiếu migration trả 503 AUTHORIZATION_NOT_CONFIGURED; không có cách xác nhận thay hoặc bypass guard.
+    - **Response:** Sprint 3 trả {success, message, data} cho chi tiết/thao tác; danh sách trả {success, data, pagination} với pagination = {page, limit, total, totalPages}. Xem examples từng endpoint cho API hồ sơ/danh mục/mẫu.
+    - **Phân trang:** page mặc định 1, limit mặc định 20, tối đa 100. Các bộ lọc kết hợp AND; ngày lọc createdAt theo [fromDate, toDate), fromDate < toDate. Không gửi query lạ hoặc lặp.
+    - **Lỗi Sprint 3:** {success:false, message, error:{code,field,details}}. 400 VALIDATION_ERROR/MALFORMED_JSON: sửa input; 401 AUTH_REQUIRED/AUTH_INVALID_TOKEN: đăng nhập lại; 403 FORBIDDEN/AUTHORIZATION_NOT_CONFIGURED: kiểm tra quyền/cấu hình với quản trị; 503: thử lại sau khi dịch vụ sẵn sàng. Xem response từng endpoint để biết các biến thể thực tế.
+    - **ID và thời gian:** BIGINT là chuỗi số nguyên dương, tối đa 9223372036854775807; không ép sang JavaScript Number. Gửi ISO 8601 có timezone, response UTC; null nghĩa là chưa có giá trị.
+    - **Dữ liệu:** ví dụ hoàn toàn minh họa. Chỉ Try it out các thao tác ghi trên môi trường đã được phép. Chưa có endpoint Điều chuyển, Thu hồi hoặc hủy phiếu độc lập trong bản này.
 servers:
 - url: http://localhost:3005
   description: Máy chủ kiểm thử tích hợp (Local Integration Test Server)
 - url: http://localhost:3000
   description: Máy chủ phát triển mặc định (Local Next.js Development Server)
 tags:
+- name: Authentication
+  x-displayName: Đăng nhập và quyền truy cập
+  description: "Đăng nhập → lưu accessToken/refreshToken → đọc quyền qua me; refresh khi hết hạn, logout kết thúc phiên hiện tại. Không có API tự đăng ký/tạo tài khoản (User Management ngoài phạm vi); tài khoản do quản trị cấp trên Supabase Auth và ánh xạ vào public.users kèm quyền/scope qua scripts/security-provision.mjs."
 - name: Assets
-  description: Các endpoint quản lý hồ sơ tài sản
-- name: Categories
-  description: Danh mục tài sản và định nghĩa thông số kỹ thuật động (Dynamic Specifications)
-- name: Models
-  description: Mẫu tài sản và cấu hình thiết bị tham chiếu
+  x-displayName: Hồ sơ tài sản
+  description: "Tra cứu danh sách → chi tiết tài sản. Ghi cần asset.create/update/delete; tạo tài sản chưa phân bổ yêu cầu scope ALL."
 - name: Asset Allocations
-  description: 'Phân bổ tài sản: chọn tài sản, lập phiếu, tra cứu và sửa bản nháp.'
+  x-displayName: Phân bổ tài sản
+  description: "Chọn tài sản → tạo DRAFT → sửa nháp → gửi bàn giao; hoặc tạo SUBMIT để đi thẳng PENDING."
 - name: Asset Handovers
-  description: 'Bàn giao tài sản: gửi bản nháp thành phiếu chờ tiếp nhận và tra cứu phiếu đã gửi.'
+  x-displayName: Bàn giao tài sản
+  description: "Gửi DRAFT thành PENDING trên cùng phiếu → tra cứu → chuyển người nhận xác nhận."
 - name: Receipt Confirmation
-  description: Người nhận được chỉ định tiếp nhận hoặc từ chối; không xác nhận thay.
+  x-displayName: Xác nhận tiếp nhận
+  description: "Người nhận được chỉ định phản hồi PENDING: RECEIVED → COMPLETED; NOT_RECEIVED → CANCELLED."
 - name: Allocation History
-  description: Lịch sử từ transaction items và ALLOCATED events trong phạm vi được cấp.
+  x-displayName: Lịch sử tài sản
+  description: "Tra cứu phân bổ và bàn giao theo mã tài sản sau khi xử lý phiếu; tên danh mục là tên hiện tại."
+- name: Categories
+  x-displayName: Danh mục tài sản
+  description: "Tra danh sách → chi tiết định nghĩa thông số; tạo danh mục khi cần dữ liệu tham chiếu."
+- name: Models
+  x-displayName: Mẫu tài sản
+  description: "Tra danh sách → chi tiết mẫu; tạo mẫu liên kết một danh mục đang hoạt động."
+x-workflow:
+  title: Luồng tích hợp phân bổ → bàn giao → tiếp nhận
+  steps:
+    - operationId: listEligibleAllocationAssets
+      input: Lấy danh sách đủ điều kiện; chọn tài sản minh họa TS101.
+      output: >-
+        data[].id="101" → assetId. Lấy custodianId="15", locationId="8" và departmentId (nếu có) từ danh mục nội bộ được
+        cấp; bản này chưa có API tra người nhận/vị trí.
+    - operationId: createAssetAllocation
+      input: Frontend gửi assetId="101", allocationType, custodianId="15", locationId="8", mode=DRAFT.
+      output: data.id="501", status=DRAFT. Giữ ID này cho toàn bộ các bước tiếp theo.
+      example: '#/components/examples/S3DraftAllocationRequest'
+    - operationId: updateAssetAllocationDraft
+      input: Path id="501"; chỉ gửi các trường cần sửa. Bỏ qua bước này nếu không sửa nháp.
+      output: data.id="501", status=DRAFT. Đọc lại chi tiết khi quay lại màn hình hoặc gặp xung đột.
+      example: '#/components/examples/S3PatchDraftRequest'
+    - operationId: submitAssetHandover
+      input: allocationId="501", handoverBy="10", expectedHandoverAt có timezone.
+      output: 'data.id="501": DRAFT → PENDING. Làm mới danh sách phân bổ và bàn giao; chuyển ID này cho người nhận.'
+      example: '#/components/examples/S3SubmitHandoverRequest'
+    - operationId: confirmAssetHandoverReceipt
+      input: Path id="501"; đăng nhập người nhận "15"; gửi result và conditionAfter hoặc note tùy kết quả.
+      output: >-
+        data.id="501": PENDING → COMPLETED nếu RECEIVED, hoặc CANCELLED nếu NOT_RECEIVED. Làm mới chi tiết bàn giao và
+        hồ sơ TS101.
+      example: '#/components/examples/S3ReceivedRequest'
+    - operationId: getAssetAllocationHistory
+      input: Path assetCode="TS101" lấy từ hồ sơ tài sản; không dùng ID phiếu làm assetCode.
+      output: >-
+        data.history[].id="501" liên kết lại cùng phiếu; RECEIVED có ALLOCATED event. Làm mới lịch sử sau xác
+        nhận.
+  note: >-
+    Frontend gửi đích và dữ liệu nghiệp vụ; Backend xác định nguồn, ID/mã phiếu, actor và timestamp. Nếu tạo SUBMIT trực
+    tiếp, kết quả đã PENDING: bỏ qua sửa nháp và gửi bàn giao. ID mẫu phải thay bằng dữ liệu thực tế trong môi trường
+    được phép. Chưa có quy trình Điều chuyển/Thu hồi qua API riêng.
 paths:
   /api/assets:
     get:
       tags:
       - Assets
       summary: Lấy danh sách hồ sơ tài sản hoặc tra cứu theo mã tài sản
-      description: 'Two modes, independent of query order. Mode A: no query returns the legacy unpaginated array;
-        exactly one assetCode parameter returns the legacy exact case-insensitive single lookup (404 when absent).
-        These legacy GET paths require asset.read and server-side scope. Mode B: any other query combination, including
-        assetCode + page/limit or another filter, uses authenticated scoped paginated search. Exact assetCode AND
-        all other filters are applied before pagination and count. page defaults 1, limit defaults 20 (maximum 100).
-        Unknown or repeated parameters are rejected. Search requires asset.read AND asset.allocation.read with intersected
-        scopes. Live provider acceptance remains BLOCKED. allocationStatus is derived, not a DB column. assignmentStartedAt
-        uses the latest visible COMPLETED/RECEIVED ALLOCATION matching current custodian/department/location, ordered
-        receivedAt DESC/id DESC; null if no matching visible receipt or no current custodian. Names are current
-        catalog labels. Ví dụ Mode B: ?assetCode=TS101&departmentId=3&custodianId=15&locationId=8&allocationStatus=ALLOCATED&page=1&limit=20.
-        Mọi filter kết hợp AND; code-only vẫn Mode A single/404, no-query Mode A array. allocationStatus derive;
-        assignmentStartedAt chỉ matching visible ALLOCATION receipt, không reconstruct TRANSFER/RECOVERY.'
+      description: |-
+        Tra cứu hồ sơ tài sản trong phạm vi được cấp.
+        - **Mode A** (không có query trả mảng; chỉ có `assetCode` trả một hồ sơ, 404 nếu không có): yêu cầu quyền `asset.read` và phạm vi tài sản.
+        - **Mode B** (bất kỳ tổ hợp filter/phân trang nào khác như `search`, `page`, `limit`, `departmentId`, `locationId`, `custodianId`, `allocationStatus`): yêu cầu đồng thời `asset.read` và `asset.allocation.read`; giao phạm vi hai quyền được áp dụng trước khi đếm/phân trang và trên các trường suy diễn từ giao dịch (`allocationStatus`, `assignmentStartedAt`).
+
+        Mọi response đều gắn `Cache-Control: no-store`, `Vary: Authorization` (và `WWW-Authenticate: Bearer` khi 401).
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | ASSET_NOT_FOUND | Lookup chỉ theo assetCode không tìm thấy tài sản | Kiểm tra mã; dùng tìm kiếm phân trang nếu cần danh sách rỗng. |
+      x-order: 1
       operationId: getAssets
       parameters:
       - name: search
@@ -334,7 +382,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
         '403':
-          description: Permission/scope denied or missing grant store. Profile write permission mapping is unavailable.
+          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
           content:
             application/json:
               schema:
@@ -351,29 +399,8 @@ paths:
       tags:
       - Assets
       summary: Tạo mới hồ sơ tài sản
-      description: 'Profile write is denied until its own permission mapping is approved. Supabase Bearer identity
-        is required; allocation permissions do not grant profile writes. Existing business contract below remains
-        unchanged.
-
-        Tạo mới một hồ sơ tài sản cùng với các thông số kỹ thuật động và lịch sử giao dịch khởi tạo (`CREATED`)
-        trong một giao dịch cơ sở dữ liệu nguyên tử (`Atomic Transaction`).
-
-
-        **Yêu cầu nghiệp vụ:**
-
-
-        - `modelId` phải tham chiếu đến một `AssetModel` đang hoạt động (`is_active = true`) và thuộc một `AssetCategory`
-        đang hoạt động.
-
-        - Không cho phép truyền các trường phân bổ (`departmentId`, `locationId`, `custodianId`) hoặc trường cấm
-        (`createdBy`, `categoryId`, `lifecycleStatus`, `conditionStatus`).
-
-        - Trạng thái mặc định được tự động gán: `lifecycleStatus = "IN_STOCK"`, `conditionStatus = "UNKNOWN"`.
-
-        - Toàn bộ thông số bắt buộc (`is_required = true`) của Category phải được cung cấp đầy đủ và đúng định dạng
-        kiểu dữ liệu.
-
-        '
+      description: "Tạo hồ sơ tài sản theo schema. Cần asset.create với scope ALL; actor do Backend xác định. Quyền được kiểm tra lại trong transaction trước khi ghi."
+      x-order: 2
       operationId: createAsset
       parameters: []
       requestBody:
@@ -523,7 +550,19 @@ paths:
                   field: null
                   details: null
         '403':
-          description: Permission/scope denied or missing grant store. Profile write permission mapping is unavailable.
+          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 64 KiB.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
           content:
             application/json:
               schema:
@@ -541,13 +580,13 @@ paths:
       tags:
       - Assets
       summary: Lấy thông tin chi tiết hồ sơ tài sản theo ID
-      description: "Truy xuất thông tin chi tiết một tài sản theo khóa chính BigInt `id`.\n\n**Yêu cầu và hành vi:**\n\
-        - `id` phải là chuỗi số nguyên dương hợp lệ (`/^[1-9]\\d*$/`) và không vượt quá giới hạn 64-bit có dấu của\
-        \ PostgreSQL (`9223372036854775807`).\n- Nếu `id` sai định dạng, bằng 0, âm, chứa chữ cái, số thập phân\
-        \ hoặc vượt quá BigInt max, API trả về HTTP 400 `INVALID_ASSET_ID`.\n- Nếu không tìm thấy hoặc tài sản đã\
-        \ bị xóa mềm (`deletedAt != null`), API trả về HTTP 404 `ASSET_NOT_FOUND`.\n- Kết quả trả về chứa đầy đủ\
-        \ thông tin Model, Category (qua Model), danh sách Specifications và toàn bộ BigInt IDs được chuyển thành\
-        \ string.\n Requires asset.read with server-side scope; outside scope returns 404."
+      description: |-
+        Đọc hồ sơ tài sản theo ID trong phạm vi asset.read. Dùng ID từ danh sách hồ sơ; xem response 404 khi tài sản không tồn tại hoặc không thể truy cập.
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | ASSET_NOT_FOUND | Tài sản không tồn tại hoặc ngoài phạm vi | Kiểm tra ID và làm mới danh sách hồ sơ. |
+      x-order: 3
       operationId: getAssetById
       parameters:
       - name: id
@@ -645,7 +684,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
         '403':
-          description: Permission/scope denied or missing grant store. Profile write permission mapping is unavailable.
+          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
           content:
             application/json:
               schema:
@@ -662,14 +701,8 @@ paths:
       tags:
       - Assets
       summary: Cập nhật một phần hồ sơ tài sản
-      description: 'Profile write is denied until its own permission mapping is approved. Supabase Bearer identity
-        is required; allocation permissions do not grant profile writes. Existing business contract below remains
-        unchanged.
-
-        Cập nhật một phần thông tin của một hồ sơ tài sản đang hoạt động, cập nhật/bổ sung thông số kỹ thuật động
-        và tự động ghi nhận nhật ký lịch sử (`UPDATED`) trong một giao dịch nguyên tử (`Atomic Transaction`).
-
-        '
+      description: "Cập nhật các trường hồ sơ được phép theo schema. Cần asset.update và scope của tài sản; kiểm tra lại quyền sau khi khóa tài sản trong transaction. Ngoài scope trả ASSET_NOT_FOUND."
+      x-order: 4
       operationId: updateAsset
       parameters:
       - name: id
@@ -718,7 +751,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
         '403':
-          description: Permission/scope denied or missing grant store. Profile write permission mapping is unavailable.
+          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 64 KiB.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
           content:
             application/json:
               schema:
@@ -735,14 +780,8 @@ paths:
       tags:
       - Assets
       summary: Xóa mềm hồ sơ tài sản
-      description: 'Profile write is denied until its own permission mapping is approved. Supabase Bearer identity
-        is required; allocation permissions do not grant profile writes. Existing business contract below remains
-        unchanged.
-
-        Đánh dấu xóa mềm hồ sơ tài sản (`deletedAt = now()`) và tự động ghi nhận nhật ký lịch sử (`RETIRED`). Chỉ
-        cho phép xóa khi tài sản chưa được phân bổ (`custodianId == null` và `departmentId == null`).
-
-        '
+      description: "Xóa mềm hồ sơ tài sản theo ID. Cần asset.delete và scope; kiểm tra lại quyền sau khi khóa. Không xóa tài sản đã phân bổ hoặc có giao dịch PENDING."
+      x-order: 5
       operationId: deleteAsset
       parameters:
       - name: id
@@ -779,7 +818,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
         '403':
-          description: Permission/scope denied or missing grant store. Profile write permission mapping is unavailable.
+          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
           content:
             application/json:
               schema:
@@ -795,30 +834,29 @@ paths:
   /api/categories:
     get:
       tags:
-      - Categories
+        - Categories
       summary: Lấy danh sách danh mục tài sản
-      description: 'Truy xuất danh sách danh mục tài sản (`AssetCategory`).
-
-        Hỗ trợ lọc theo `isActive`, kèm thông số kỹ thuật `includeSpecs=true`, hoặc kèm danh sách mẫu tài sản `includeModels=true`.
-
-        '
+      description: >-
+        Tra danh mục tài sản và định nghĩa thông số để chọn dữ liệu tham chiếu khi lập hồ sơ. Xem query bên dưới để lọc
+        kết quả. Cần category.read với scope ALL.
+      x-order: 1
       operationId: getCategories
       parameters:
-      - name: isActive
-        in: query
-        required: false
-        schema:
-          type: boolean
-      - name: includeSpecs
-        in: query
-        required: false
-        schema:
-          type: boolean
-      - name: includeModels
-        in: query
-        required: false
-        schema:
-          type: boolean
+        - name: isActive
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: includeSpecs
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: includeModels
+          in: query
+          required: false
+          schema:
+            type: boolean
       responses:
         '200':
           description: Lấy danh sách danh mục thành công.
@@ -837,11 +875,28 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/CategoryResponse'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+      security:
+        - SupabaseBearer: []
     post:
       tags:
-      - Categories
+        - Categories
       summary: Tạo mới danh mục tài sản
-      description: Tạo mới danh mục tài sản cùng các thông số kỹ thuật động ban đầu.
+      description: >-
+        Tạo danh mục tài sản cùng định nghĩa thông số kỹ thuật ban đầu. Dùng dữ liệu trả về khi tạo mẫu hoặc hồ sơ tài
+        sản.
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 409 | CATEGORY_CODE_DUPLICATE | Mã danh mục đã tồn tại | Chọn mã khác hoặc dùng danh mục đã có. |
+        | 404 | PARENT_CATEGORY_NOT_FOUND | Không tìm thấy danh mục cha | Chọn lại parentId từ danh sách. |
+        | 400 | PARENT_CATEGORY_INACTIVE | Danh mục cha không hoạt động | Chọn danh mục cha đang hoạt động. | Cần
+        category.create với scope ALL.
+      x-order: 3
       operationId: createCategory
       requestBody:
         required: true
@@ -862,27 +917,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
         '409':
           description: Trùng mã danh mục (CATEGORY_CODE_DUPLICATE).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 64 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+      security:
+        - SupabaseBearer: []
   /api/categories/{id}:
     get:
       tags:
-      - Categories
+        - Categories
       summary: Lấy chi tiết danh mục tài sản
-      description: Truy xuất thông tin chi tiết một danh mục theo ID, bao gồm toàn bộ định nghĩa thông số kỹ thuật
-        (`specDefinitions`) và danh sách các mẫu tài sản (`models`).
+      description: >-
+        Đọc chi tiết danh mục và các định nghĩa thông số kỹ thuật theo ID lấy từ danh sách.
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 400 | INVALID_CATEGORY_ID | ID sai định dạng | Dùng chuỗi BIGINT dương hợp lệ. |
+        | 404 | CATEGORY_NOT_FOUND | Danh mục không tồn tại | Làm mới danh sách danh mục. | Cần category.read với scope
+        ALL.
+      x-order: 2
       operationId: getCategoryById
       parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9]\d*$
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
       responses:
         '200':
           description: Lấy chi tiết danh mục thành công.
@@ -890,40 +963,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CategorySingleSuccessResponse'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
         '404':
           description: Không tìm thấy danh mục.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+      security:
+        - SupabaseBearer: []
   /api/models:
     get:
       tags:
-      - Models
+        - Models
       summary: Lấy danh sách mẫu tài sản
-      description: 'Truy xuất danh sách mẫu tài sản (`AssetModel`).
-
-        Hỗ trợ lọc theo `categoryId` để hiển thị trên giao diện dropdown.
-
-        '
+      description: >-
+        Tra các mẫu tài sản để chọn cấu hình tham chiếu khi lập hồ sơ. Xem query bên dưới để lọc theo danh mục. Cần
+        model.read với scope ALL.
+      x-order: 1
       operationId: getModels
       parameters:
-      - name: categoryId
-        in: query
-        required: false
-        schema:
-          type: string
-          pattern: ^[1-9]\d*$
-      - name: isActive
-        in: query
-        required: false
-        schema:
-          type: boolean
-      - name: search
-        in: query
-        required: false
-        schema:
-          type: string
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+        - name: isActive
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         '200':
           description: Lấy danh sách mẫu tài sản thành công.
@@ -942,11 +1022,27 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/ModelResponse'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+      security:
+        - SupabaseBearer: []
     post:
       tags:
-      - Models
+        - Models
       summary: Tạo mới mẫu tài sản
-      description: Tạo mới mẫu tài sản liên kết với danh mục đang hoạt động.
+      description: >-
+        Tạo mẫu tài sản liên kết với một danh mục đang hoạt động. Dùng ID danh mục từ API danh mục tài sản.
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | CATEGORY_NOT_FOUND | Danh mục liên kết không tồn tại | Chọn categoryId từ danh sách danh mục. |
+        | 400 | CATEGORY_INACTIVE | Danh mục liên kết không hoạt động | Chọn danh mục đang hoạt động. |
+        | 409 | MODEL_CODE_DUPLICATE | Mã mẫu trùng trong cùng nhà sản xuất | Chọn mã khác hoặc dùng mẫu đã có. | Cần
+        model.create với scope ALL.
+      x-order: 3
       operationId: createModel
       requestBody:
         required: true
@@ -967,29 +1063,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
         '404':
           description: Danh mục không tồn tại.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+      security:
+        - SupabaseBearer: []
   /api/models/{id}:
     get:
       tags:
-      - Models
+        - Models
       summary: Lấy chi tiết mẫu tài sản
-      description: 'Truy xuất thông tin chi tiết một mẫu tài sản theo ID, bao gồm danh mục liên kết và các định
-        nghĩa thông số kỹ thuật (`specDefinitions`) của danh mục đó.
-
-        '
+      description: |-
+        Đọc chi tiết mẫu và danh mục liên kết theo ID lấy từ danh sách mẫu.
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 400 | INVALID_MODEL_ID | ID sai định dạng | Dùng chuỗi BIGINT dương hợp lệ. |
+        | 404 | MODEL_NOT_FOUND | Mẫu không tồn tại | Làm mới danh sách mẫu. | Cần model.read với scope ALL.
+      x-order: 2
       operationId: getModelById
       parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: ^[1-9]\d*$
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
       responses:
         '200':
           description: Lấy chi tiết mẫu tài sản thành công.
@@ -997,23 +1108,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ModelSingleSuccessResponse'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
         '404':
           description: Mẫu tài sản không tồn tại.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+      security:
+        - SupabaseBearer: []
   /api/assets/eligible-for-allocation:
     get:
       tags:
       - Asset Allocations
       summary: Danh sách tài sản đủ điều kiện phân bổ
-      description: Tìm tài sản chưa xóa, IN_STOCK, chưa có custodian, không BROKEN và không có ALLOCATION/TRANSFER/RECOVERY
-        PENDING. GOOD được phép; DEGRADED/UNKNOWN có warning. DRAFT không giữ chỗ. Scope và bộ lọc áp dụng trước
-        pagination/count, sắp id ASC. Runtime yêu cầu Supabase Bearer + active internal mapping + explicit permission/scope.
-        Auth/RBAC infrastructure là shared task còn phụ thuộc; fail closed, không x-user-id/test provider trong
-        application. IDs là chuỗi BIGINT dương tối đa 9223372036854775807; timestamps có timezone, response UTC.
-        Examples hoàn toàn minh họa, không phải dữ liệu thật hoặc bằng chứng API production đã chạy.
+      description: |-
+        Lấy tài sản có thể chọn cho phiếu phân bổ. Dùng data[].id làm assetId khi tạo phiếu.
+
+        Tài sản phải IN_STOCK, chưa có custodian, chưa xóa, không BROKEN và không có giao dịch PENDING. DEGRADED/UNKNOWN vẫn được chọn nhưng có warning; DRAFT không giữ chỗ. Kết quả sắp id tăng dần.
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1077,18 +1194,17 @@ paths:
           $ref: '#/components/responses/S3InternalFailure'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+      x-order: 1
       operationId: listEligibleAllocationAssets
   /api/allocations:
     get:
       tags:
       - Asset Allocations
       summary: Danh sách phân bổ tài sản
-      description: Chỉ ALLOCATION trong scope. Các filter dùng AND; ngày lọc createdAt theo [fromDate,toDate), fromDate
-        < toDate. Sắp createdAt DESC/id DESC. Danh sách và count cùng predicate, không cam kết snapshot đồng thời.
-        Runtime yêu cầu Supabase Bearer + active internal mapping + explicit permission/scope. Auth/RBAC infrastructure
-        là shared task còn phụ thuộc; fail closed, không x-user-id/test provider trong application. IDs là chuỗi
-        BIGINT dương tối đa 9223372036854775807; timestamps có timezone, response UTC. Examples hoàn toàn minh họa,
-        không phải dữ liệu thật hoặc bằng chứng API production đã chạy.
+      description: |-
+        Tra cứu các phiếu ALLOCATION trong phạm vi được cấp, bao gồm DRAFT. Dùng data[].id để đọc chi tiết hoặc xử lý phiếu.
+
+        Các filter kết hợp AND; sắp createdAt giảm dần, sau đó id giảm dần. Danh sách rỗng trả 200 với data=[] và total=0.
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1162,19 +1278,33 @@ paths:
           $ref: '#/components/responses/S3InternalFailure'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+      x-order: 3
       operationId: listAssetAllocations
     post:
       tags:
       - Asset Allocations
       summary: Tạo phân bổ tài sản
-      description: Tạo một ALLOCATION header và đúng một item. mode mặc định SUBMIT tạo PENDING; DRAFT tùy chọn
-        không giữ chỗ. DEPARTMENT cần đơn vị và đại diện hợp lệ; INDIVIDUAL không tự suy đơn vị. SUBMIT cần người
-        giao/thời gian và handover.create. Chốt nguồn từ asset sau row lock, actor từ server; không sửa responsibility
-        hoặc tạo ALLOCATED. Kết quả phải thỏa cả action scopes trước commit. Runtime yêu cầu Supabase Bearer + active
-        internal mapping + explicit permission/scope. Auth/RBAC infrastructure là shared task còn phụ thuộc; fail
-        closed, không x-user-id/test provider trong application. IDs là chuỗi BIGINT dương tối đa 9223372036854775807;
-        timestamps có timezone, response UTC. Examples hoàn toàn minh họa, không phải dữ liệu thật hoặc bằng chứng
-        API production đã chạy.
+      description: |-
+        Tạo phiếu phân bổ cho đúng một tài sản. Chọn mode=DRAFT để lưu nháp hoặc SUBMIT (mặc định) để gửi ngay.
+
+        DEPARTMENT cần departmentId và người nhận thuộc đơn vị; INDIVIDUAL không tự suy đơn vị. SUBMIT cần người giao, thời gian dự kiến và quyền asset.handover.create. Backend tự xác định nguồn, mã phiếu, người tạo và timestamp. Thành công trả data.id: dùng cùng ID cho sửa nháp, bàn giao và tiếp nhận; trách nhiệm tài sản chỉ thay đổi sau RECEIVED.
+
+        **Lỗi nghiệp vụ**
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 409 | TRANSACTION_CONFLICT | Dữ liệu thay đổi trong khi tạo phiếu | Làm mới danh sách và kiểm tra trạng thái trước khi thử lại. |
+        | 404 | ASSET_NOT_FOUND | Tài sản không tồn tại hoặc ngoài phạm vi | Làm mới danh sách tài sản đủ điều kiện. |
+        | 409 | ASSET_ALREADY_ALLOCATED | Tài sản đã có người quản lý | Chọn tài sản khác. |
+        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ trước. |
+        | 422 | ASSET_NOT_ELIGIBLE | Tài sản đã xóa hoặc không còn IN_STOCK | Chọn lại tài sản. |
+        | 422 | ASSET_CONDITION_BLOCKED | Tình trạng lưu trữ là BROKEN | Chọn tài sản có tình trạng cho phép. |
+        | 422 | INVALID_RECIPIENT | Người nhận không hợp lệ hoặc không hoạt động | Chọn người nhận đang hoạt động. |
+        | 422 | INVALID_DEPARTMENT | Đơn vị đích không hợp lệ hoặc không hoạt động | Chọn lại đơn vị. |
+        | 422 | RECIPIENT_DEPARTMENT_MISMATCH | Người nhận không thuộc đơn vị đích | Chọn đại diện thuộc đơn vị. |
+        | 422 | INVALID_LOCATION | Vị trí đích không hợp lệ hoặc không hoạt động | Chọn lại vị trí. |
+        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động, kiểm tra thời gian gửi. |
+        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người thực hiện. |
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1239,6 +1369,10 @@ paths:
                   $ref: '#/components/examples/S3ConditionBlockedExample'
                 recipient:
                   $ref: '#/components/examples/S3InvalidRecipientExample'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '500':
           $ref: '#/components/responses/S3InternalFailure'
         '503':
@@ -1258,18 +1392,21 @@ paths:
                 $ref: '#/components/examples/S3DraftAllocationRequest'
               submit:
                 $ref: '#/components/examples/S3SubmitAllocationRequest'
+      x-order: 2
       operationId: createAssetAllocation
   /api/allocations/{id}:
     get:
       tags:
       - Asset Allocations
       summary: Chi tiết phân bổ tài sản
-      description: 'Đọc phân bổ theo internal BIGINT ID dạng chuỗi trong scope. Trả cùng mapper với danh sách/action;
-        trường chưa có giá trị là null, user chỉ có id/fullName. Ngoài scope hoặc không có: ALLOCATION_NOT_FOUND.
-        Runtime yêu cầu Supabase Bearer + active internal mapping + explicit permission/scope. Auth/RBAC infrastructure
-        là shared task còn phụ thuộc; fail closed, không x-user-id/test provider trong application. IDs là chuỗi
-        BIGINT dương tối đa 9223372036854775807; timestamps có timezone, response UTC. Examples hoàn toàn minh họa,
-        không phải dữ liệu thật hoặc bằng chứng API production đã chạy.'
+      description: |-
+        Đọc chi tiết một phiếu phân bổ, kể cả DRAFT. Dùng để khôi phục màn hình chỉnh sửa hoặc làm mới trạng thái sau một thao tác.
+
+        **Lỗi nghiệp vụ**
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách. |
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1420,18 +1557,31 @@ paths:
           $ref: '#/components/responses/S3InternalFailure'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+      x-order: 4
       operationId: getAssetAllocation
     patch:
       tags:
       - Asset Allocations
       summary: Cập nhật bản nháp phân bổ
-      description: Chỉ DRAFT. Merge các field được phép rồi kiểm tra lại destination/membership/authority. Không
-        đổi assetId, source, status, code, actor hoặc receipt metadata; không giữ chỗ. Revalidate action scope sau
-        thay đổi trong cùng transaction; ngoài scope rollback. Gửi phiếu sẽ kiểm tra eligibility lại. Runtime yêu
-        cầu Supabase Bearer + active internal mapping + explicit permission/scope. Auth/RBAC infrastructure là shared
-        task còn phụ thuộc; fail closed, không x-user-id/test provider trong application. IDs là chuỗi BIGINT dương
-        tối đa 9223372036854775807; timestamps có timezone, response UTC. Examples hoàn toàn minh họa, không phải
-        dữ liệu thật hoặc bằng chứng API production đã chạy.
+      description: |-
+        Sửa một phần phiếu DRAFT; cần gửi ít nhất một trường. Backend kiểm tra dữ liệu sau khi ghép với bản nháp hiện tại.
+
+        Không đổi assetId, nguồn, mã phiếu, trạng thái hoặc metadata tiếp nhận. Lưu nháp không giữ chỗ; dùng API gửi bàn giao để chuyển sang PENDING.
+
+        **Lỗi nghiệp vụ**
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách. |
+        | 409 | ALLOCATION_NOT_EDITABLE | Phiếu không còn DRAFT | Đọc lại chi tiết; chỉ cho sửa bản nháp. |
+        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi xử lý tiếp. |
+        | 404 | ASSET_NOT_FOUND | Tài sản không còn trong phạm vi | Làm mới phiếu và kiểm tra quyền. |
+        | 422 | INVALID_RECIPIENT | Người nhận không hợp lệ hoặc không hoạt động | Chọn người nhận đang hoạt động. |
+        | 422 | INVALID_DEPARTMENT | Đơn vị đích không hợp lệ hoặc không hoạt động | Chọn lại đơn vị. |
+        | 422 | RECIPIENT_DEPARTMENT_MISMATCH | Người nhận không thuộc đơn vị đích | Chọn đại diện thuộc đơn vị. |
+        | 422 | INVALID_LOCATION | Vị trí đích không hợp lệ hoặc không hoạt động | Chọn lại vị trí. |
+        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động, kiểm tra thời gian gửi. |
+        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người thực hiện. |
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1487,6 +1637,10 @@ paths:
               examples:
                 recipient:
                   $ref: '#/components/examples/S3InvalidRecipientExample'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '500':
           $ref: '#/components/responses/S3InternalFailure'
         '503':
@@ -1500,19 +1654,17 @@ paths:
             examples:
               draft:
                 $ref: '#/components/examples/S3PatchDraftRequest'
+      x-order: 5
       operationId: updateAssetAllocationDraft
   /api/handovers:
     get:
       tags:
       - Asset Handovers
       summary: Danh sách phiếu bàn giao
-      description: 'Chỉ ALLOCATION đã gửi: PENDING/COMPLETED hoặc CANCELLED có handoverBy và expectedHandoverAt.
-        DRAFT và CANCELLED chưa gửi không xuất hiện. Filter AND, half-open dates và pagination như allocation list;
-        DRAFT là query hợp lệ nhưng không cho kết quả handover. Runtime yêu cầu Supabase Bearer + active internal
-        mapping + explicit permission/scope. Auth/RBAC infrastructure là shared task còn phụ thuộc; fail closed,
-        không x-user-id/test provider trong application. IDs là chuỗi BIGINT dương tối đa 9223372036854775807; timestamps
-        có timezone, response UTC. Examples hoàn toàn minh họa, không phải dữ liệu thật hoặc bằng chứng API production
-        đã chạy.'
+      description: |-
+        Tra cứu phiếu ALLOCATION đã gửi để theo dõi tiếp nhận. Chỉ gồm PENDING, COMPLETED và CANCELLED có thông tin bàn giao.
+
+        DRAFT hoặc CANCELLED chưa gửi không xuất hiện. Query status=DRAFT hợp lệ nhưng cho danh sách rỗng; kết quả sắp createdAt giảm dần, sau đó id giảm dần.
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1586,19 +1738,35 @@ paths:
           $ref: '#/components/responses/S3InternalFailure'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+      x-order: 2
       operationId: listAssetHandovers
     post:
       tags:
       - Asset Handovers
       summary: Gửi phiếu bàn giao từ bản nháp
-      description: Chuyển ALLOCATION DRAFT sang PENDING trên cùng ID/code, không tạo header mới. Khóa header rồi
-        asset, đọc lại nguồn, eligibility, pending conflict, destination và người giao thực tế. Creator có thể khác
-        deliverer; cần authority qua policy. Revalidate resulting handover.create scope trước commit; không cập
-        nhật asset/history. Không gửi lại phiếu đã PENDING/terminal. Runtime yêu cầu Supabase Bearer + active internal
-        mapping + explicit permission/scope. Auth/RBAC infrastructure là shared task còn phụ thuộc; fail closed,
-        không x-user-id/test provider trong application. IDs là chuỗi BIGINT dương tối đa 9223372036854775807; timestamps
-        có timezone, response UTC. Examples hoàn toàn minh họa, không phải dữ liệu thật hoặc bằng chứng API production
-        đã chạy.
+      description: |-
+        Gửi một phiếu DRAFT đã có thành PENDING. allocationId lấy từ data.id của API tạo/chi tiết phân bổ; kết quả giữ nguyên ID và mã phiếu.
+
+        Tài sản, người nhận, đơn vị, vị trí và quyền người giao được kiểm tra lại lúc gửi. Thao tác chưa thay đổi trách nhiệm tài sản; không gửi lại phiếu PENDING hoặc đã kết thúc.
+
+        **Lỗi nghiệp vụ**
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách. |
+        | 409 | HANDOVER_ALREADY_CREATED | Phiếu không còn DRAFT | Đọc chi tiết bàn giao, không gửi lại. |
+        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi xử lý tiếp. |
+        | 404 | ASSET_NOT_FOUND | Tài sản không tồn tại hoặc ngoài phạm vi | Làm mới danh sách tài sản đủ điều kiện. |
+        | 409 | ASSET_ALREADY_ALLOCATED | Tài sản đã có người quản lý | Chọn tài sản khác. |
+        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ trước. |
+        | 422 | ASSET_NOT_ELIGIBLE | Tài sản đã xóa hoặc không còn IN_STOCK | Chọn lại tài sản. |
+        | 422 | ASSET_CONDITION_BLOCKED | Tình trạng lưu trữ là BROKEN | Chọn tài sản có tình trạng cho phép. |
+        | 422 | INVALID_RECIPIENT | Người nhận không hợp lệ hoặc không hoạt động | Chọn người nhận đang hoạt động. |
+        | 422 | INVALID_DEPARTMENT | Đơn vị đích không hợp lệ hoặc không hoạt động | Chọn lại đơn vị. |
+        | 422 | RECIPIENT_DEPARTMENT_MISMATCH | Người nhận không thuộc đơn vị đích | Chọn đại diện thuộc đơn vị. |
+        | 422 | INVALID_LOCATION | Vị trí đích không hợp lệ hoặc không hoạt động | Chọn lại vị trí. |
+        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động, kiểm tra thời gian gửi. |
+        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người thực hiện. |
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1658,6 +1826,10 @@ paths:
                   $ref: '#/components/examples/S3ConditionBlockedExample'
                 recipient:
                   $ref: '#/components/examples/S3InvalidRecipientExample'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '500':
           $ref: '#/components/responses/S3InternalFailure'
         '503':
@@ -1671,19 +1843,21 @@ paths:
             examples:
               send:
                 $ref: '#/components/examples/S3SubmitHandoverRequest'
+      x-order: 1
       operationId: submitAssetHandover
   /api/handovers/{id}:
     get:
       tags:
       - Asset Handovers
       summary: Chi tiết phiếu bàn giao
-      description: 'Đọc phiếu ALLOCATION đã gửi trong transaction scope. Người nhận/người giao được chỉ định có
-        permission phù hợp có thể xem PENDING khi asset còn kho; quyền đọc phiếu không mở list toàn kho hoặc cấp
-        quyền ghi/receipt. Ngoài scope hoặc chưa gửi: HANDOVER_NOT_FOUND. Runtime yêu cầu Supabase Bearer + active
-        internal mapping + explicit permission/scope. Auth/RBAC infrastructure là shared task còn phụ thuộc; fail
-        closed, không x-user-id/test provider trong application. IDs là chuỗi BIGINT dương tối đa 9223372036854775807;
-        timestamps có timezone, response UTC. Examples hoàn toàn minh họa, không phải dữ liệu thật hoặc bằng chứng
-        API production đã chạy.'
+      description: |-
+        Đọc chi tiết phiếu bàn giao đã gửi trong phạm vi được cấp. Dùng cùng ID của phân bổ; làm mới sau khi gửi hoặc xác nhận tiếp nhận.
+
+        **Lỗi nghiệp vụ**
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | HANDOVER_NOT_FOUND | Phiếu chưa gửi, không tồn tại hoặc ngoài phạm vi | Kiểm tra ID và làm mới danh sách bàn giao. |
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1834,21 +2008,38 @@ paths:
           $ref: '#/components/responses/S3InternalFailure'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+      x-order: 3
       operationId: getAssetHandover
   /api/handovers/{id}/receipt:
     post:
       tags:
       - Receipt Confirmation
       summary: Xác nhận tiếp nhận hoặc từ chối bàn giao
-      description: Chỉ active designated recipient có receive permission và transaction scope; không ADMIN/substitute
-        receipt. PENDING và chưa phản hồi. RECEIVED cần conditionAfter, kiểm tra lại source/eligibility/targets
-        sau lock, atomic asset usage/IN_USE + item + một ALLOCATED + COMPLETED metadata cùng actor/timestamp server.
-        Observed BROKEN không ghi đè stored conditionStatus. NOT_RECEIVED cần note không trắng, chuyển CANCELLED,
-        chỉ responded metadata, không đổi asset/history và giải phóng pending conflict. Mọi phản hồi lặp trả RECEIPT_ALREADY_CONFIRMED,
-        không ghi đè lần đầu. Runtime yêu cầu Supabase Bearer + active internal mapping + explicit permission/scope.
-        Auth/RBAC infrastructure là shared task còn phụ thuộc; fail closed, không x-user-id/test provider trong
-        application. IDs là chuỗi BIGINT dương tối đa 9223372036854775807; timestamps có timezone, response UTC.
-        Examples hoàn toàn minh họa, không phải dữ liệu thật hoặc bằng chứng API production đã chạy.
+      description: |-
+        Người nhận được chỉ định phản hồi một phiếu PENDING chưa xác nhận. Không xác nhận thay người khác.
+
+        RECEIVED cần conditionAfter: chuyển COMPLETED, tài sản sang IN_USE và cập nhật đơn vị/vị trí/người quản lý, ghi lịch sử ALLOCATED. conditionAfter là tình trạng quan sát, không ghi đè conditionStatus đã lưu. NOT_RECEIVED cần note không trắng: chuyển CANCELLED, tài sản và lịch sử giữ nguyên. Backend tự ghi người phản hồi và thời gian; sau thành công làm mới chi tiết phiếu và danh sách tài sản.
+
+        **Lỗi nghiệp vụ**
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | HANDOVER_NOT_FOUND | Phiếu chưa gửi, không tồn tại hoặc ngoài phạm vi | Kiểm tra ID và làm mới danh sách bàn giao. |
+        | 403 | RECEIPT_FORBIDDEN | Người gọi không phải người nhận được chỉ định | Đăng nhập đúng người nhận. |
+        | 400 | RECEIPT_NOTE_REQUIRED | Từ chối tiếp nhận nhưng note trống | Nhập lý do từ chối rồi gửi lại. |
+        | 409 | RECEIPT_ALREADY_CONFIRMED | Phiếu đã có phản hồi | Đọc lại kết quả đầu tiên, không gửi lại. |
+        | 409 | INVALID_TRANSACTION_STATUS | Phiếu không ở PENDING | Đọc lại trạng thái phiếu. |
+        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi xử lý tiếp. |
+        | 404 | ASSET_NOT_FOUND | Tài sản không tồn tại hoặc ngoài phạm vi | Làm mới danh sách tài sản đủ điều kiện. |
+        | 409 | ASSET_ALREADY_ALLOCATED | Tài sản đã có người quản lý | Chọn tài sản khác. |
+        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ trước. |
+        | 422 | ASSET_NOT_ELIGIBLE | Tài sản đã xóa hoặc không còn IN_STOCK | Chọn lại tài sản. |
+        | 422 | ASSET_CONDITION_BLOCKED | Tình trạng lưu trữ là BROKEN | Chọn tài sản có tình trạng cho phép. |
+        | 422 | INVALID_RECIPIENT | Người nhận không hợp lệ hoặc không hoạt động | Chọn người nhận đang hoạt động. |
+        | 422 | INVALID_DEPARTMENT | Đơn vị đích không hợp lệ hoặc không hoạt động | Chọn lại đơn vị. |
+        | 422 | RECIPIENT_DEPARTMENT_MISMATCH | Người nhận không thuộc đơn vị đích | Chọn đại diện thuộc đơn vị. |
+        | 422 | INVALID_LOCATION | Vị trí đích không hợp lệ hoặc không hoạt động | Chọn lại vị trí. |
+        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người thực hiện. |
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -1888,8 +2079,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
               examples:
-                provider:
-                  $ref: '#/components/examples/S3GrantSourceMissingExample'
                 permission:
                   $ref: '#/components/examples/S3PermissionDeniedExample'
                 designatedOnly:
@@ -1933,6 +2122,10 @@ paths:
                   $ref: '#/components/examples/S3ConditionBlockedExample'
                 recipient:
                   $ref: '#/components/examples/S3InvalidRecipientExample'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '500':
           $ref: '#/components/responses/S3InternalFailure'
         '503':
@@ -1948,20 +2141,23 @@ paths:
                 $ref: '#/components/examples/S3ReceivedRequest'
               notReceived:
                 $ref: '#/components/examples/S3NotReceivedRequest'
+      x-order: 1
       operationId: confirmAssetHandoverReceipt
   /api/assets/{assetCode}/allocation-history:
     get:
       tags:
       - Allocation History
       summary: Lịch sử phân bổ và bàn giao theo mã tài sản
-      description: 'Tra assetCode trong scope rồi lấy ALLOCATION headers/items; from/to là snapshot item, không
-        lấy responsibility hiện tại thay lịch sử. Gắn ALLOCATED events vào đúng transaction, không nhân đôi dòng.
-        namesAreCurrent=true: tên là danh mục hiện tại. Filter createdAt [fromDate,toDate), sortOrder asc/desc và
-        stable id tie-break; phân trang trước event attachment. Runtime yêu cầu Supabase Bearer + active internal
-        mapping + explicit permission/scope. Auth/RBAC infrastructure là shared task còn phụ thuộc; fail closed,
-        không x-user-id/test provider trong application. IDs là chuỗi BIGINT dương tối đa 9223372036854775807; timestamps
-        có timezone, response UTC. Examples hoàn toàn minh họa, không phải dữ liệu thật hoặc bằng chứng API production
-        đã chạy.'
+      description: |-
+        Tra lịch sử phân bổ/bàn giao theo assetCode từ hồ sơ tài sản. Dùng sau khi xử lý phiếu để hiển thị diễn biến và sự kiện ALLOCATED tương ứng.
+
+        Nguồn/đích lấy từ snapshot của phiếu; namesAreCurrent=true nghĩa là tên danh mục hiện tại. sortOrder chọn asc/desc; mỗi phiếu hiển thị một dòng, các event gắn vào đúng transactionId.
+
+        **Lỗi nghiệp vụ**
+
+        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+        |---|---|---|---|
+        | 404 | ASSET_NOT_FOUND | Mã tài sản không tồn tại hoặc ngoài phạm vi | Kiểm tra mã và quyền xem tài sản. |
       security:
       - SupabaseBearer: []
       x-required-permissions:
@@ -2022,7 +2218,181 @@ paths:
           $ref: '#/components/responses/S3InternalFailure'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+      x-order: 1
       operationId: getAssetAllocationHistory
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Đăng nhập bằng email và mật khẩu
+      description: >-
+        Supabase xác thực tài khoản; Backend chỉ trả session nếu có user nội bộ active khớp authUserId. Không tự tạo tài
+        khoản hoặc cấp role. Sai thông tin trả AUTH_INVALID_CREDENTIALS; không có mapping trả AUTH_REQUIRED.
+      operationId: login
+      x-order: 1
+      security: []
+      responses:
+        '200':
+          description: 'Thành công; Cache-Control: no-store.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  accessToken: demo.header.signature
+                  refreshToken: demo-refresh-token
+                  tokenType: Bearer
+                  expiresIn: 3600
+                  expiresAt: 2000000000
+                  user:
+                    id: '15'
+                    fullName: Người dùng minh họa
+                    email: user@example.invalid
+                    departmentId: '3'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: body vượt 16 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
+        '429':
+          description: 'AUTH_RATE_LIMITED: tôn trọng Retry-After, không tự lặp đăng nhập liên tục.'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLoginRequest'
+            example:
+              email: user@example.invalid
+              password: REPLACE_WITH_PASSWORD
+  /api/auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Làm mới phiên đăng nhập
+      description: >-
+        Gửi refreshToken hiện tại. Lưu cả accessToken và refreshToken mới từ response; token cũ có thể đã được luân
+        chuyển. Backend vẫn kiểm tra user nội bộ active.
+      operationId: refreshSession
+      x-order: 2
+      security: []
+      responses:
+        '200':
+          description: 'Thành công; Cache-Control: no-store.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSessionResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  accessToken: demo.header.signature
+                  refreshToken: demo-refresh-token
+                  tokenType: Bearer
+                  expiresIn: 3600
+                  expiresAt: 2000000000
+                  user:
+                    id: '15'
+                    fullName: Người dùng minh họa
+                    email: user@example.invalid
+                    departmentId: '3'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: body vượt 16 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
+        '429':
+          description: 'AUTH_RATE_LIMITED: tôn trọng Retry-After, không tự lặp đăng nhập liên tục.'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRefreshRequest'
+            example:
+              refreshToken: REPLACE_WITH_REFRESH_TOKEN
+  /api/auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: Thông tin người dùng và quyền hiệu lực
+      description: >-
+        Dùng Bearer token. Trả quyền và scope đang lưu trong database, không suy quyền từ tên role. permissions=[] nghĩa
+        là đăng nhập được nhưng chưa có grant; frontend chỉ dùng để điều khiển UI, backend vẫn kiểm tra mỗi request.
+      operationId: getCurrentUser
+      x-order: 3
+      security:
+        - SupabaseBearer: []
+      responses:
+        '200':
+          description: 'Thành công; Cache-Control: no-store.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthMeResponse'
+              example:
+                success: true
+                data:
+                  user:
+                    id: '15'
+                    fullName: Người dùng minh họa
+                    email: user@example.invalid
+                    departmentId: '3'
+                  permissions:
+                    - permission: asset.read
+                      scopes:
+                        - type: SELF
+                          departmentId: null
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Đăng xuất phiên hiện tại
+      description: >-
+        Dùng Bearer token; thu hồi refresh token của phiên hiện tại (local). Client xóa token đang giữ. JWT đã cấp có thể
+        còn hợp lệ đến expiresAt; logout không phải cơ chế revoke quyền nghiệp vụ.
+      operationId: logout
+      x-order: 4
+      security:
+        - SupabaseBearer: []
+      responses:
+        '200':
+          description: 'Thành công; Cache-Control: no-store.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLogoutResponse'
+              example:
+                success: true
+                data:
+                  signedOut: true
+                  scope: local
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
 components:
   securitySchemes:
     SupabaseBearer:
@@ -2032,6 +2402,160 @@ components:
       description: Official Supabase SDK verification and current account lookup. No x-user-id bypass. Live acceptance
         blocked by missing config/grant storage.
   schemas:
+    AuthLoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 1024
+          writeOnly: true
+    AuthRefreshRequest:
+      type: object
+      required:
+        - refreshToken
+      additionalProperties: false
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 8192
+          writeOnly: true
+    AuthSessionResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - accessToken
+            - refreshToken
+            - tokenType
+            - expiresIn
+            - expiresAt
+            - user
+          additionalProperties: false
+          properties:
+            accessToken:
+              type: string
+            refreshToken:
+              type: string
+            tokenType:
+              const: Bearer
+            expiresIn:
+              type: number
+            expiresAt:
+              type: number
+              description: Unix timestamp, seconds.
+            user:
+              $ref: '#/components/schemas/AuthUser'
+      additionalProperties: false
+    AuthMeResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - user
+            - permissions
+          additionalProperties: false
+          properties:
+            user:
+              $ref: '#/components/schemas/AuthUser'
+            permissions:
+              type: array
+              items:
+                type: object
+                required:
+                  - permission
+                  - scopes
+                additionalProperties: false
+                properties:
+                  permission:
+                    type: string
+                  scopes:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - type
+                        - departmentId
+                      additionalProperties: false
+                      properties:
+                        type:
+                          enum:
+                            - ALL
+                            - SELF
+                            - DEPARTMENT
+                            - DEPARTMENT_TREE
+                        departmentId:
+                          anyOf:
+                            - $ref: '#/components/schemas/S3Id'
+                            - type: 'null'
+      additionalProperties: false
+    AuthLogoutResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - signedOut
+            - scope
+          additionalProperties: false
+          properties:
+            signedOut:
+              const: true
+            scope:
+              const: local
+      additionalProperties: false
+    AuthUser:
+      type: object
+      required:
+        - id
+        - fullName
+        - email
+        - departmentId
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/S3Id'
+        fullName:
+          type: string
+        email:
+          type: string
+        departmentId:
+          anyOf:
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
     S3Id:
       type: string
       pattern: ^[1-9][0-9]{0,18}$
@@ -2118,6 +2642,7 @@ components:
       type: object
       properties:
         assetId:
+          description: "ID từ danh sách tài sản đủ điều kiện."
           $ref: '#/components/schemas/S3Id'
         allocationType:
           type: string
@@ -2125,12 +2650,15 @@ components:
           - DEPARTMENT
           - INDIVIDUAL
         departmentId:
+          description: "Bắt buộc, khác null khi allocationType=DEPARTMENT; INDIVIDUAL không tự suy đơn vị."
           anyOf:
           - $ref: '#/components/schemas/S3Id'
           - type: 'null'
         custodianId:
+          description: "Người nhận đang hoạt động; DEPARTMENT phải thuộc đơn vị đích."
           $ref: '#/components/schemas/S3Id'
         locationId:
+          description: "Vị trí đích đang hoạt động."
           $ref: '#/components/schemas/S3Id'
         reason:
           type:
@@ -2138,16 +2666,19 @@ components:
           - 'null'
           maxLength: 2000
         handoverBy:
+          description: "Bắt buộc, khác null khi mode=SUBMIT; người giao đang hoạt động."
           anyOf:
           - $ref: '#/components/schemas/S3Id'
           - type: 'null'
         expectedHandoverAt:
+          description: "Bắt buộc, khác null khi mode=SUBMIT; ISO 8601 có timezone."
           anyOf:
           - type: string
             format: date-time
             description: ISO 8601 with timezone, response UTC.
           - type: 'null'
         mode:
+          description: "DRAFT lưu nháp; SUBMIT gửi ngay thành PENDING."
           type: string
           enum:
           - SUBMIT
@@ -2202,23 +2733,28 @@ components:
           - DEPARTMENT
           - INDIVIDUAL
         departmentId:
+          description: "DEPARTMENT cần đơn vị khác null sau khi ghép dữ liệu."
           anyOf:
           - $ref: '#/components/schemas/S3Id'
           - type: 'null'
         custodianId:
+          description: "Người nhận đang hoạt động; kiểm tra lại với đơn vị sau khi ghép."
           $ref: '#/components/schemas/S3Id'
         locationId:
           $ref: '#/components/schemas/S3Id'
         reason:
+          description: "Gửi null để xóa lý do."
           type:
           - string
           - 'null'
           maxLength: 2000
         handoverBy:
+          description: "Người giao đang hoạt động nếu có giá trị."
           anyOf:
           - $ref: '#/components/schemas/S3Id'
           - type: 'null'
         expectedHandoverAt:
+          description: "ISO 8601 có timezone; có thể null khi còn nháp."
           anyOf:
           - type: string
             format: date-time
@@ -2236,6 +2772,7 @@ components:
           - RECEIVED
           - NOT_RECEIVED
         conditionAfter:
+          description: "Bắt buộc, khác null khi result=RECEIVED. Tình trạng quan sát, không ghi đè conditionStatus."
           anyOf:
           - type: string
             enum:
@@ -2245,6 +2782,7 @@ components:
             - UNKNOWN
           - type: 'null'
         note:
+          description: "Bắt buộc, không trắng khi result=NOT_RECEIVED; có thể null khi RECEIVED."
           type:
           - string
           - 'null'
@@ -4716,14 +5254,12 @@ components:
             invalid:
               $ref: '#/components/examples/S3InvalidTokenExample'
     S3PermissionDenied:
-      description: Thiếu permission/scope hoặc nguồn grant.
+      description: Thiếu permission hoặc scope.
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/S3Error'
           examples:
-            provider:
-              $ref: '#/components/examples/S3GrantSourceMissingExample'
             permission:
               $ref: '#/components/examples/S3PermissionDeniedExample'
     S3InternalFailure:
@@ -4748,6 +5284,8 @@ components:
               $ref: '#/components/examples/S3AuthUnavailableExample'
             database:
               $ref: '#/components/examples/S3DatabaseUnavailableExample'
+            rbacMigration:
+              $ref: '#/components/examples/S3GrantSourceMissingExample'
   parameters:
     S3Page:
       name: page

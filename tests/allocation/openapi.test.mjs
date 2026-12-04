@@ -17,6 +17,8 @@ function resolveReference(value) {
 // Current schema vocabulary is a draft-07-compatible subset of OAS 3.1 JSON
 // Schema. Do NOT enable Ajv's OpenAPI 3.0 nullable extension to mask mismatches.
 const validator = new Ajv({ allErrors: true, logger: false });
+// OAS password is a display hint; min/max and Zod validate its value.
+validator.addFormat('password', () => true);
 validator.addSchema({ ...specification, $id: schemaId });
 
 test('FB-03: OpenAPI 3.1 examples validate without the OpenAPI 3.0 nullable extension', () => {

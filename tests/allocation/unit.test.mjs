@@ -6,7 +6,8 @@ const assert = load('node:assert/strict');
 const s = load('../../src/modules/asset-allocation/allocation.schema.ts');
 const r = load('../../src/modules/asset-allocation/allocation.rules.ts');
 const { mapTransaction, serializePublic, transactionInclude } = load('../../src/modules/asset-allocation/allocation.mapper.ts');
-const { allocationPolicy } = load('../../src/modules/asset-allocation/allocation.policy.ts');
+const { RbacAllocationPolicy } = load('../../src/modules/asset-allocation/allocation.policy.ts');
+const allocationPolicy = new RbacAllocationPolicy();
 
 const draft = { mode: 'DRAFT', assetId: '101', allocationType: 'INDIVIDUAL', custodianId: '15', locationId: '8' };
 const asset = { deletedAt: null, lifecycleStatus: 'IN_STOCK', custodianId: null, conditionStatus: 'GOOD' };

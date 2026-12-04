@@ -8,6 +8,7 @@ const { randomUUID } = load('node:crypto');
 const { PrismaClient } = load('@prisma/client');
 const { AllocationService } = load('../../src/modules/asset-allocation/allocation.service.ts');
 const { AssetRepository } = load('../../src/modules/assets/asset.repository.ts');
+const { requireAssetProfileWriteAuthorization } = load('../../src/modules/assets/asset-write-authorization.ts');
 const { AppError } = load('../../src/lib/errors.ts');
 const { CreateAllocationSchema, EligibleQuerySchema, HistoryQuerySchema, AssetSearchSchema } = load('../../src/modules/asset-allocation/allocation.schema.ts');
 
@@ -340,9 +341,10 @@ test('PostgreSQL concurrency: NOT_RECEIVED wins against RECEIVED with no usage/h
 });
 for (const operation of ['PATCH', 'DELETE']) test(`PostgreSQL concurrency: Sprint 2 ${operation} wins before RECEIVED`, { skip }, async () => {
   const a = await asset(); const t = await pending(a);
+  const auth = await requireAssetProfileWriteAuthorization(creator.id, operation === 'PATCH' ? 'asset.update' : 'asset.delete', db, svc.policy);
   const results = await proveContention(db, db2, observer, 'assets',
-    (client) => operation === 'PATCH' ? new AssetRepository(client).updateAssetWithSpecificationsAndHistory(a.id, { conditionStatus: 'BROKEN' }, creator.id)
-      : new AssetRepository(client).softDeleteAssetWithHistory(a.id, creator.id),
+    (client) => operation === 'PATCH' ? new AssetRepository(client).updateAssetWithSpecificationsAndHistory(a.id, { conditionStatus: 'BROKEN' }, creator.id, undefined, undefined, auth)
+      : new AssetRepository(client).softDeleteAssetWithHistory(a.id, creator.id, auth),
     (client) => new AllocationService(client, svc.policy).receipt(recipient.id, BigInt(t.id), { result: 'RECEIVED', conditionAfter: 'GOOD' }));
   assert.equal(results[0].status, 'fulfilled'); assert.equal(results[1].status, 'rejected');
   assert.equal(results[1].reason.code, operation === 'PATCH' ? 'ASSET_CONDITION_BLOCKED' : 'ASSET_NOT_ELIGIBLE');
@@ -355,9 +357,10 @@ for (const operation of ['PATCH', 'DELETE']) test(`PostgreSQL concurrency: Sprin
 });
 test('PostgreSQL concurrency: RECEIVED wins before Sprint 2 DELETE', { skip }, async () => {
   const a = await asset(); const t = await pending(a);
+  const auth = await requireAssetProfileWriteAuthorization(creator.id, 'asset.delete', db, svc.policy);
   const results = await proveContention(db, db2, observer, 'assets',
     (client) => new AllocationService(client, svc.policy).receipt(recipient.id, BigInt(t.id), { result: 'RECEIVED', conditionAfter: 'GOOD' }),
-    (client) => new AssetRepository(client).softDeleteAssetWithHistory(a.id, creator.id));
+    (client) => new AssetRepository(client).softDeleteAssetWithHistory(a.id, creator.id, auth));
   assert.equal(results[0].status, 'fulfilled'); assert.equal(results[1].status, 'rejected'); assert.equal(results[1].reason.code, 'ASSET_IN_USE');
   await assertReceived(a, t);
 });

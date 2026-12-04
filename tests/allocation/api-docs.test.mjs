@@ -14,6 +14,8 @@ const yaml = load('js-yaml');
 const source = readFileSync(new URL('../../docs/api/openapi.yaml', import.meta.url), 'utf8');
 const spec = yaml.load(source);
 const hash = createHash('sha256').update(source).digest('hex');
+const uiSource = readFileSync(new URL('../../public/api-docs.js', import.meta.url), 'utf8');
+const docs = load('../../public/api-docs.js');
 const groups = ['Asset Allocations', 'Asset Handovers', 'Receipt Confirmation', 'Allocation History'];
 const inventory = [
   ['get', '/api/assets/eligible-for-allocation', groups[0]],
@@ -35,37 +37,91 @@ test('Docs serves exactly the current YAML with no-store, content negotiation an
   }
 });
 
-test('Docs HTML links all ten Sprint 3 operations under four groups and retains legacy groups', async () => {
+test('Docs HTML loads spec-driven navigation and versioned UI assets without a parallel endpoint catalog', async () => {
   const response = await GET(new NextRequest('http://localhost/api/docs'));
   const html = await response.text();
   assert.equal(response.status, 200); assert.match(response.headers.get('content-type'), /text\/html/);
   assert.match(response.headers.get('cache-control'), /no-store/);
   assert.equal(response.headers.get('x-openapi-sha256'), hash);
-  for (const group of groups) assert.ok(html.includes(`data-sprint3-group="${group}"`));
+  for (const id of ['docs-nav', 'docs-search', 'docs-workflow', 'docs-nav-toggle']) assert.ok(html.includes(`id="${id}"`));
+  assert.match(html, /\/api-docs\.js\?v=[a-f0-9]{16}/);
+  assert.match(html, /\/api-docs\.css\?v=[a-f0-9]{16}/);
+  const catalog = docs.operations(spec);
+  assert.equal(catalog.length, 25);
+  assert.equal(docs.groups(spec, catalog).length, 8);
   for (const [method, path, group] of inventory) {
     const operation = spec.paths[path][method];
-    assert.ok(html.includes(`href="#/${encodeURIComponent(group)}/${operation.operationId}"`), operation.operationId);
-    assert.ok(html.includes(`title="${method.toUpperCase()} ${path}"`));
+    assert.ok(catalog.some((op) => op.id === operation.operationId && op.path === path && op.method === method && op.tag === group));
+    assert.ok(!html.includes(operation.operationId));
+    assert.ok(!uiSource.includes(operation.operationId));
   }
-  for (const group of ['Assets', 'Categories', 'Models']) assert.ok(html.includes(`Resource: ${group}`));
   assert.ok(!html.includes('/cancel"'));
 });
 
-test('Docs inline bootstrap is syntactically valid, fetches versioned YAML and never injects identity', async () => {
+test('Docs bootstrap parses, uses the HTML spec URL and keeps identity and examples behavior', async () => {
   const html = await (await GET(new NextRequest('http://localhost/api/docs'))).text();
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-  assert.ok(scripts.length > 0);
+  const specUrl = html.match(/data-spec-url="([^"]+)"/)[1].replaceAll('&amp;', '&');
   let config;
+  let onLoad;
   const bundle = (value) => { config = value; return {}; };
   bundle.presets = { apis: {} }; bundle.plugins = { DownloadUrl: {} };
-  const context = { window: {}, SwaggerUIBundle: bundle, SwaggerUIStandalonePreset: {} };
-  for (const script of scripts) { new Script(script); runInNewContext(script, context); }
-  context.window.onload();
+  const node = { dataset: { specUrl }, addEventListener() {} };
+  const context = { document: { getElementById: () => node }, window: {
+    addEventListener(event, callback) { if (event === 'load') onLoad = callback; },
+    SwaggerUIBundle: bundle, SwaggerUIStandalonePreset: {},
+  } };
+  new Script(uiSource); runInNewContext(uiSource, context); onLoad();
   assert.equal(config.url, `/api/docs?format=yaml&v=${hash}`);
-  assert.equal(config.deepLinking, true); assert.equal(config.filter, true);
+  assert.equal(config.deepLinking, true); assert.equal(config.filter, false);
+  assert.equal(config.defaultModelRendering, 'example'); assert.equal(config.docExpansion, 'list');
+  assert.equal(config.defaultModelExpandDepth, 1);
   assert.equal(config.persistAuthorization, false); assert.equal(config.requestSnippetsEnabled, true);
   assert.equal(config.requestInterceptor, undefined);
-  assert.ok(!html.includes('req.headers["x-user-id"]'));
+  assert.ok(!uiSource.includes('x-user-id'));
+});
+
+test('Docs searches Vietnamese names, method and path, and orders only implemented groups by workflow', () => {
+  const list = docs.operations(spec);
+  assert.deepEqual(list.filter(op => docs.matches(op, 'POST /handovers receipt')).map(op => op.id), ['confirmAssetHandoverReceipt']);
+  assert.ok(list.filter(op => docs.matches(op, 'du dieu kien')).some(op => op.id === 'listEligibleAllocationAssets'));
+  assert.equal(list.filter(op => docs.matches(op, '/does-not-exist')).length, 0);
+  const modules = docs.groups(spec, list);
+  assert.deepEqual(modules.map(group => group.name), ['Authentication', 'Assets', ...groups, 'Categories', 'Models']);
+  assert.deepEqual(modules[2].operations.map(op => op.id), ['listEligibleAllocationAssets', 'createAssetAllocation', 'listAssetAllocations', 'getAssetAllocation', 'updateAssetAllocationDraft']);
+  assert.equal(modules[2].label, 'Phân bổ tài sản');
+  assert.ok(!list.some(op => /\/transfers|\/recoveries|\/cancel/.test(op.path)));
+});
+
+test('Docs field tables derive references, nullability, defaults and conditional rules from real schemas', () => {
+  const fields = docs.bodyFields(spec, { $ref: '#/components/schemas/S3CreateAllocation' });
+  assert.equal(fields.find(f => f.name === 'assetId').required, true);
+  assert.match(fields.find(f => f.name === 'assetId').description, /ID từ/);
+  assert.equal(fields.find(f => f.name === 'departmentId').type, 'string | null');
+  assert.equal(fields.find(f => f.name === 'departmentId').required, false);
+  assert.equal(fields.find(f => f.name === 'departmentId').conditional, true);
+  assert.match(fields.find(f => f.name === 'departmentId').description, /DEPARTMENT/);
+  assert.match(fields.find(f => f.name === 'mode').description, /SUBMIT.*DRAFT.*SUBMIT/);
+  assert.match(fields.find(f => f.name === 'handoverBy').description, /Bắt buộc.*SUBMIT/);
+  const params = docs.parameterFields(spec, spec.paths['/api/allocations'].get.parameters, 'query');
+  assert.match(params.find(f => f.name === 'page').description, /1/);
+  assert.match(params.find(f => f.name === 'limit').description, /maximum: 100/);
+  assert.deepEqual(docs.parameterFields(spec, [], 'path'), []);
+  assert.deepEqual(docs.bodyFields(spec, undefined), []);
+});
+
+test('Integration workflow references actual operations and uses the same transaction throughout', () => {
+  const list = docs.operations(spec);
+  const steps = spec['x-workflow'].steps;
+  for (const step of steps) {
+    assert.ok(list.some(op => op.id === step.operationId));
+    if (step.example) assert.ok(docs.resolve(spec, { $ref: step.example }).value);
+  }
+  for (const step of steps.slice(1, 5)) assert.match(step.output, /501/);
+  for (const name of ['S3DraftAllocationResponse', 'S3PatchedDraftResponse', 'S3PendingHandoverResponse', 'S3ReceivedResponse'])
+    assert.equal(spec.components.examples[name].value.data.id, '501');
+  assert.equal(spec.components.examples.S3SubmitHandoverRequest.value.allocationId, '501');
+  assert.equal(spec.components.examples.S3AllocationHistoryResponse.value.data.history[0].transactionId, '501');
+  assert.match(spec['x-workflow'].note, /Backend.*nguồn.*actor.*timestamp/);
 });
 
 test('OpenAPI has unique explicit operation IDs, four Sprint 3 tags and no 3.0 nullable keywords', () => {

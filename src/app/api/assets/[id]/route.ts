@@ -4,6 +4,8 @@ import { NextRequest } from "next/server";
 import { resolveAuthenticatedUserId } from "../../../../lib/auth";
 import { AppError } from "../../../../lib/errors";
 import { errorResponse, successResponse } from "../../../../lib/api-response";
+import { BODY_LIMITS, readBoundedJsonBody } from "../../../../lib/http-body";
+import { databaseUnavailableError } from "../../../../lib/prisma-errors";
 import { ASSET_ERROR_CODES } from "../../../../modules/assets/asset.constants";
 import { UpdateAssetSchema } from "../../../../modules/assets/asset.schema";
 import { assetService } from "../../../../modules/assets/asset.service";
@@ -29,31 +31,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     // 1. Authenticate user
     const userId = await resolveAuthenticatedUserId(request);
-    await requireAssetProfileWriteAuthorization();
+    const authorization = await requireAssetProfileWriteAuthorization(userId, "asset.update");
 
-    // 2. Parse JSON body
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return errorResponse(
-        "Request body must be valid JSON.",
-        ASSET_ERROR_CODES.MALFORMED_JSON,
-        "body",
-        null,
-        400
-      );
-    }
-
-    if (!body || typeof body !== "object") {
-      return errorResponse(
-        "Request body must be a JSON object.",
-        ASSET_ERROR_CODES.MALFORMED_JSON,
-        "body",
-        null,
-        400
-      );
-    }
+    // 2. Parse bounded JSON body
+    const body = await readBoundedJsonBody(request, BODY_LIMITS.ASSET_JSON_BYTES, {
+      requireObject: true,
+    });
 
     // 3. Validate request schema with Zod (strict validation against disallowed fields)
     const parseResult = UpdateAssetSchema.safeParse(body);
@@ -89,7 +72,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updatedAsset = await assetService.updateAsset(
       id,
       parseResult.data as ValidatedUpdateAssetDto,
-      userId
+      userId,
+      authorization
     );
 
     // 5. Return HTTP 200 OK
@@ -103,19 +87,24 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return errorResponse(
         error.message,
         error.code,
-        null,
+        error.code === ASSET_ERROR_CODES.MALFORMED_JSON ? "body" : null,
         null,
         error.statusCode
       );
     }
 
-    console.error("Unhandled error in PATCH /api/assets/[id]:", error);
+    const unavailable = databaseUnavailableError(error);
+    if (unavailable) {
+      return errorResponse(unavailable.message, unavailable.code, null, null, unavailable.statusCode);
+    }
+
+    console.error("Unhandled error in PATCH /api/assets/[id]:", error instanceof Error ? error.name : "UnknownError");
 
     return errorResponse(
       "Đã xảy ra lỗi nội bộ khi cập nhật hồ sơ tài sản.",
       ASSET_ERROR_CODES.INTERNAL_SERVER_ERROR,
       null,
-      process.env.NODE_ENV === "development" ? String(error) : null,
+      null,
       500
     );
   }
@@ -131,10 +120,10 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     // 1. Authenticate user
     const userId = await resolveAuthenticatedUserId(request);
-    await requireAssetProfileWriteAuthorization();
+    const authorization = await requireAssetProfileWriteAuthorization(userId, "asset.delete");
 
     // 2. Execute soft delete via service
-    const result = await assetService.deleteAsset(id, userId);
+    const result = await assetService.deleteAsset(id, userId, authorization);
 
     // 3. Return HTTP 200 OK
     return successResponse(result, "Xóa hồ sơ tài sản thành công", 200);
@@ -149,13 +138,18 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       );
     }
 
-    console.error("Unhandled error in DELETE /api/assets/[id]:", error);
+    const unavailable = databaseUnavailableError(error);
+    if (unavailable) {
+      return errorResponse(unavailable.message, unavailable.code, null, null, unavailable.statusCode);
+    }
+
+    console.error("Unhandled error in DELETE /api/assets/[id]:", error instanceof Error ? error.name : "UnknownError");
 
     return errorResponse(
       "Đã xảy ra lỗi nội bộ khi xóa hồ sơ tài sản.",
       ASSET_ERROR_CODES.INTERNAL_SERVER_ERROR,
       null,
-      process.env.NODE_ENV === "development" ? String(error) : null,
+      null,
       500
     );
   }

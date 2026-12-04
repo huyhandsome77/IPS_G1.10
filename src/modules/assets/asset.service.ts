@@ -14,6 +14,12 @@ import {
   assetRepository as defaultRepository,
 } from "./asset.repository";
 import { isValidCalendarDate } from "./asset.schema";
+import {
+  assertAssetReadAuthorization,
+  assertProfileWriteAuthorization,
+  type AssetReadAuthorization,
+  type ProfileWriteAuthorization,
+} from "./asset-write-authorization";
 import type {
   AssetResponseDto,
   DeleteAssetResponseDto,
@@ -192,8 +198,10 @@ export class AssetService {
    */
   async createAsset(
     dto: ValidatedCreateAssetDto,
-    userId: bigint
+    userId: bigint,
+    authorization: ProfileWriteAuthorization
   ): Promise<AssetResponseDto> {
+    assertProfileWriteAuthorization(authorization, "asset.create", userId);
     const modelId = BigInt(dto.modelId);
 
     // 1. Verify Model, Category, and Spec Definitions exist and are active
@@ -316,7 +324,8 @@ export class AssetService {
         await this.repository.createAssetWithSpecificationsAndHistory(
           dto,
           userId,
-          normalizedSpecs
+          normalizedSpecs,
+          authorization
         );
 
       return mapAssetEntityToDto(completeAsset);
@@ -354,12 +363,14 @@ export class AssetService {
   async updateAsset(
     idStr: string,
     dto: ValidatedUpdateAssetDto,
-    userId: bigint
+    userId: bigint,
+    authorization: ProfileWriteAuthorization
   ): Promise<AssetResponseDto> {
+    assertProfileWriteAuthorization(authorization, "asset.update", userId);
     const idBigInt = this.parseAndValidateId(idStr);
 
     // 1. Check existing active asset
-    const existingAsset = await this.repository.findAssetById(idBigInt);
+    const existingAsset = await this.repository.findAssetById(idBigInt, authorization);
     if (!existingAsset) {
       throw new NotFoundError(
         `Không tìm thấy tài sản với ID "${idStr}".`,
@@ -475,7 +486,8 @@ export class AssetService {
           dto,
           userId,
           normalizedSpecs,
-          previousSnapshot
+          previousSnapshot,
+          authorization
         );
 
       return mapAssetEntityToDto(updatedAsset);
@@ -504,12 +516,14 @@ export class AssetService {
    */
   async deleteAsset(
     idStr: string,
-    userId: bigint
+    userId: bigint,
+    authorization: ProfileWriteAuthorization
   ): Promise<DeleteAssetResponseDto> {
+    assertProfileWriteAuthorization(authorization, "asset.delete", userId);
     const idBigInt = this.parseAndValidateId(idStr);
 
     // 1. Verify existence and active status
-    const existingAsset = await this.repository.findAssetById(idBigInt);
+    const existingAsset = await this.repository.findAssetById(idBigInt, authorization);
     if (!existingAsset) {
       throw new NotFoundError(
         `Không tìm thấy tài sản với ID "${idStr}".`,
@@ -530,24 +544,26 @@ export class AssetService {
     }
 
     // 3. Execute soft delete transaction
-    return this.repository.softDeleteAssetWithHistory(idBigInt, userId);
+    return this.repository.softDeleteAssetWithHistory(idBigInt, userId, authorization);
   }
 
   /**
-   * Retrieves a list of all active assets mapped to response DTOs.
+   * Retrieves a list of all active assets within verified authorization scope.
    */
-  async getAssetsList(scope: Prisma.AssetWhereInput = {}): Promise<AssetResponseDto[]> {
-    const assets = await this.repository.findAssetsList(scope);
+  async getAssetsList(authorization: AssetReadAuthorization): Promise<AssetResponseDto[]> {
+    assertAssetReadAuthorization(authorization);
+    const assets = await this.repository.findAssetsList(authorization);
     return assets.map(mapAssetEntityToDto);
   }
 
   /**
-   * Retrieves a single asset by its ID string, validating BigInt safety.
+   * Retrieves a single asset by its ID string within verified authorization scope.
    */
-  async getAssetById(idStr: string, scope: Prisma.AssetWhereInput = {}): Promise<AssetResponseDto> {
+  async getAssetById(idStr: string, authorization: AssetReadAuthorization): Promise<AssetResponseDto> {
+    assertAssetReadAuthorization(authorization);
     const idBigInt = this.parseAndValidateId(idStr);
 
-    const asset = await this.repository.findAssetById(idBigInt, scope);
+    const asset = await this.repository.findAssetById(idBigInt, authorization);
     if (!asset) {
       throw new NotFoundError(
         `Không tìm thấy tài sản với ID "${idStr}".`,
@@ -559,9 +575,10 @@ export class AssetService {
   }
 
   /**
-   * Retrieves a single asset by its assetCode (case-insensitive).
+   * Retrieves a single asset by its assetCode (case-insensitive) within verified authorization scope.
    */
-  async getAssetByCode(assetCode: string, scope: Prisma.AssetWhereInput = {}): Promise<AssetResponseDto> {
+  async getAssetByCode(assetCode: string, authorization: AssetReadAuthorization): Promise<AssetResponseDto> {
+    assertAssetReadAuthorization(authorization);
     const trimmed = assetCode ? assetCode.trim() : "";
     if (!trimmed) {
       throw new NotFoundError(
@@ -570,7 +587,7 @@ export class AssetService {
       );
     }
 
-    const asset = await this.repository.findAssetByCode(trimmed, scope);
+    const asset = await this.repository.findAssetByCode(trimmed, authorization);
     if (!asset) {
       throw new NotFoundError(
         `Không tìm thấy tài sản với mã "${trimmed}".`,

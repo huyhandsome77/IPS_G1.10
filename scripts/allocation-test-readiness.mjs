@@ -2,8 +2,23 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
-import { MIGRATIONS } from '../prisma/deployment-safety.mjs';
+import { CURRENT_MIGRATIONS } from '../prisma/deployment-safety.mjs';
 import { createHash } from 'node:crypto';
+
+const REQUIRED_BUSINESS_TABLES = [
+  'users', 'departments', 'locations', 'asset_categories', 'manufacturers', 'asset_models',
+  'assets', 'asset_spec_definitions', 'asset_specifications', 'asset_histories',
+  'asset_transactions', 'asset_transaction_items',
+];
+const REQUIRED_RBAC_TABLES = [
+  'roles', 'permissions', 'user_roles', 'role_permissions', 'permission_scope_grants',
+];
+const REQUIRED_RBAC_CONSTRAINTS = [
+  'psg_user_role_binding_fkey',
+  'psg_role_permission_binding_fkey',
+  'psg_scope_type_check',
+  'psg_scope_department_check',
+];
 
 class ReadinessError extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -43,18 +58,23 @@ export async function inspectLocalTestReadiness(env = process.env,
         const history = await tx.$queryRaw`SELECT migration_name, checksum,
           finished_at IS NOT NULL AS finished, rolled_back_at IS NOT NULL AS rolled_back
           FROM public._prisma_migrations ORDER BY migration_name`;
-        requireReady(history.length === MIGRATIONS.length && history.every((row, i) => {
-          const name = MIGRATIONS[i];
+        requireReady(history.length === CURRENT_MIGRATIONS.length && history.every((row, i) => {
+          const name = CURRENT_MIGRATIONS[i];
           if (row.migration_name !== name || !row.finished || row.rolled_back) return false;
           const file = new URL(`../prisma/migrations/${name}/migration.sql`, import.meta.url);
           return row.checksum === createHash('sha256').update(readFileSync(file)).digest('hex');
         }), 'MIGRATION_CHAIN_NOT_READY');
-        const tables = await tx.$queryRaw`SELECT c.relname AS name FROM pg_class c
+        const tables = await tx.$queryRaw`SELECT c.relname AS name, c.relrowsecurity AS rls,
+          pg_get_userbyid(c.relowner) AS owner,
+          has_table_privilege(current_user, c.oid, 'SELECT') AS can_select
+          FROM pg_class c
           JOIN pg_namespace n ON n.oid = c.relnamespace
           WHERE n.nspname = 'public' AND c.relkind = 'r'`;
-        requireReady(['users', 'departments', 'locations', 'asset_categories', 'manufacturers', 'asset_models',
-          'assets', 'asset_spec_definitions', 'asset_specifications', 'asset_histories',
-          'asset_transactions', 'asset_transaction_items'].every((name) => tables.some((t) => t.name === name)), 'BUSINESS_TABLES_MISSING');
+        requireReady(REQUIRED_BUSINESS_TABLES.every((name) => tables.some((t) => t.name === name)), 'BUSINESS_TABLES_MISSING');
+        const rbacRows = REQUIRED_RBAC_TABLES.map((name) => tables.find((t) => t.name === name));
+        requireReady(rbacRows.every(Boolean), 'RBAC_TABLES_MISSING');
+        requireReady(rbacRows.every((t) => t.rls === true), 'RBAC_RLS_NOT_ENABLED');
+        requireReady(rbacRows.every((t) => t.can_select !== false), 'RBAC_PRIVILEGES_MISSING');
         const [auth] = await tx.$queryRaw`SELECT EXISTS (
           SELECT 1 FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid
           WHERE c.conrelid = to_regclass('auth.users') AND c.contype = 'p'
@@ -69,6 +89,20 @@ export async function inspectLocalTestReadiness(env = process.env,
             AND c.conkey = ARRAY[a.attnum]::smallint[] AND c.confkey = ARRAY[b.attnum]::smallint[]
           ) AS mapping_fk`;
         requireReady(auth.auth_pk_uuid && auth.mapping_fk, 'AUTH_UUID_PREREQUISITE_MISSING');
+        const rbacConstraints = await tx.$queryRaw`SELECT c.conname AS name
+          FROM pg_constraint c
+          JOIN pg_namespace n ON n.oid = c.connamespace
+          WHERE n.nspname = 'public' AND c.conrelid = to_regclass('public.permission_scope_grants')
+            AND c.convalidated`;
+        requireReady(REQUIRED_RBAC_CONSTRAINTS.every((name) => rbacConstraints.some((c) => c.name === name)), 'RBAC_CONSTRAINTS_MISSING');
+        const [role] = await tx.$queryRaw`SELECT current_user::text AS role_name,
+          r.rolsuper AS is_superuser, r.rolbypassrls AS bypass_rls
+          FROM pg_roles r WHERE r.rolname = current_user`;
+        session.role = role ? {
+          isSuperuser: Boolean(role.is_superuser),
+          bypassRls: Boolean(role.bypass_rls),
+          ownsRbacTables: rbacRows.every((t) => t.owner === role.role_name),
+        } : null;
       }
       return session;
     }, { maxWait: 10000, timeout: 30000 })));
@@ -77,7 +111,9 @@ export async function inspectLocalTestReadiness(env = process.env,
     const sessions = attempts.map((result) => result.value);
     requireReady(new Set(sessions.map((s) => s.pid)).size === 3, 'THREE_INDEPENDENT_CONNECTIONS_REQUIRED');
     return { status: 'READY_READ_ONLY', postgresMajor: 17, independentConnections: 3,
-      migrations: MIGRATIONS.length, checksumsMatch: true, authUuidPrerequisite: true,
+      migrations: CURRENT_MIGRATIONS.length, checksumsMatch: true, authUuidPrerequisite: true,
+      rbacTablesReady: true, rbacRlsEnabled: true, rbacConstraintsReady: true,
+      connectionRole: sessions[0].role ?? null,
       note: 'Metadata only; does not prove isolation from a tunnel, business acceptance, or grant write approval.' };
   } catch (error) {
     if (error instanceof ReadinessError) throw error;

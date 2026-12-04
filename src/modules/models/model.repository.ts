@@ -3,7 +3,7 @@ import { prisma as defaultPrisma } from "../../app/api/_lib/prisma";
 import type { CreateModelDto, ModelQueryFilter } from "./model.types";
 
 export class ModelRepository {
-  constructor(private readonly prisma: PrismaClient = defaultPrisma) {}
+  constructor(private readonly prisma: Pick<PrismaClient, "assetModel"> = defaultPrisma) {}
 
   async findAll(filter: ModelQueryFilter) {
     const where: Prisma.AssetModelWhereInput = {};

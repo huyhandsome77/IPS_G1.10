@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { resolveAuthenticatedUserId } from "../../../lib/auth";
 import { AppError } from "../../../lib/errors";
 import { errorResponse, successResponse } from "../../../lib/api-response";
+import { BODY_LIMITS, readBoundedJsonBody } from "../../../lib/http-body";
+import { databaseUnavailableError } from "../../../lib/prisma-errors";
 import { ASSET_ERROR_CODES } from "../../../modules/assets/asset.constants";
 import { CreateAssetSchema } from "../../../modules/assets/asset.schema";
 import { assetService } from "../../../modules/assets/asset.service";
@@ -26,33 +28,14 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    // Authenticate using Supabase; profile write grants remain unconfigured.
+    // Explicit profile permission; revalidated inside the business transaction.
     const userId = await resolveAuthenticatedUserId(request);
-    await requireAssetProfileWriteAuthorization();
+    const authorization = await requireAssetProfileWriteAuthorization(userId, "asset.create");
 
-    // 2. Parse JSON body
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return errorResponse(
-        "Request body must be valid JSON.",
-        ASSET_ERROR_CODES.MALFORMED_JSON,
-        "body",
-        null,
-        400
-      );
-    }
-
-    if (!body || typeof body !== "object") {
-      return errorResponse(
-        "Request body must be a JSON object.",
-        ASSET_ERROR_CODES.MALFORMED_JSON,
-        "body",
-        null,
-        400
-      );
-    }
+    // 2. Parse bounded JSON body
+    const body = await readBoundedJsonBody(request, BODY_LIMITS.ASSET_JSON_BYTES, {
+      requireObject: true,
+    });
 
     // 3. Validate request schema with Zod
     const parseResult = CreateAssetSchema.safeParse(body);
@@ -87,7 +70,8 @@ export async function POST(request: NextRequest) {
     // 4. Execute Service logic (Model check, Specs check, Uniqueness, Transaction)
     const createdAsset = await assetService.createAsset(
       parseResult.data as ValidatedCreateAssetDto,
-      userId
+      userId,
+      authorization
     );
 
     // 5. Return HTTP 201 Created with structured DTO
@@ -101,13 +85,18 @@ export async function POST(request: NextRequest) {
       return errorResponse(
         error.message,
         error.code,
-        null,
+        error.code === ASSET_ERROR_CODES.MALFORMED_JSON ? "body" : null,
         null,
         error.statusCode
       );
     }
 
-    console.error("Unhandled error in POST /api/assets:", error);
+    const unavailable = databaseUnavailableError(error);
+    if (unavailable) {
+      return errorResponse(unavailable.message, unavailable.code, null, null, unavailable.statusCode);
+    }
+
+    console.error("Unhandled error in POST /api/assets:", error instanceof Error ? error.name : "UnknownError");
 
     return errorResponse(
       "Đã xảy ra lỗi hệ thống nội bộ.",

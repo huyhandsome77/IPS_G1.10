@@ -29,6 +29,7 @@ model Department {
   assets               Asset[]
   transactionItemsFrom AssetTransactionItem[] @relation("AssetTransactionItemFromDepartment")
   transactionItemsTo   AssetTransactionItem[] @relation("AssetTransactionItemToDepartment")
+  permissionScopeGrants PermissionScopeGrant[]
 
   @@index([parentId], map: "departments_parent_id_idx")
   @@map("departments")
@@ -82,9 +83,94 @@ model User {
   respondedAssetTransactions AssetTransaction[]     @relation("AssetTransactionResponder")
   transactionItemsFrom       AssetTransactionItem[] @relation("AssetTransactionItemFromCustodian")
   transactionItemsTo         AssetTransactionItem[] @relation("AssetTransactionItemToCustodian")
+  userRoles                  UserRole[]
 
   @@index([departmentId], map: "users_department_id_idx")
   @@map("users")
+}
+
+model Role {
+  id              BigInt           @id @default(autoincrement())
+  roleCode        String           @unique(map: "roles_role_code_key") @map("role_code") @db.VarChar(50)
+  roleName        String           @map("role_name") @db.VarChar(150)
+  description     String?          @db.Text
+  isActive        Boolean          @default(true) @map("is_active")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id              BigInt           @id @default(autoincrement())
+  permissionCode  String           @unique(map: "permissions_permission_code_key") @map("permission_code") @db.VarChar(100)
+  permissionName  String           @map("permission_name") @db.VarChar(150)
+  description     String?          @db.Text
+  isActive        Boolean          @default(true) @map("is_active")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  id          BigInt                 @id @default(autoincrement())
+  userId      BigInt                 @map("user_id")
+  roleId      BigInt                 @map("role_id")
+  isActive    Boolean                @default(true) @map("is_active")
+  revokedAt   DateTime?              @map("revoked_at") @db.Timestamptz(6)
+  expiresAt   DateTime?              @map("expires_at") @db.Timestamptz(6)
+  createdAt   DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  role        Role                   @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  scopeGrants PermissionScopeGrant[]
+
+  // Unrevoked uniqueness and lifecycle CHECKs are SQL-managed in the migration.
+  @@unique([id, roleId], map: "user_roles_id_role_id_key")
+  @@index([roleId], map: "user_roles_role_id_idx")
+  @@map("user_roles")
+}
+
+model RolePermission {
+  id           BigInt                 @id @default(autoincrement())
+  roleId       BigInt                 @map("role_id")
+  permissionId BigInt                 @map("permission_id")
+  isActive     Boolean                @default(true) @map("is_active")
+  revokedAt    DateTime?              @map("revoked_at") @db.Timestamptz(6)
+  expiresAt    DateTime?              @map("expires_at") @db.Timestamptz(6)
+  createdAt    DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  role         Role                   @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  permission   Permission             @relation(fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  scopeGrants  PermissionScopeGrant[]
+
+  @@unique([id, roleId], map: "role_permissions_id_role_id_key")
+  @@map("role_permissions")
+}
+
+model PermissionScopeGrant {
+  id               BigInt         @id @default(autoincrement())
+  userRoleId       BigInt         @map("user_role_id")
+  rolePermissionId BigInt         @map("role_permission_id")
+  roleId           BigInt         @map("role_id")
+  scopeType        String         @map("scope_type") @db.VarChar(20)
+  departmentId     BigInt?        @map("department_id")
+  isActive         Boolean        @default(true) @map("is_active")
+  revokedAt        DateTime?      @map("revoked_at") @db.Timestamptz(6)
+  expiresAt        DateTime?      @map("expires_at") @db.Timestamptz(6)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  userRole         UserRole       @relation(fields: [userRoleId, roleId], references: [id, roleId], onDelete: Restrict, onUpdate: Cascade, map: "psg_user_role_binding_fkey")
+  rolePermission   RolePermission @relation(fields: [rolePermissionId, roleId], references: [id, roleId], onDelete: Restrict, onUpdate: Cascade, map: "psg_role_permission_binding_fkey")
+  department       Department?    @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "psg_department_id_fkey")
+
+  // Partial indexes, NULLS NOT DISTINCT, scope shape and expiry CHECKs are SQL-only.
+  @@index([rolePermissionId, roleId], map: "psg_role_permission_binding_idx")
+  @@map("permission_scope_grants")
 }
 
 model AssetCategory {

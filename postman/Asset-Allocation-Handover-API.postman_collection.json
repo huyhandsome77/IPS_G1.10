@@ -1,0 +1,3714 @@
+{
+  "info": {
+    "_postman_id": "77c4f4c6-cc33-4b3c-83b1-b88e27f919cd",
+    "name": "Asset Allocation & Handover API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Kiểm thử 10 API phân bổ, bàn giao, tiếp nhận và lịch sử Sprint 3. Chia thư mục theo từng endpoint như Asset Management; không trộn health check, cấu hình hạ tầng hoặc regression hồ sơ tài sản.\n\n**Chuẩn bị:** import environment đi kèm; baseUrl không có path/query. Cấp Bearer token thật và quyền/scope tương ứng. accessToken dùng đọc (Mode B và eligible cần đồng thời asset.read + asset.allocation.read); creatorAccessToken dùng tạo/sửa; handoverAccessToken dùng gửi (người bàn giao handoverBy cần asset.handover.deliver với scope ALL hoặc DEPARTMENT/DEPARTMENT_TREE bao phủ đích/nguồn — scope SELF chỉ áp dụng cho custodian hiện tại của tài sản, không áp dụng cho tài sản kho); recipientAccessToken phải thuộc đúng custodianId (cần asset.handover.receive, và nếu giao đơn vị cần thêm asset.allocation.represent theo đơn vị đích). Token hợp lệ chưa đủ quyền; adapter quyền đọc database cần migration RBAC và grant; thiếu migration trả 503 AUTHORIZATION_NOT_CONFIGURED, không grant trả 403 FORBIDDEN. Dùng Auth-API collection để lấy token. Không dùng x-user-id.\n\n**Luồng chạy:** thư mục 1→10. Nhánh A: assetId → DRAFT → PATCH → bàn giao PENDING → NOT_RECEIVED/CANCELLED. Nhánh B: secondAssetId → SUBMIT/PENDING → RECEIVED/COMPLETED. Hai tài sản độc lập, IN_STOCK, chưa có custodian/pending; các đích đang hoạt động. Mỗi lần chạy ghi cần fixture mới hoặc đã được chuẩn bị lại thủ công. Các ID/code phiếu lưu tự động sau assertions thành công; chạy riêng một request cần cung cấp ID và trạng thái đúng như mô tả. Không tự chọn tài sản, tạo fixture, dọn dữ liệu hoặc xóa lịch sử.\n\n**Chạy ghi:** mặc định skip POST/PATCH. Chỉ bật allowWriteTests=true, testTarget=isolated-test, databaseIsolatedConfirmed=true khi đã xác minh DB test độc lập, và baseUrl khớp isolatedTestBaseUrl. localhost không chứng minh database cô lập. Cần Postman có pm.execution.skipRequest; không dùng runtime cũ. Không bật guard để thử trên DB dùng chung.\n\n**Contract:** BIGINT là string; timestamp ISO 8601 có timezone; phân trang mặc định page=1/limit=20, limit≤100. Các lỗi được kiểm tra đúng status/code, không chấp nhận 401/403/503 thay cho thành công nghiệp vụ. Không có API hủy độc lập, Điều chuyển hoặc Thu hồi trong collection. Examples là dữ liệu giả; trạng thái thực thi HTTP chưa được xác nhận.\n\nSaved examples: A = 501 / TS101; B = 502 / TS102. Thay ID mẫu bằng kết quả API thực tế khi chạy."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(() => {",
+          "  const runLabel = pm.variables.get('testRunId');",
+          "  if (!runLabel || runLabel === '{{$timestamp}}') pm.variables.set('testRunId', pm.variables.replaceIn('{{$timestamp}}'));",
+          "  function skip(reason) {",
+          "    console.warn(reason);",
+          "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest; không chạy collection bằng runtime cũ.');",
+          "    pm.execution.skipRequest();",
+          "  }",
+          "  if (!pm.request.auth || pm.request.auth.type !== 'noauth') {",
+          "    for (const key of ['accessToken', 'creatorAccessToken', 'handoverAccessToken', 'recipientAccessToken']) {",
+          "      const val = pm.variables.get(key);",
+          "      if (typeof val === 'string' && /^Bearer\\s+/i.test(val.trim())) {",
+          "        skip('Biến ' + key + ' chỉ được chứa JWT thô, không gồm tiền tố Bearer.');",
+          "        return;",
+          "      }",
+          "    }",
+          "  }",
+          "  if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(pm.request.method)) return;",
+          "  let sameTarget = false;",
+          "  try {",
+          "    const base = new URL(pm.variables.get('baseUrl'));",
+          "    const isolated = new URL(pm.variables.get('isolatedTestBaseUrl'));",
+          "    sameTarget = base.href.replace(/\\/$/, '') === isolated.href.replace(/\\/$/, '') &&",
+          "      !base.username && !base.password && !base.search && !base.hash && base.pathname === '/' &&",
+          "      (base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)));",
+          "  } catch { sameTarget = false; }",
+          "  if (pm.variables.get('allowWriteTests') !== 'true' || pm.variables.get('testTarget') !== 'isolated-test' ||",
+          "      pm.variables.get('databaseIsolatedConfirmed') !== 'true' || !sameTarget) {",
+          "    skip('Bỏ qua ghi: chỉ bật allowWriteTests và databaseIsolatedConfirmed trên isolated-test, baseUrl phải khớp isolatedTestBaseUrl đã xác minh.');",
+          "  }",
+          "})();"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Tài sản đủ điều kiện (GET /api/assets/eligible-for-allocation)",
+      "description": "Chọn assetId trước khi tạo phân bổ. Chỉ IN_STOCK, chưa có người quản lý, không BROKEN/pending; DEGRADED/UNKNOWN có warning. Cần asset.read và asset.allocation.read trong phạm vi được cấp.",
+      "item": [
+        {
+          "name": "PC-EL-01: Danh sách và phân trang mặc định (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/eligible-for-allocation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "eligible-for-allocation"
+              ]
+            },
+            "description": "Đọc danh sách, không tự chọn hoặc ghi đè fixture assetId.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-EL-01 | Danh sách và phân trang mặc định\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(Array.isArray(body.data), 'data phải là mảng');",
+                  "  check(body.pagination && Number.isInteger(body.pagination.total) && body.pagination.total >= 0, 'pagination.total không hợp lệ');",
+                  "  check(body.pagination.totalPages === Math.ceil(body.pagination.total / body.pagination.limit), 'totalPages không khớp');",
+                  "  check(body.data.length <= body.pagination.limit, 'Số dòng vượt limit');",
+                  "  check(body.pagination.page === 1 && body.pagination.limit === 20, 'Sai mặc định phân trang');",
+                  "  body.data.forEach(asset => {",
+                  "    check(typeof asset.id === 'string' && /^[1-9]\\d*$/.test(asset.id), 'Asset ID phải là chuỗi BIGINT');",
+                  "    check(asset.lifecycleStatus === 'IN_STOCK' && asset.conditionStatus !== 'BROKEN', 'Tài sản không đủ điều kiện');",
+                  "    check(Array.isArray(asset.warnings), 'Thiếu warnings');",
+                  "    if (['DEGRADED', 'UNKNOWN'].includes(asset.conditionStatus)) check(asset.warnings.some(w => w.code === 'ASSET_CONDITION_' + asset.conditionStatus), 'Thiếu cảnh báo tình trạng');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-EL-02: Lọc kết hợp danh mục, mẫu và vị trí (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/eligible-for-allocation?page=1&limit=5&categoryId={{categoryId}}&modelId={{modelId}}&locationId={{locationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "eligible-for-allocation"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}"
+                },
+                {
+                  "key": "modelId",
+                  "value": "{{modelId}}"
+                },
+                {
+                  "key": "locationId",
+                  "value": "{{locationId}}"
+                }
+              ]
+            },
+            "description": "Điền categoryId/modelId/locationId của fixture khớp nhau; cần có ít nhất một kết quả để kiểm chứng filter.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"categoryId\",\"modelId\",\"locationId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-EL-02 | Lọc kết hợp danh mục, mẫu và vị trí\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(Array.isArray(body.data), 'data phải là mảng');",
+                  "  check(body.pagination && Number.isInteger(body.pagination.total) && body.pagination.total >= 0, 'pagination.total không hợp lệ');",
+                  "  check(body.pagination.totalPages === Math.ceil(body.pagination.total / body.pagination.limit), 'totalPages không khớp');",
+                  "  check(body.data.length <= body.pagination.limit, 'Số dòng vượt limit');",
+                  "  check(body.pagination.page === 1 && body.pagination.limit === 5, 'Sai phân trang');",
+                  "  check(body.data.length > 0, 'Cần fixture khớp filter, danh sách rỗng chưa chứng minh được filter');",
+                  "  body.data.forEach(asset => { check(asset.model.id === pm.variables.get(\"modelId\") && asset.model.category.id === pm.variables.get(\"categoryId\") && asset.location.id === pm.variables.get(\"locationId\"), 'Filter AND không khớp'); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-EL-03: Tìm kiếm không có kết quả (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/eligible-for-allocation?search=NO-MATCH-{{testRunId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "eligible-for-allocation"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "NO-MATCH-{{testRunId}}"
+                }
+              ]
+            },
+            "description": "Chuỗi tìm kiếm minh họa phải không trùng dữ liệu hiện có.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"testRunId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-EL-03 | Tìm kiếm không có kết quả\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(Array.isArray(body.data), 'data phải là mảng');",
+                  "  check(body.pagination && Number.isInteger(body.pagination.total) && body.pagination.total >= 0, 'pagination.total không hợp lệ');",
+                  "  check(body.pagination.totalPages === Math.ceil(body.pagination.total / body.pagination.limit), 'totalPages không khớp');",
+                  "  check(body.data.length <= body.pagination.limit, 'Số dòng vượt limit');",
+                  "  check(body.data.length === 0 && body.pagination.total === 0, \"Danh sách phải rỗng\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-EL-04: Tình trạng ngoài enum (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/eligible-for-allocation?conditionStatus=INVALID",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "eligible-for-allocation"
+              ],
+              "query": [
+                {
+                  "key": "conditionStatus",
+                  "value": "INVALID"
+                }
+              ]
+            },
+            "description": "conditionStatus chỉ nhận GOOD, DEGRADED, BROKEN, UNKNOWN.\n\n**Mong đợi:** 400 VALIDATION_ERROR."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-EL-04 | Tình trạng ngoài enum\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-EL-05: Không có Bearer token (401 AUTH_REQUIRED)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/eligible-for-allocation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "eligible-for-allocation"
+              ]
+            },
+            "description": "Override Authorization thành No Auth; không gửi header giả lập người dùng.\n\n**Mong đợi:** 401 AUTH_REQUIRED.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-EL-05 | Không có Bearer token\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 401, 'HTTP status phải là 401');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  check((pm.response.headers.get('WWW-Authenticate') || '').includes('Bearer'), 'Thiếu header WWW-Authenticate: Bearer');",
+                  "  check((pm.response.headers.get('Cache-Control') || '').includes('no-store'), 'Thiếu Cache-Control: no-store');",
+                  "  check((pm.response.headers.get('Vary') || '').includes('Authorization'), 'Thiếu Vary: Authorization');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"AUTH_REQUIRED\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Tạo phân bổ (POST /api/allocations)",
+      "description": "Cần asset.allocation.create. DRAFT không giữ chỗ; SUBMIT mặc định cần thêm asset.handover.create. Chuẩn bị hai tài sản khác nhau: assetId/assetCode cho nhánh DRAFT→từ chối, secondAssetId/secondAssetCode cho nhánh SUBMIT→tiếp nhận.",
+      "item": [
+        {
+          "name": "PC-CR-01: Tạo DRAFT cho đơn vị (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations"
+              ]
+            },
+            "description": "Tài sản đủ điều kiện; custodianId thuộc departmentId; vị trí đang hoạt động. Lưu draftAllocationId/code sau khi toàn bộ assertions thành công.\n\n**Mong đợi:** 201.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"DRAFT\",\n  \"assetId\": \"{{assetId}}\",\n  \"allocationType\": \"DEPARTMENT\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"custodianId\": \"{{custodianId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"reason\": \"Phân bổ thiết bị {{testRunId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"creatorAccessToken\",\"assetId\",\"departmentId\",\"custodianId\",\"locationId\",\"testRunId\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  pm.environment.unset(\"draftAllocationId\");",
+                  "  pm.environment.unset(\"draftAllocationCode\");",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-CR-01 | Tạo DRAFT cho đơn vị\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 201, 'HTTP status phải là 201');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(tx.status === 'DRAFT', \"Phải là DRAFT\");",
+                  "  check(tx.assetId === pm.variables.get(\"assetId\"), \"Sai tài sản\");",
+                  "  check(tx.allocationType === 'DEPARTMENT', \"Sai loại phân bổ\");",
+                  "  check(tx.to.departmentId === pm.variables.get(\"departmentId\"), \"Sai đơn vị\");",
+                  "  check(tx.to.custodianId === pm.variables.get(\"custodianId\"), \"Sai người nhận\");",
+                  "  check(tx.to.locationId === pm.variables.get(\"locationId\"), \"Sai vị trí\");",
+                  "  check(tx.asset.lifecycleStatus === 'IN_STOCK' && tx.receiptResult === null, 'DRAFT chưa phân bổ tài sản');",
+                  "  pm.environment.set(\"draftAllocationId\", tx.id);",
+                  "  pm.environment.set(\"draftAllocationCode\", tx.transactionCode);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Bản nháp đã lưu",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/allocations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "allocations"
+                  ]
+                },
+                "description": "Tài sản đủ điều kiện; custodianId thuộc departmentId; vị trí đang hoạt động. Lưu draftAllocationId/code sau khi toàn bộ assertions thành công.\n\n**Mong đợi:** 201.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"DRAFT\",\n  \"assetId\": \"{{assetId}}\",\n  \"allocationType\": \"DEPARTMENT\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"custodianId\": \"{{custodianId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"reason\": \"Phân bổ thiết bị {{testRunId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"501\",\n    \"transactionCode\": \"PB-00000000-0000-4000-8000-000000000501\",\n    \"transactionType\": \"ALLOCATION\",\n    \"status\": \"DRAFT\",\n    \"allocationType\": \"DEPARTMENT\",\n    \"reason\": \"Phân bổ thiết bị DEMO-01\",\n    \"createdBy\": \"10\",\n    \"creator\": {\n      \"id\": \"10\",\n      \"fullName\": \"Creator\"\n    },\n    \"handoverBy\": null,\n    \"handover\": null,\n    \"respondedBy\": null,\n    \"responder\": null,\n    \"receivedBy\": null,\n    \"receiver\": null,\n    \"completedBy\": null,\n    \"completer\": null,\n    \"receiptResult\": null,\n    \"receiptNote\": null,\n    \"expectedHandoverAt\": null,\n    \"respondedAt\": null,\n    \"receivedAt\": null,\n    \"completedAt\": null,\n    \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-04T00:00:00.000Z\",\n    \"assetId\": \"101\",\n    \"assetCode\": \"TS101\",\n    \"assetName\": \"Laptop\",\n    \"asset\": {\n      \"id\": \"101\",\n      \"assetCode\": \"TS101\",\n      \"assetName\": \"Laptop\",\n      \"serialNumber\": null,\n      \"lifecycleStatus\": \"IN_STOCK\",\n      \"conditionStatus\": \"GOOD\",\n      \"model\": {\n        \"id\": \"12\",\n        \"modelName\": \"Model\",\n        \"category\": {\n          \"id\": \"3\",\n          \"categoryName\": \"Category\"\n        }\n      }\n    },\n    \"from\": {\n      \"departmentId\": null,\n      \"department\": null,\n      \"locationId\": \"5\",\n      \"location\": {\n        \"id\": \"5\",\n        \"locationName\": \"Source\"\n      },\n      \"custodianId\": null,\n      \"custodian\": null\n    },\n    \"to\": {\n      \"departmentId\": \"3\",\n      \"department\": {\n        \"id\": \"3\",\n        \"departmentName\": \"Đơn vị minh họa\"\n      },\n      \"locationId\": \"8\",\n      \"location\": {\n        \"id\": \"8\",\n        \"locationName\": \"Destination\"\n      },\n      \"custodianId\": \"15\",\n      \"custodian\": {\n        \"id\": \"15\",\n        \"fullName\": \"Recipient\"\n      }\n    },\n    \"designatedRecipient\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"conditionAfter\": null,\n    \"items\": [\n      {\n        \"id\": \"601\",\n        \"assetId\": \"101\",\n        \"asset\": {\n          \"id\": \"101\",\n          \"assetCode\": \"TS101\",\n          \"assetName\": \"Laptop\",\n          \"serialNumber\": null,\n          \"lifecycleStatus\": \"IN_STOCK\",\n          \"conditionStatus\": \"GOOD\",\n          \"model\": {\n            \"id\": \"12\",\n            \"modelName\": \"Model\",\n            \"category\": {\n              \"id\": \"3\",\n              \"categoryName\": \"Category\"\n            }\n          }\n        },\n        \"from\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"5\",\n          \"location\": {\n            \"id\": \"5\",\n            \"locationName\": \"Source\"\n          },\n          \"custodianId\": null,\n          \"custodian\": null\n        },\n        \"to\": {\n          \"departmentId\": \"3\",\n          \"department\": {\n            \"id\": \"3\",\n            \"departmentName\": \"Đơn vị minh họa\"\n          },\n          \"locationId\": \"8\",\n          \"location\": {\n            \"id\": \"8\",\n            \"locationName\": \"Destination\"\n          },\n          \"custodianId\": \"15\",\n          \"custodian\": {\n            \"id\": \"15\",\n            \"fullName\": \"Recipient\"\n          }\n        },\n        \"designatedRecipient\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"conditionAfter\": null,\n        \"note\": null,\n        \"warnings\": []\n      }\n    ]\n  },\n  \"message\": \"Allocation created.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "PC-CR-02: SUBMIT cá nhân với mode mặc định (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations"
+              ]
+            },
+            "description": "Dùng tài sản thứ hai khác assetId. Không gửi mode để kiểm tra mặc định SUBMIT; lưu directSubmitAllocationId/code.\n\n**Mong đợi:** 201.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{secondAssetId}}\",\n  \"allocationType\": \"INDIVIDUAL\",\n  \"departmentId\": null,\n  \"custodianId\": \"{{custodianId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"handoverBy\": \"{{handoverBy}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"creatorAccessToken\",\"secondAssetId\",\"custodianId\",\"locationId\",\"handoverBy\",\"expectedHandoverAt\",\"assetId\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  if (pm.variables.get('assetId') === pm.variables.get('secondAssetId')) { console.warn('Hai fixture asset phải khác nhau'); pm.execution.skipRequest(); return; }",
+                  "  pm.environment.unset(\"directSubmitAllocationId\");",
+                  "  pm.environment.unset(\"directSubmitAllocationCode\");",
+                  "  pm.environment.unset(\"directSubmitConditionStatus\");",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-CR-02 | SUBMIT cá nhân với mode mặc định\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 201, 'HTTP status phải là 201');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(pm.variables.get(\"assetId\") !== pm.variables.get(\"secondAssetId\"), 'Hai fixture asset phải khác nhau');",
+                  "  check(tx.status === 'PENDING', \"Phải là PENDING\");",
+                  "  check(tx.assetId === pm.variables.get(\"secondAssetId\"), \"Sai tài sản thứ hai\");",
+                  "  check(tx.allocationType === 'INDIVIDUAL' && tx.to.departmentId === null, 'Không tự suy đơn vị');",
+                  "  check(tx.to.custodianId === pm.variables.get(\"custodianId\"), \"Sai người nhận\");",
+                  "  check(tx.to.locationId === pm.variables.get(\"locationId\"), \"Sai vị trí\");",
+                  "  check(tx.asset.lifecycleStatus === 'IN_STOCK' && tx.receiptResult === null, 'SUBMIT chưa được cập nhật trách nhiệm');",
+                  "  pm.environment.set(\"directSubmitAllocationId\", tx.id);",
+                  "  pm.environment.set(\"directSubmitAllocationCode\", tx.transactionCode);",
+                  "  pm.environment.set(\"directSubmitConditionStatus\", tx.asset.conditionStatus);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "PENDING cho cá nhân",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/allocations",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "allocations"
+                  ]
+                },
+                "description": "Dùng tài sản thứ hai khác assetId. Không gửi mode để kiểm tra mặc định SUBMIT; lưu directSubmitAllocationId/code.\n\n**Mong đợi:** 201.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{creatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assetId\": \"{{secondAssetId}}\",\n  \"allocationType\": \"INDIVIDUAL\",\n  \"departmentId\": null,\n  \"custodianId\": \"{{custodianId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"handoverBy\": \"{{handoverBy}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"502\",\n    \"transactionCode\": \"PB-00000000-0000-4000-8000-000000000502\",\n    \"transactionType\": \"ALLOCATION\",\n    \"status\": \"PENDING\",\n    \"allocationType\": \"INDIVIDUAL\",\n    \"reason\": null,\n    \"createdBy\": \"10\",\n    \"creator\": {\n      \"id\": \"10\",\n      \"fullName\": \"Creator\"\n    },\n    \"handoverBy\": \"10\",\n    \"handover\": {\n      \"id\": \"10\",\n      \"fullName\": \"Handover\"\n    },\n    \"respondedBy\": null,\n    \"responder\": null,\n    \"receivedBy\": null,\n    \"receiver\": null,\n    \"completedBy\": null,\n    \"completer\": null,\n    \"receiptResult\": null,\n    \"receiptNote\": null,\n    \"expectedHandoverAt\": \"2026-12-07T02:00:00.000Z\",\n    \"respondedAt\": null,\n    \"receivedAt\": null,\n    \"completedAt\": null,\n    \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-04T00:00:00.000Z\",\n    \"assetId\": \"102\",\n    \"assetCode\": \"TS102\",\n    \"assetName\": \"Laptop\",\n    \"asset\": {\n      \"id\": \"102\",\n      \"assetCode\": \"TS102\",\n      \"assetName\": \"Laptop\",\n      \"serialNumber\": null,\n      \"lifecycleStatus\": \"IN_STOCK\",\n      \"conditionStatus\": \"GOOD\",\n      \"model\": {\n        \"id\": \"12\",\n        \"modelName\": \"Model\",\n        \"category\": {\n          \"id\": \"3\",\n          \"categoryName\": \"Category\"\n        }\n      }\n    },\n    \"from\": {\n      \"departmentId\": null,\n      \"department\": null,\n      \"locationId\": \"5\",\n      \"location\": {\n        \"id\": \"5\",\n        \"locationName\": \"Source\"\n      },\n      \"custodianId\": null,\n      \"custodian\": null\n    },\n    \"to\": {\n      \"departmentId\": null,\n      \"department\": null,\n      \"locationId\": \"8\",\n      \"location\": {\n        \"id\": \"8\",\n        \"locationName\": \"Destination\"\n      },\n      \"custodianId\": \"15\",\n      \"custodian\": {\n        \"id\": \"15\",\n        \"fullName\": \"Recipient\"\n      }\n    },\n    \"designatedRecipient\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"conditionAfter\": null,\n    \"items\": [\n      {\n        \"id\": \"602\",\n        \"assetId\": \"102\",\n        \"asset\": {\n          \"id\": \"102\",\n          \"assetCode\": \"TS102\",\n          \"assetName\": \"Laptop\",\n          \"serialNumber\": null,\n          \"lifecycleStatus\": \"IN_STOCK\",\n          \"conditionStatus\": \"GOOD\",\n          \"model\": {\n            \"id\": \"12\",\n            \"modelName\": \"Model\",\n            \"category\": {\n              \"id\": \"3\",\n              \"categoryName\": \"Category\"\n            }\n          }\n        },\n        \"from\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"5\",\n          \"location\": {\n            \"id\": \"5\",\n            \"locationName\": \"Source\"\n          },\n          \"custodianId\": null,\n          \"custodian\": null\n        },\n        \"to\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"8\",\n          \"location\": {\n            \"id\": \"8\",\n            \"locationName\": \"Destination\"\n          },\n          \"custodianId\": \"15\",\n          \"custodian\": {\n            \"id\": \"15\",\n            \"fullName\": \"Recipient\"\n          }\n        },\n        \"designatedRecipient\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"conditionAfter\": null,\n        \"note\": null,\n        \"warnings\": []\n      }\n    ]\n  },\n  \"message\": \"Allocation created.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "PC-CR-03: Thiếu assetId (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations"
+              ]
+            },
+            "description": "assetId là trường bắt buộc.\n\n**Mong đợi:** 400 VALIDATION_ERROR.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"DRAFT\",\n  \"allocationType\": \"INDIVIDUAL\",\n  \"custodianId\": \"{{custodianId}}\",\n  \"locationId\": \"{{locationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"creatorAccessToken\",\"custodianId\",\"locationId\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-CR-03 | Thiếu assetId\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-CR-04: DEPARTMENT thiếu đơn vị (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations"
+              ]
+            },
+            "description": "departmentId phải khác null khi allocationType=DEPARTMENT.\n\n**Mong đợi:** 400 VALIDATION_ERROR.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"DRAFT\",\n  \"assetId\": \"{{assetId}}\",\n  \"allocationType\": \"DEPARTMENT\",\n  \"departmentId\": null,\n  \"custodianId\": \"{{custodianId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"reason\": \"Phân bổ thiết bị {{testRunId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"creatorAccessToken\",\"assetId\",\"custodianId\",\"locationId\",\"testRunId\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-CR-04 | DEPARTMENT thiếu đơn vị\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-CR-05: Chặn phân bổ trùng tài sản đang PENDING (409 ASSET_PENDING_TRANSACTION)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations"
+              ]
+            },
+            "description": "Chạy sau PC-CR-02, trước receipt; tài sản thứ hai còn IN_STOCK và đã có phiếu PENDING.\n\n**Mong đợi:** 409 ASSET_PENDING_TRANSACTION.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{secondAssetId}}\",\n  \"allocationType\": \"INDIVIDUAL\",\n  \"departmentId\": null,\n  \"custodianId\": \"{{custodianId}}\",\n  \"locationId\": \"{{locationId}}\",\n  \"handoverBy\": \"{{handoverBy}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"creatorAccessToken\",\"secondAssetId\",\"custodianId\",\"locationId\",\"handoverBy\",\"expectedHandoverAt\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-CR-05 | Chặn phân bổ trùng tài sản đang PENDING\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 409, 'HTTP status phải là 409');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"ASSET_PENDING_TRANSACTION\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Danh sách phân bổ (GET /api/allocations)",
+      "description": "Cần asset.allocation.read. Filter kết hợp AND, ngày lọc createdAt theo [fromDate,toDate); thứ tự createdAt giảm dần, id giảm dần.",
+      "item": [
+        {
+          "name": "PC-LS-01: Danh sách mặc định (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations"
+              ]
+            },
+            "description": "Có thể bao gồm DRAFT, PENDING, COMPLETED, CANCELLED trong scope.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-LS-01 | Danh sách mặc định\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(Array.isArray(body.data), 'data phải là mảng');",
+                  "  check(body.pagination && Number.isInteger(body.pagination.total) && body.pagination.total >= 0, 'pagination.total không hợp lệ');",
+                  "  check(body.pagination.totalPages === Math.ceil(body.pagination.total / body.pagination.limit), 'totalPages không khớp');",
+                  "  check(body.data.length <= body.pagination.limit, 'Số dòng vượt limit');",
+                  "  check(body.pagination.page === 1 && body.pagination.limit === 20, \"Sai phân trang mặc định\");",
+                  "  body.data.forEach(tx => check(tx.transactionType === \"ALLOCATION\", \"Không phải phiếu phân bổ\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-LS-02: Lọc theo tài sản, trạng thái và loại phân bổ (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations?page=1&limit=5&assetId={{secondAssetId}}&status=PENDING&allocationType=INDIVIDUAL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                },
+                {
+                  "key": "assetId",
+                  "value": "{{secondAssetId}}"
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "allocationType",
+                  "value": "INDIVIDUAL"
+                }
+              ]
+            },
+            "description": "Chạy sau PC-CR-02, trước xác nhận. Phải tìm được phiếu vừa tạo, không coi mảng rỗng là đã chứng minh filter.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"secondAssetId\",\"directSubmitAllocationId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-LS-02 | Lọc theo tài sản, trạng thái và loại phân bổ\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(Array.isArray(body.data), 'data phải là mảng');",
+                  "  check(body.pagination && Number.isInteger(body.pagination.total) && body.pagination.total >= 0, 'pagination.total không hợp lệ');",
+                  "  check(body.pagination.totalPages === Math.ceil(body.pagination.total / body.pagination.limit), 'totalPages không khớp');",
+                  "  check(body.data.length <= body.pagination.limit, 'Số dòng vượt limit');",
+                  "  check(body.data.some(tx => tx.id === pm.variables.get(\"directSubmitAllocationId\")), 'Thiếu phiếu SUBMIT vừa tạo');",
+                  "  body.data.forEach(tx => check(tx.assetId === pm.variables.get(\"secondAssetId\") && tx.status === 'PENDING' && tx.allocationType === 'INDIVIDUAL', 'Filter AND không khớp'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-LS-03: Query lặp (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations?page=1&page=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            },
+            "description": "Không gửi cùng query key nhiều lần.\n\n**Mong đợi:** 400 VALIDATION_ERROR."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-LS-03 | Query lặp\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Chi tiết phân bổ (GET /api/allocations/{id})",
+      "description": "Cần asset.allocation.read. id là ID phiếu từ create/list, không phải assetId. Ngoài scope hoặc không tồn tại trả ALLOCATION_NOT_FOUND.",
+      "item": [
+        {
+          "name": "PC-DT-01: Chi tiết bản nháp vừa tạo (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations/{{draftAllocationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations",
+                "{{draftAllocationId}}"
+              ]
+            },
+            "description": "Chạy trước bước gửi bàn giao.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"draftAllocationId\",\"draftAllocationCode\",\"assetId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-DT-01 | Chi tiết bản nháp vừa tạo\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(tx.id === pm.variables.get(\"draftAllocationId\"), \"Sai ID phiếu\");",
+                  "  check(tx.transactionCode === pm.variables.get(\"draftAllocationCode\"), \"Sai mã phiếu\");",
+                  "  check(tx.status === 'DRAFT', \"Bản nháp chưa gửi\");",
+                  "  check(tx.assetId === pm.variables.get(\"assetId\"), \"Sai tài sản\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-DT-02: Chi tiết phiếu SUBMIT (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations/{{directSubmitAllocationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations",
+                "{{directSubmitAllocationId}}"
+              ]
+            },
+            "description": "Phiếu thứ hai đã PENDING, chưa tiếp nhận.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"directSubmitAllocationId\",\"directSubmitAllocationCode\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-DT-02 | Chi tiết phiếu SUBMIT\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(tx.id === pm.variables.get(\"directSubmitAllocationId\"), \"Sai ID phiếu\");",
+                  "  check(tx.transactionCode === pm.variables.get(\"directSubmitAllocationCode\"), \"Sai mã phiếu\");",
+                  "  check(tx.status === 'PENDING', \"Chưa tiếp nhận\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-DT-03: ID sai định dạng (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations",
+                "0"
+              ]
+            },
+            "description": "ID phải là chuỗi BIGINT dương trong giới hạn PostgreSQL.\n\n**Mong đợi:** 400 VALIDATION_ERROR."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-DT-03 | ID sai định dạng\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Sửa bản nháp (PATCH /api/allocations/{id})",
+      "description": "Cần asset.allocation.update. Chỉ DRAFT; gửi ít nhất một trường được phép. Không sửa assetId, nguồn, trạng thái hoặc metadata server.",
+      "item": [
+        {
+          "name": "PC-UP-01: Cập nhật lý do (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations/{{draftAllocationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations",
+                "{{draftAllocationId}}"
+              ]
+            },
+            "description": "Giữ nguyên ID, mã phiếu, tài sản và DRAFT.\n\n**Mong đợi:** 200.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Đã rà soát {{testRunId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"draftAllocationId\",\"creatorAccessToken\",\"testRunId\",\"draftAllocationCode\",\"assetId\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-UP-01 | Cập nhật lý do\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(tx.id === pm.variables.get(\"draftAllocationId\"), \"Sai ID phiếu\");",
+                  "  check(tx.transactionCode === pm.variables.get(\"draftAllocationCode\"), \"Sai mã phiếu\");",
+                  "  check(tx.assetId === pm.variables.get(\"assetId\"), \"Không được đổi tài sản\");",
+                  "  check(tx.status === 'DRAFT', \"Không được đổi trạng thái\");",
+                  "  check(tx.reason === 'Đã rà soát ' + pm.variables.get(\"testRunId\"), \"reason không được cập nhật\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-UP-02: Body rỗng (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations/{{draftAllocationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations",
+                "{{draftAllocationId}}"
+              ]
+            },
+            "description": "PATCH yêu cầu ít nhất một field.\n\n**Mong đợi:** 400 VALIDATION_ERROR.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"draftAllocationId\",\"creatorAccessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-UP-02 | Body rỗng\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-UP-03: Không cho thay assetId (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations/{{draftAllocationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations",
+                "{{draftAllocationId}}"
+              ]
+            },
+            "description": "assetId không nằm trong schema PATCH.\n\n**Mong đợi:** 400 VALIDATION_ERROR.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{secondAssetId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"draftAllocationId\",\"creatorAccessToken\",\"secondAssetId\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-UP-03 | Không cho thay assetId\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-UP-04: Không cho sửa phiếu PENDING (409 ALLOCATION_NOT_EDITABLE)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations/{{directSubmitAllocationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "allocations",
+                "{{directSubmitAllocationId}}"
+              ]
+            },
+            "description": "Dùng phiếu SUBMIT đã PENDING từ PC-CR-02; không phụ thuộc bước bàn giao ở thư mục sau.\n\n**Mong đợi:** 409 ALLOCATION_NOT_EDITABLE.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{creatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Không được sửa khi đã gửi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"directSubmitAllocationId\",\"creatorAccessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-UP-04 | Không cho sửa phiếu PENDING\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 409, 'HTTP status phải là 409');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"ALLOCATION_NOT_EDITABLE\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Gửi bàn giao (POST /api/handovers)",
+      "description": "Cần asset.handover.create và quyền người giao trong scope. DRAFT → PENDING, giữ nguyên ID/code; chưa cập nhật trách nhiệm tài sản.",
+      "item": [
+        {
+          "name": "PC-HS-01: Gửi bản nháp hiện hữu (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers"
+              ]
+            },
+            "description": "handoverAccessToken là người được phép gửi; handoverBy là ID người giao thực tế. Không tạo phiếu mới.\n\n**Mong đợi:** 200.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{handoverAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allocationId\": \"{{draftAllocationId}}\",\n  \"handoverBy\": \"{{handoverBy}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"handoverAccessToken\",\"draftAllocationId\",\"handoverBy\",\"expectedHandoverAt\",\"draftAllocationCode\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HS-01 | Gửi bản nháp hiện hữu\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(tx.id === pm.variables.get(\"draftAllocationId\"), \"Phải giữ cùng ID\");",
+                  "  check(tx.transactionCode === pm.variables.get(\"draftAllocationCode\"), \"Phải giữ cùng mã phiếu\");",
+                  "  check(tx.status === 'PENDING', \"Phải chuyển PENDING\");",
+                  "  check(tx.handoverBy === pm.variables.get(\"handoverBy\"), \"Sai người giao\");",
+                  "  check(Date.parse(tx.expectedHandoverAt) === Date.parse(pm.variables.get(\"expectedHandoverAt\")), 'Sai thời gian dự kiến');",
+                  "  check(tx.asset.lifecycleStatus === 'IN_STOCK' && tx.receiptResult === null, 'Bàn giao chưa tiếp nhận');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Cùng ID/code, chờ tiếp nhận",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/handovers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "handovers"
+                  ]
+                },
+                "description": "handoverAccessToken là người được phép gửi; handoverBy là ID người giao thực tế. Không tạo phiếu mới.\n\n**Mong đợi:** 200.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{handoverAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"allocationId\": \"{{draftAllocationId}}\",\n  \"handoverBy\": \"{{handoverBy}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"501\",\n    \"transactionCode\": \"PB-00000000-0000-4000-8000-000000000501\",\n    \"transactionType\": \"ALLOCATION\",\n    \"status\": \"PENDING\",\n    \"allocationType\": \"DEPARTMENT\",\n    \"reason\": \"Đã rà soát DEMO-01\",\n    \"createdBy\": \"10\",\n    \"creator\": {\n      \"id\": \"10\",\n      \"fullName\": \"Creator\"\n    },\n    \"handoverBy\": \"10\",\n    \"handover\": {\n      \"id\": \"10\",\n      \"fullName\": \"Handover\"\n    },\n    \"respondedBy\": null,\n    \"responder\": null,\n    \"receivedBy\": null,\n    \"receiver\": null,\n    \"completedBy\": null,\n    \"completer\": null,\n    \"receiptResult\": null,\n    \"receiptNote\": null,\n    \"expectedHandoverAt\": \"2026-12-07T02:00:00.000Z\",\n    \"respondedAt\": null,\n    \"receivedAt\": null,\n    \"completedAt\": null,\n    \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-04T00:00:00.000Z\",\n    \"assetId\": \"101\",\n    \"assetCode\": \"TS101\",\n    \"assetName\": \"Laptop\",\n    \"asset\": {\n      \"id\": \"101\",\n      \"assetCode\": \"TS101\",\n      \"assetName\": \"Laptop\",\n      \"serialNumber\": null,\n      \"lifecycleStatus\": \"IN_STOCK\",\n      \"conditionStatus\": \"GOOD\",\n      \"model\": {\n        \"id\": \"12\",\n        \"modelName\": \"Model\",\n        \"category\": {\n          \"id\": \"3\",\n          \"categoryName\": \"Category\"\n        }\n      }\n    },\n    \"from\": {\n      \"departmentId\": null,\n      \"department\": null,\n      \"locationId\": \"5\",\n      \"location\": {\n        \"id\": \"5\",\n        \"locationName\": \"Source\"\n      },\n      \"custodianId\": null,\n      \"custodian\": null\n    },\n    \"to\": {\n      \"departmentId\": \"3\",\n      \"department\": {\n        \"id\": \"3\",\n        \"departmentName\": \"Đơn vị minh họa\"\n      },\n      \"locationId\": \"8\",\n      \"location\": {\n        \"id\": \"8\",\n        \"locationName\": \"Destination\"\n      },\n      \"custodianId\": \"15\",\n      \"custodian\": {\n        \"id\": \"15\",\n        \"fullName\": \"Recipient\"\n      }\n    },\n    \"designatedRecipient\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"conditionAfter\": null,\n    \"items\": [\n      {\n        \"id\": \"601\",\n        \"assetId\": \"101\",\n        \"asset\": {\n          \"id\": \"101\",\n          \"assetCode\": \"TS101\",\n          \"assetName\": \"Laptop\",\n          \"serialNumber\": null,\n          \"lifecycleStatus\": \"IN_STOCK\",\n          \"conditionStatus\": \"GOOD\",\n          \"model\": {\n            \"id\": \"12\",\n            \"modelName\": \"Model\",\n            \"category\": {\n              \"id\": \"3\",\n              \"categoryName\": \"Category\"\n            }\n          }\n        },\n        \"from\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"5\",\n          \"location\": {\n            \"id\": \"5\",\n            \"locationName\": \"Source\"\n          },\n          \"custodianId\": null,\n          \"custodian\": null\n        },\n        \"to\": {\n          \"departmentId\": \"3\",\n          \"department\": {\n            \"id\": \"3\",\n            \"departmentName\": \"Đơn vị minh họa\"\n          },\n          \"locationId\": \"8\",\n          \"location\": {\n            \"id\": \"8\",\n            \"locationName\": \"Destination\"\n          },\n          \"custodianId\": \"15\",\n          \"custodian\": {\n            \"id\": \"15\",\n            \"fullName\": \"Recipient\"\n          }\n        },\n        \"designatedRecipient\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"conditionAfter\": null,\n        \"note\": null,\n        \"warnings\": []\n      }\n    ]\n  },\n  \"message\": \"Thao tác thành công\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "PC-HS-02: Không gửi lại phiếu đã PENDING (409 HANDOVER_ALREADY_CREATED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers"
+              ]
+            },
+            "description": "Chạy sau PC-HS-01, cùng draftAllocationId.\n\n**Mong đợi:** 409 HANDOVER_ALREADY_CREATED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{handoverAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allocationId\": \"{{draftAllocationId}}\",\n  \"handoverBy\": \"{{handoverBy}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"handoverAccessToken\",\"draftAllocationId\",\"handoverBy\",\"expectedHandoverAt\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HS-02 | Không gửi lại phiếu đã PENDING\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 409, 'HTTP status phải là 409');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"HANDOVER_ALREADY_CREATED\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-HS-03: Thiếu thời gian dự kiến (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers"
+              ]
+            },
+            "description": "expectedHandoverAt là bắt buộc khi gửi bàn giao.\n\n**Mong đợi:** 400 VALIDATION_ERROR.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{handoverAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allocationId\": \"{{draftAllocationId}}\",\n  \"handoverBy\": \"{{handoverBy}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"handoverAccessToken\",\"draftAllocationId\",\"handoverBy\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HS-03 | Thiếu thời gian dự kiến\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Danh sách bàn giao (GET /api/handovers)",
+      "description": "Cần asset.handover.read. Chỉ phiếu đã gửi; DRAFT không xuất hiện. Phân trang và filter giống danh sách phân bổ.",
+      "item": [
+        {
+          "name": "PC-HL-01: Lọc phiếu PENDING của tài sản (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers?page=1&limit=20&status=PENDING&assetId={{assetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "assetId",
+                  "value": "{{assetId}}"
+                }
+              ]
+            },
+            "description": "Phải thấy phiếu vừa gửi PC-HS-01.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"assetId\",\"draftAllocationId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HL-01 | Lọc phiếu PENDING của tài sản\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(Array.isArray(body.data), 'data phải là mảng');",
+                  "  check(body.pagination && Number.isInteger(body.pagination.total) && body.pagination.total >= 0, 'pagination.total không hợp lệ');",
+                  "  check(body.pagination.totalPages === Math.ceil(body.pagination.total / body.pagination.limit), 'totalPages không khớp');",
+                  "  check(body.data.length <= body.pagination.limit, 'Số dòng vượt limit');",
+                  "  check(body.data.some(tx => tx.id === pm.variables.get(\"draftAllocationId\")), 'Thiếu phiếu vừa gửi');",
+                  "  body.data.forEach(tx => check(tx.status === 'PENDING' && tx.assetId === pm.variables.get(\"assetId\"), 'Sai filter bàn giao'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-HL-02: DRAFT không phải phiếu bàn giao (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers?status=DRAFT",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "DRAFT"
+                }
+              ]
+            },
+            "description": "DRAFT là query hợp lệ nhưng không có kết quả trong danh sách bàn giao.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HL-02 | DRAFT không phải phiếu bàn giao\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(Array.isArray(body.data), 'data phải là mảng');",
+                  "  check(body.pagination && Number.isInteger(body.pagination.total) && body.pagination.total >= 0, 'pagination.total không hợp lệ');",
+                  "  check(body.pagination.totalPages === Math.ceil(body.pagination.total / body.pagination.limit), 'totalPages không khớp');",
+                  "  check(body.data.length <= body.pagination.limit, 'Số dòng vượt limit');",
+                  "  check(body.data.length === 0 && body.pagination.total === 0, \"Bàn giao không được trả DRAFT\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-HL-03: Limit vượt 100 (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers?limit=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "101"
+                }
+              ]
+            },
+            "description": "Giới hạn kích thước trang là 100.\n\n**Mong đợi:** 400 VALIDATION_ERROR."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HL-03 | Limit vượt 100\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. Chi tiết bàn giao (GET /api/handovers/{id})",
+      "description": "Cần asset.handover.read. Dùng cùng ID phân bổ; phiếu chưa gửi không thể đọc qua endpoint bàn giao.",
+      "item": [
+        {
+          "name": "PC-HD-01: Chi tiết phiếu vừa gửi (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{draftAllocationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{draftAllocationId}}"
+              ]
+            },
+            "description": "Chạy sau PC-HS-01, trước phản hồi tiếp nhận.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"draftAllocationId\",\"draftAllocationCode\",\"custodianId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HD-01 | Chi tiết phiếu vừa gửi\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(tx.id === pm.variables.get(\"draftAllocationId\"), \"Sai ID phiếu\");",
+                  "  check(tx.transactionCode === pm.variables.get(\"draftAllocationCode\"), \"Sai mã phiếu\");",
+                  "  check(tx.status === 'PENDING', \"Phiếu phải PENDING\");",
+                  "  check(tx.designatedRecipient.id === pm.variables.get(\"custodianId\"), \"Sai người nhận\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-HD-02: Phiếu DRAFT chưa gửi (404 HANDOVER_NOT_FOUND)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{unsentAllocationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{unsentAllocationId}}"
+              ]
+            },
+            "description": "Fixture tùy chọn: unsentAllocationId là một DRAFT riêng trong scope, không dùng draftAllocationId đã gửi ở trên. Để trống sẽ skip.\n\n**Mong đợi:** 404 HANDOVER_NOT_FOUND."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"unsentAllocationId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HD-02 | Phiếu DRAFT chưa gửi\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 404, 'HTTP status phải là 404');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"HANDOVER_NOT_FOUND\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-HD-03: ID sai định dạng (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "0"
+              ]
+            },
+            "description": "Không dùng assetId hoặc mã PB-... làm ID phiếu.\n\n**Mong đợi:** 400 VALIDATION_ERROR."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HD-03 | ID sai định dạng\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Xác nhận tiếp nhận (POST /api/handovers/{id}/receipt)",
+      "description": "Cần asset.handover.receive; recipientAccessToken phải map đúng custodianId. Validation chạy trước thao tác nghiệp vụ. Nhánh SUBMIT tiếp nhận → COMPLETED; nhánh DRAFT từ chối → CANCELLED. Không xác nhận thay, không cleanup.",
+      "item": [
+        {
+          "name": "PC-RC-01: RECEIVED thiếu tình trạng quan sát (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{directSubmitAllocationId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{directSubmitAllocationId}}",
+                "receipt"
+              ]
+            },
+            "description": "conditionAfter bắt buộc khi RECEIVED; chạy trước ca xác nhận thành công.\n\n**Mong đợi:** 400 VALIDATION_ERROR.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recipientAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"RECEIVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"directSubmitAllocationId\",\"recipientAccessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-RC-01 | RECEIVED thiếu tình trạng quan sát\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-RC-02: Result ngoài enum (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{directSubmitAllocationId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{directSubmitAllocationId}}",
+                "receipt"
+              ]
+            },
+            "description": "result chỉ nhận RECEIVED hoặc NOT_RECEIVED.\n\n**Mong đợi:** 400 VALIDATION_ERROR.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recipientAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"ACCEPTED\",\n  \"conditionAfter\": \"GOOD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"directSubmitAllocationId\",\"recipientAccessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-RC-02 | Result ngoài enum\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-RC-03: Từ chối nhưng lý do trắng (400 RECEIPT_NOTE_REQUIRED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{directSubmitAllocationId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{directSubmitAllocationId}}",
+                "receipt"
+              ]
+            },
+            "description": "NOT_RECEIVED cần note không trắng sau trim.\n\n**Mong đợi:** 400 RECEIPT_NOTE_REQUIRED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recipientAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"NOT_RECEIVED\",\n  \"note\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"directSubmitAllocationId\",\"recipientAccessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-RC-03 | Từ chối nhưng lý do trắng\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"RECEIPT_NOTE_REQUIRED\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-RC-04: Tiếp nhận phiếu SUBMIT (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{directSubmitAllocationId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{directSubmitAllocationId}}",
+                "receipt"
+              ]
+            },
+            "description": "Phiếu SUBMIT của tài sản thứ hai còn PENDING. BROKEN ở đây là tình trạng quan sát; không ghi đè conditionStatus đã lưu. Trách nhiệm và ALLOCATED chỉ cập nhật ở RECEIVED.\n\n**Mong đợi:** 200.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recipientAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"RECEIVED\",\n  \"conditionAfter\": \"BROKEN\",\n  \"note\": \"Đã kiểm tra thiết bị\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"directSubmitAllocationId\",\"recipientAccessToken\",\"directSubmitConditionStatus\",\"directSubmitAllocationCode\",\"custodianId\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-RC-04 | Tiếp nhận phiếu SUBMIT\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(tx.id === pm.variables.get(\"directSubmitAllocationId\"), \"Sai phiếu SUBMIT\");",
+                  "  check(tx.status === 'COMPLETED' && tx.receiptResult === 'RECEIVED' && tx.conditionAfter === 'BROKEN', 'Sai kết quả tiếp nhận');",
+                  "  check(tx.asset.lifecycleStatus === 'IN_USE' && tx.asset.conditionStatus === pm.variables.get(\"directSubmitConditionStatus\"), 'Sai trạng thái hoặc đã ghi đè tình trạng lưu trữ');",
+                  "  check(tx.transactionCode === pm.variables.get(\"directSubmitAllocationCode\"), \"Sai mã phiếu\");",
+                  "  check(tx.to.custodianId === pm.variables.get(\"custodianId\"), \"Sai đích tiếp nhận\");",
+                  "  check(typeof tx.receivedBy === 'string' && tx.receivedBy === tx.to.custodianId && tx.respondedBy === tx.receivedBy && tx.completedBy === tx.receivedBy, 'Sai actor tiếp nhận');",
+                  "  check(Number.isFinite(Date.parse(tx.receivedAt)) && tx.receivedAt === tx.completedAt && tx.receivedAt === tx.respondedAt, 'Sai timestamp tiếp nhận');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "COMPLETED/RECEIVED, technical condition giữ nguyên",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/handovers/{{directSubmitAllocationId}}/receipt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "handovers",
+                    "{{directSubmitAllocationId}}",
+                    "receipt"
+                  ]
+                },
+                "description": "Phiếu SUBMIT của tài sản thứ hai còn PENDING. BROKEN ở đây là tình trạng quan sát; không ghi đè conditionStatus đã lưu. Trách nhiệm và ALLOCATED chỉ cập nhật ở RECEIVED.\n\n**Mong đợi:** 200.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{recipientAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"result\": \"RECEIVED\",\n  \"conditionAfter\": \"BROKEN\",\n  \"note\": \"Đã kiểm tra thiết bị\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"502\",\n    \"transactionCode\": \"PB-00000000-0000-4000-8000-000000000502\",\n    \"transactionType\": \"ALLOCATION\",\n    \"status\": \"COMPLETED\",\n    \"allocationType\": \"INDIVIDUAL\",\n    \"reason\": null,\n    \"createdBy\": \"10\",\n    \"creator\": {\n      \"id\": \"10\",\n      \"fullName\": \"Creator\"\n    },\n    \"handoverBy\": \"10\",\n    \"handover\": {\n      \"id\": \"10\",\n      \"fullName\": \"Handover\"\n    },\n    \"respondedBy\": \"15\",\n    \"responder\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"receivedBy\": \"15\",\n    \"receiver\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"completedBy\": \"15\",\n    \"completer\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"receiptResult\": \"RECEIVED\",\n    \"receiptNote\": \"Đã kiểm tra thiết bị\",\n    \"expectedHandoverAt\": \"2026-12-07T02:00:00.000Z\",\n    \"respondedAt\": \"2026-12-07T02:00:00.000Z\",\n    \"receivedAt\": \"2026-12-07T02:00:00.000Z\",\n    \"completedAt\": \"2026-12-07T02:00:00.000Z\",\n    \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-07T02:00:00.000Z\",\n    \"assetId\": \"102\",\n    \"assetCode\": \"TS102\",\n    \"assetName\": \"Laptop\",\n    \"asset\": {\n      \"id\": \"102\",\n      \"assetCode\": \"TS102\",\n      \"assetName\": \"Laptop\",\n      \"serialNumber\": null,\n      \"lifecycleStatus\": \"IN_USE\",\n      \"conditionStatus\": \"GOOD\",\n      \"model\": {\n        \"id\": \"12\",\n        \"modelName\": \"Model\",\n        \"category\": {\n          \"id\": \"3\",\n          \"categoryName\": \"Category\"\n        }\n      }\n    },\n    \"from\": {\n      \"departmentId\": null,\n      \"department\": null,\n      \"locationId\": \"5\",\n      \"location\": {\n        \"id\": \"5\",\n        \"locationName\": \"Source\"\n      },\n      \"custodianId\": null,\n      \"custodian\": null\n    },\n    \"to\": {\n      \"departmentId\": null,\n      \"department\": null,\n      \"locationId\": \"8\",\n      \"location\": {\n        \"id\": \"8\",\n        \"locationName\": \"Destination\"\n      },\n      \"custodianId\": \"15\",\n      \"custodian\": {\n        \"id\": \"15\",\n        \"fullName\": \"Recipient\"\n      }\n    },\n    \"designatedRecipient\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"conditionAfter\": \"BROKEN\",\n    \"items\": [\n      {\n        \"id\": \"602\",\n        \"assetId\": \"102\",\n        \"asset\": {\n          \"id\": \"102\",\n          \"assetCode\": \"TS102\",\n          \"assetName\": \"Laptop\",\n          \"serialNumber\": null,\n          \"lifecycleStatus\": \"IN_USE\",\n          \"conditionStatus\": \"GOOD\",\n          \"model\": {\n            \"id\": \"12\",\n            \"modelName\": \"Model\",\n            \"category\": {\n              \"id\": \"3\",\n              \"categoryName\": \"Category\"\n            }\n          }\n        },\n        \"from\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"5\",\n          \"location\": {\n            \"id\": \"5\",\n            \"locationName\": \"Source\"\n          },\n          \"custodianId\": null,\n          \"custodian\": null\n        },\n        \"to\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"8\",\n          \"location\": {\n            \"id\": \"8\",\n            \"locationName\": \"Destination\"\n          },\n          \"custodianId\": \"15\",\n          \"custodian\": {\n            \"id\": \"15\",\n            \"fullName\": \"Recipient\"\n          }\n        },\n        \"designatedRecipient\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"conditionAfter\": \"BROKEN\",\n        \"note\": null,\n        \"warnings\": []\n      }\n    ]\n  },\n  \"message\": \"Thao tác thành công\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "PC-RC-05: Không xác nhận RECEIVED lần hai (409 RECEIPT_ALREADY_CONFIRMED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{directSubmitAllocationId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{directSubmitAllocationId}}",
+                "receipt"
+              ]
+            },
+            "description": "Cùng directSubmitAllocationId sau PC-RC-04; không ghi đè phản hồi đầu tiên.\n\n**Mong đợi:** 409 RECEIPT_ALREADY_CONFIRMED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recipientAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"RECEIVED\",\n  \"conditionAfter\": \"GOOD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"directSubmitAllocationId\",\"recipientAccessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-RC-05 | Không xác nhận RECEIVED lần hai\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 409, 'HTTP status phải là 409');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"RECEIPT_ALREADY_CONFIRMED\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-RC-06: Từ chối phiếu đi từ DRAFT (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{draftAllocationId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{draftAllocationId}}",
+                "receipt"
+              ]
+            },
+            "description": "Phiếu draftAllocationId đã PENDING ở PC-HS-01. Sau từ chối tài sản vẫn IN_STOCK; không có metadata hoàn tất/tiếp nhận.\n\n**Mong đợi:** 200.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recipientAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"NOT_RECEIVED\",\n  \"conditionAfter\": null,\n  \"note\": \"Thiết bị không đúng nhu cầu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"draftAllocationId\",\"recipientAccessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-RC-06 | Từ chối phiếu đi từ DRAFT\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  const tx = body.data;",
+                  "  check(tx && typeof tx === 'object', 'Thiếu transaction');",
+                  "  check(typeof tx.id === 'string' && /^[1-9]\\d*$/.test(tx.id), 'Transaction ID phải là chuỗi BIGINT');",
+                  "  check(tx.transactionType === 'ALLOCATION', 'Sai transactionType');",
+                  "  check(typeof tx.transactionCode === 'string' && tx.transactionCode.length > 0, 'Thiếu mã phiếu');",
+                  "  check(tx.items.length === 1 && tx.assetId === tx.items[0].assetId, 'Phiếu phải có đúng một tài sản');",
+                  "  check(tx.id === pm.variables.get(\"draftAllocationId\"), \"Sai phiếu DRAFT đã gửi\");",
+                  "  check(tx.status === 'CANCELLED' && tx.receiptResult === 'NOT_RECEIVED', 'Sai trạng thái từ chối');",
+                  "  check(tx.asset.lifecycleStatus === 'IN_STOCK', 'Từ chối không được đưa tài sản vào sử dụng');",
+                  "  check(tx.receivedAt === null && tx.completedAt === null && tx.receivedBy === null && tx.completedBy === null, 'Không được ghi nhận đã nhận/hoàn tất');",
+                  "  check(tx.respondedBy === tx.to.custodianId && Number.isFinite(Date.parse(tx.respondedAt)), 'Thiếu metadata phản hồi');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "CANCELLED/NOT_RECEIVED, asset giữ IN_STOCK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/handovers/{{draftAllocationId}}/receipt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "handovers",
+                    "{{draftAllocationId}}",
+                    "receipt"
+                  ]
+                },
+                "description": "Phiếu draftAllocationId đã PENDING ở PC-HS-01. Sau từ chối tài sản vẫn IN_STOCK; không có metadata hoàn tất/tiếp nhận.\n\n**Mong đợi:** 200.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{recipientAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"result\": \"NOT_RECEIVED\",\n  \"conditionAfter\": null,\n  \"note\": \"Thiết bị không đúng nhu cầu\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"501\",\n    \"transactionCode\": \"PB-00000000-0000-4000-8000-000000000501\",\n    \"transactionType\": \"ALLOCATION\",\n    \"status\": \"CANCELLED\",\n    \"allocationType\": \"DEPARTMENT\",\n    \"reason\": \"Đã rà soát DEMO-01\",\n    \"createdBy\": \"10\",\n    \"creator\": {\n      \"id\": \"10\",\n      \"fullName\": \"Creator\"\n    },\n    \"handoverBy\": \"10\",\n    \"handover\": {\n      \"id\": \"10\",\n      \"fullName\": \"Handover\"\n    },\n    \"respondedBy\": \"15\",\n    \"responder\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"receivedBy\": null,\n    \"receiver\": null,\n    \"completedBy\": null,\n    \"completer\": null,\n    \"receiptResult\": \"NOT_RECEIVED\",\n    \"receiptNote\": \"Thiết bị không đúng nhu cầu\",\n    \"expectedHandoverAt\": \"2026-12-07T02:00:00.000Z\",\n    \"respondedAt\": \"2026-12-07T02:00:00.000Z\",\n    \"receivedAt\": null,\n    \"completedAt\": null,\n    \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-07T02:00:00.000Z\",\n    \"assetId\": \"101\",\n    \"assetCode\": \"TS101\",\n    \"assetName\": \"Laptop\",\n    \"asset\": {\n      \"id\": \"101\",\n      \"assetCode\": \"TS101\",\n      \"assetName\": \"Laptop\",\n      \"serialNumber\": null,\n      \"lifecycleStatus\": \"IN_STOCK\",\n      \"conditionStatus\": \"GOOD\",\n      \"model\": {\n        \"id\": \"12\",\n        \"modelName\": \"Model\",\n        \"category\": {\n          \"id\": \"3\",\n          \"categoryName\": \"Category\"\n        }\n      }\n    },\n    \"from\": {\n      \"departmentId\": null,\n      \"department\": null,\n      \"locationId\": \"5\",\n      \"location\": {\n        \"id\": \"5\",\n        \"locationName\": \"Source\"\n      },\n      \"custodianId\": null,\n      \"custodian\": null\n    },\n    \"to\": {\n      \"departmentId\": \"3\",\n      \"department\": {\n        \"id\": \"3\",\n        \"departmentName\": \"Đơn vị minh họa\"\n      },\n      \"locationId\": \"8\",\n      \"location\": {\n        \"id\": \"8\",\n        \"locationName\": \"Destination\"\n      },\n      \"custodianId\": \"15\",\n      \"custodian\": {\n        \"id\": \"15\",\n        \"fullName\": \"Recipient\"\n      }\n    },\n    \"designatedRecipient\": {\n      \"id\": \"15\",\n      \"fullName\": \"Recipient\"\n    },\n    \"conditionAfter\": null,\n    \"items\": [\n      {\n        \"id\": \"601\",\n        \"assetId\": \"101\",\n        \"asset\": {\n          \"id\": \"101\",\n          \"assetCode\": \"TS101\",\n          \"assetName\": \"Laptop\",\n          \"serialNumber\": null,\n          \"lifecycleStatus\": \"IN_STOCK\",\n          \"conditionStatus\": \"GOOD\",\n          \"model\": {\n            \"id\": \"12\",\n            \"modelName\": \"Model\",\n            \"category\": {\n              \"id\": \"3\",\n              \"categoryName\": \"Category\"\n            }\n          }\n        },\n        \"from\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"5\",\n          \"location\": {\n            \"id\": \"5\",\n            \"locationName\": \"Source\"\n          },\n          \"custodianId\": null,\n          \"custodian\": null\n        },\n        \"to\": {\n          \"departmentId\": \"3\",\n          \"department\": {\n            \"id\": \"3\",\n            \"departmentName\": \"Đơn vị minh họa\"\n          },\n          \"locationId\": \"8\",\n          \"location\": {\n            \"id\": \"8\",\n            \"locationName\": \"Destination\"\n          },\n          \"custodianId\": \"15\",\n          \"custodian\": {\n            \"id\": \"15\",\n            \"fullName\": \"Recipient\"\n          }\n        },\n        \"designatedRecipient\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"conditionAfter\": null,\n        \"note\": null,\n        \"warnings\": []\n      }\n    ]\n  },\n  \"message\": \"Thao tác thành công\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "PC-RC-07: Không đổi phản hồi từ chối đã ghi (409 RECEIPT_ALREADY_CONFIRMED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers/{{draftAllocationId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "handovers",
+                "{{draftAllocationId}}",
+                "receipt"
+              ]
+            },
+            "description": "Cùng phiếu sau PC-RC-06; từ chối rồi không được tiếp nhận lại trên phiếu đó.\n\n**Mong đợi:** 409 RECEIPT_ALREADY_CONFIRMED.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{recipientAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"RECEIVED\",\n  \"conditionAfter\": \"GOOD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"draftAllocationId\",\"recipientAccessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-RC-07 | Không đổi phản hồi từ chối đã ghi\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 409, 'HTTP status phải là 409');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"RECEIPT_ALREADY_CONFIRMED\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Lịch sử phân bổ (GET /api/assets/{assetCode}/allocation-history)",
+      "description": "Cần asset.allocation.history.read và scope tài sản. assetCode lấy từ hồ sơ, không phải ID phiếu. from/to là snapshot; namesAreCurrent=true nghĩa là tên danh mục hiện tại.",
+      "item": [
+        {
+          "name": "PC-HI-01: Lịch sử phiếu vừa tiếp nhận (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/{{secondAssetCode}}/allocation-history?status=COMPLETED&sortOrder=asc&page=1&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "{{secondAssetCode}}",
+                "allocation-history"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "COMPLETED"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Chạy sau PC-RC-04. Lọc COMPLETED, thứ tự tăng dần; fixture test không có quá 100 phiếu trước phiếu đang kiểm tra.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"secondAssetCode\",\"directSubmitAllocationId\",\"custodianId\",\"locationId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HI-01 | Lịch sử phiếu vừa tiếp nhận\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(body.data.assetCode === pm.variables.get(\"secondAssetCode\") && body.data.namesAreCurrent === true, 'Sai tài sản hoặc thông tin tên');",
+                  "  check(Array.isArray(body.data.history), 'history phải là mảng');",
+                  "  check(body.pagination && Number.isInteger(body.pagination.total), 'Thiếu phân trang lịch sử');",
+                  "  const receipt = body.data.history.find(tx => tx.transactionId === pm.variables.get(\"directSubmitAllocationId\"));",
+                  "  check(receipt && receipt.status === 'COMPLETED' && receipt.receiptResult === 'RECEIVED', 'Thiếu phiếu vừa tiếp nhận');",
+                  "  check(receipt.allocationEvents.length === 1 && receipt.allocationEvents[0].referenceId === receipt.transactionId, 'Phải có một ALLOCATED event gắn đúng phiếu');",
+                  "  const assigned = JSON.parse(receipt.allocationEvents[0].newValue);",
+                  "  check(assigned.custodianId === pm.variables.get(\"custodianId\") && assigned.locationId === pm.variables.get(\"locationId\") && assigned.lifecycleStatus === 'IN_USE', 'Sai trách nhiệm mới trong lịch sử');",
+                  "  body.data.history.forEach(tx => check(tx.status === 'COMPLETED', 'Sai filter status'));",
+                  "  for (let i = 1; i < body.data.history.length; i++) check(Date.parse(body.data.history[i - 1].createdAt) <= Date.parse(body.data.history[i].createdAt), 'Sai thứ tự tăng dần');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Nguồn/đích từ item, event gắn cùng phiếu",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/assets/{{secondAssetCode}}/allocation-history?status=COMPLETED&sortOrder=asc&page=1&limit=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "assets",
+                    "{{secondAssetCode}}",
+                    "allocation-history"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "COMPLETED"
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "asc"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "Chạy sau PC-RC-04. Lọc COMPLETED, thứ tự tăng dần; fixture test không có quá 100 phiếu trước phiếu đang kiểm tra.\n\n**Mong đợi:** 200."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"assetCode\": \"TS102\",\n    \"namesAreCurrent\": true,\n    \"history\": [\n      {\n        \"id\": \"502\",\n        \"transactionCode\": \"PB-00000000-0000-4000-8000-000000000502\",\n        \"transactionType\": \"ALLOCATION\",\n        \"status\": \"COMPLETED\",\n        \"allocationType\": \"INDIVIDUAL\",\n        \"reason\": null,\n        \"createdBy\": \"10\",\n        \"creator\": {\n          \"id\": \"10\",\n          \"fullName\": \"Creator\"\n        },\n        \"handoverBy\": \"10\",\n        \"handover\": {\n          \"id\": \"10\",\n          \"fullName\": \"Handover\"\n        },\n        \"respondedBy\": \"15\",\n        \"responder\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"receivedBy\": \"15\",\n        \"receiver\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"completedBy\": \"15\",\n        \"completer\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"receiptResult\": \"RECEIVED\",\n        \"receiptNote\": \"Đã kiểm tra thiết bị\",\n        \"expectedHandoverAt\": \"2026-12-07T02:00:00.000Z\",\n        \"respondedAt\": \"2026-12-07T02:00:00.000Z\",\n        \"receivedAt\": \"2026-12-07T02:00:00.000Z\",\n        \"completedAt\": \"2026-12-07T02:00:00.000Z\",\n        \"createdAt\": \"2026-12-04T00:00:00.000Z\",\n        \"updatedAt\": \"2026-12-07T02:00:00.000Z\",\n        \"assetId\": \"102\",\n        \"assetCode\": \"TS102\",\n        \"assetName\": \"Laptop\",\n        \"asset\": {\n          \"id\": \"102\",\n          \"assetCode\": \"TS102\",\n          \"assetName\": \"Laptop\",\n          \"serialNumber\": null,\n          \"lifecycleStatus\": \"IN_USE\",\n          \"conditionStatus\": \"GOOD\",\n          \"model\": {\n            \"id\": \"12\",\n            \"modelName\": \"Model\",\n            \"category\": {\n              \"id\": \"3\",\n              \"categoryName\": \"Category\"\n            }\n          }\n        },\n        \"from\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"5\",\n          \"location\": {\n            \"id\": \"5\",\n            \"locationName\": \"Source\"\n          },\n          \"custodianId\": null,\n          \"custodian\": null\n        },\n        \"to\": {\n          \"departmentId\": null,\n          \"department\": null,\n          \"locationId\": \"8\",\n          \"location\": {\n            \"id\": \"8\",\n            \"locationName\": \"Destination\"\n          },\n          \"custodianId\": \"15\",\n          \"custodian\": {\n            \"id\": \"15\",\n            \"fullName\": \"Recipient\"\n          }\n        },\n        \"designatedRecipient\": {\n          \"id\": \"15\",\n          \"fullName\": \"Recipient\"\n        },\n        \"conditionAfter\": \"BROKEN\",\n        \"items\": [\n          {\n            \"id\": \"602\",\n            \"assetId\": \"102\",\n            \"asset\": {\n              \"id\": \"102\",\n              \"assetCode\": \"TS102\",\n              \"assetName\": \"Laptop\",\n              \"serialNumber\": null,\n              \"lifecycleStatus\": \"IN_USE\",\n              \"conditionStatus\": \"GOOD\",\n              \"model\": {\n                \"id\": \"12\",\n                \"modelName\": \"Model\",\n                \"category\": {\n                  \"id\": \"3\",\n                  \"categoryName\": \"Category\"\n                }\n              }\n            },\n            \"from\": {\n              \"departmentId\": null,\n              \"department\": null,\n              \"locationId\": \"5\",\n              \"location\": {\n                \"id\": \"5\",\n                \"locationName\": \"Source\"\n              },\n              \"custodianId\": null,\n              \"custodian\": null\n            },\n            \"to\": {\n              \"departmentId\": null,\n              \"department\": null,\n              \"locationId\": \"8\",\n              \"location\": {\n                \"id\": \"8\",\n                \"locationName\": \"Destination\"\n              },\n              \"custodianId\": \"15\",\n              \"custodian\": {\n                \"id\": \"15\",\n                \"fullName\": \"Recipient\"\n              }\n            },\n            \"designatedRecipient\": {\n              \"id\": \"15\",\n              \"fullName\": \"Recipient\"\n            },\n            \"conditionAfter\": \"BROKEN\",\n            \"note\": null,\n            \"warnings\": []\n          }\n        ],\n        \"transactionId\": \"502\",\n        \"allocationEvents\": [\n          {\n            \"id\": \"702\",\n            \"referenceId\": \"502\",\n            \"changedBy\": \"15\",\n            \"oldValue\": \"{\\\"departmentId\\\": null, \\\"locationId\\\": \\\"5\\\", \\\"custodianId\\\": null, \\\"lifecycleStatus\\\": \\\"IN_STOCK\\\"}\",\n            \"newValue\": \"{\\\"departmentId\\\": null, \\\"locationId\\\": \\\"8\\\", \\\"custodianId\\\": \\\"15\\\", \\\"lifecycleStatus\\\": \\\"IN_USE\\\"}\",\n            \"createdAt\": \"2026-12-07T02:00:00.000Z\"\n          }\n        ]\n      }\n    ]\n  },\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 100,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PC-HI-02: Phiếu từ chối không có ALLOCATED event (200)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/{{assetCode}}/allocation-history?status=CANCELLED&page=1&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "{{assetCode}}",
+                "allocation-history"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "CANCELLED"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Chạy sau PC-RC-06. Fixture không có quá 100 phiếu CANCELLED mới hơn phiếu đang kiểm tra.\n\n**Mong đợi:** 200."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"assetCode\",\"draftAllocationId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HI-02 | Phiếu từ chối không có ALLOCATED event\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 200, 'HTTP status phải là 200');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === true, 'success không khớp kết quả mong đợi');",
+                  "  check(body.data.assetCode === pm.variables.get(\"assetCode\"), 'Sai mã tài sản');",
+                  "  const rejected = body.data.history.find(tx => tx.transactionId === pm.variables.get(\"draftAllocationId\"));",
+                  "  check(rejected && rejected.status === 'CANCELLED' && rejected.receiptResult === 'NOT_RECEIVED', 'Thiếu phiếu từ chối');",
+                  "  check(rejected.allocationEvents.length === 0, 'Từ chối không được sinh ALLOCATED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-HI-03: Khoảng ngày không hợp lệ (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/{{secondAssetCode}}/allocation-history?fromDate=2026-12-10T00%3A00%3A00Z&toDate=2026-12-01T00%3A00%3A00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "{{secondAssetCode}}",
+                "allocation-history"
+              ],
+              "query": [
+                {
+                  "key": "fromDate",
+                  "value": "2026-12-10T00:00:00Z"
+                },
+                {
+                  "key": "toDate",
+                  "value": "2026-12-01T00:00:00Z"
+                }
+              ]
+            },
+            "description": "fromDate phải trước toDate; khoảng ngày là nửa mở [fromDate,toDate).\n\n**Mong đợi:** 400 VALIDATION_ERROR."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"secondAssetCode\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HI-03 | Khoảng ngày không hợp lệ\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 400, 'HTTP status phải là 400');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"VALIDATION_ERROR\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PC-HI-04: Mã tài sản không tồn tại (404 ASSET_NOT_FOUND)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/NO-MATCH-{{testRunId}}/allocation-history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "NO-MATCH-{{testRunId}}",
+                "allocation-history"
+              ]
+            },
+            "description": "Dùng mã giả không trùng dữ liệu; tài sản không có khác với tài sản tồn tại nhưng history rỗng.\n\n**Mong đợi:** 404 ASSET_NOT_FOUND."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "(() => {",
+                  "  const required = [\"baseUrl\",\"testRunId\",\"accessToken\"];",
+                  "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value)); });",
+                  "  if (missing.length) {",
+                  "    console.warn('Thiếu biến: ' + missing.join(', '));",
+                  "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
+                  "    pm.execution.skipRequest();",
+                  "    return;",
+                  "  }",
+                  "  ",
+                  "  ",
+                  "})();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"PC-HI-04 | Mã tài sản không tồn tại\", function () {",
+                  "  function check(value, message) { if (!value) throw new Error(message); }",
+                  "  check(pm.response.code === 404, 'HTTP status phải là 404');",
+                  "  check((pm.response.headers.get('Content-Type') || '').includes('application/json'), 'Content-Type phải là JSON');",
+                  "  const body = pm.response.json();",
+                  "  check(body.success === false, 'success không khớp kết quả mong đợi');",
+                  "  check(body.error && body.error.code === \"ASSET_NOT_FOUND\", 'Sai error.code');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}

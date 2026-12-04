@@ -1,4 +1,5 @@
 import { AppError } from "../../lib/errors";
+import { databaseGrantSource } from "../../lib/security/database-grants";
 import { compileScopes, loadScopes, missingGrantSource, type CompiledAccess, type PermissionGrantSource,
   type Permission, type SecurityDb } from "../../lib/security/grants";
 export { PERMISSIONS, type Permission } from "../../lib/security/grants";
@@ -42,10 +43,12 @@ export class RbacAllocationPolicy implements AllocationPolicy {
   async validateHandover(db: PolicyClient, _actorId: bigint, handoverId: bigint, context?: AuthorityContext) {
     if (!context) { await this.authority(db, handoverId, "asset.handover.deliver", null, false); }
     if (!context) throw new AppError("Handover context is required.", 403, "AUTHORITY_FORBIDDEN");
-    const asset = await db.asset.findFirst({ where: { id: context.assetId }, select: { departmentId: true } });
+    const asset = await db.asset.findFirst({ where: { id: context.assetId, deletedAt: null }, select: { departmentId: true, custodianId: true } });
     if (!asset) throw new AppError("Handover asset is not available.", 403, "AUTHORITY_FORBIDDEN");
-    await this.authority(db, handoverId, "asset.handover.deliver", context.departmentId, true, asset.departmentId);
+    // Fail closed: request-supplied handoverBy never proves SELF ownership.
+    // SELF only covers a deliverer who is already the persisted current custodian of the asset.
+    const isCurrentCustodian = asset.custodianId !== null && asset.custodianId === handoverId;
+    await this.authority(db, handoverId, "asset.handover.deliver", context.departmentId, isCurrentCustodian, asset.departmentId);
   }
 }
-// The real storage adapter is MISSING. Never substitute a mock or implicit grant.
-export const allocationPolicy: AllocationPolicy = new RbacAllocationPolicy();
+export const allocationPolicy: AllocationPolicy = new RbacAllocationPolicy(databaseGrantSource);

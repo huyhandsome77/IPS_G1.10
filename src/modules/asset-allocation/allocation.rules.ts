@@ -35,8 +35,24 @@ export const warnings = (condition: string) => condition === "DEGRADED" || condi
 export function allocationStatus(custodianId: bigint | null, pending: boolean) {
   return pending ? "PENDING_RECEIPT" : custodianId !== null ? "ALLOCATED" : "UNALLOCATED";
 }
-export function allocationStatusWhere(status?: string): Prisma.AssetWhereInput {
-  const pending = { transactionItems: { some: { transaction: { transactionType: "ALLOCATION", status: "PENDING", receiptResult: null } } } };
+export function pendingAllocationTransactionWhere(
+  transactionScope?: Prisma.AssetTransactionWhereInput
+): Prisma.AssetTransactionWhereInput {
+  const base: Prisma.AssetTransactionWhereInput = {
+    transactionType: "ALLOCATION",
+    status: "PENDING",
+    receiptResult: null,
+  };
+  if (!transactionScope || Object.keys(transactionScope).length === 0) return base;
+  return { AND: [transactionScope, base] };
+}
+export function allocationStatusWhere(
+  status?: string,
+  transactionScope?: Prisma.AssetTransactionWhereInput
+): Prisma.AssetWhereInput {
+  const pending: Prisma.AssetWhereInput = {
+    transactionItems: { some: { transaction: pendingAllocationTransactionWhere(transactionScope) } },
+  };
   if (status === "PENDING_RECEIPT") return pending;
   if (status === "ALLOCATED") return { AND: [{ NOT: pending }, { custodianId: { not: null } }] };
   if (status === "UNALLOCATED") return { AND: [{ NOT: pending }, { custodianId: null }] };

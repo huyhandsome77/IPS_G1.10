@@ -3,7 +3,8 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../app/api/_lib/prisma";
 import { resolveAuthenticatedUserId } from "../../lib/auth";
-import { errorResponse, successResponse } from "../../lib/api-response";
+import { errorResponse, paginatedResponse, successResponse } from "../../lib/api-response";
+import { BODY_LIMITS, readBoundedJsonBody } from "../../lib/http-body";
 import { AppError, BadRequestError } from "../../lib/errors";
 import { databaseUnavailableError } from "../../lib/prisma-errors";
 import { allocationService, type AllocationService } from "./allocation.service";
@@ -19,8 +20,7 @@ function query(request: NextRequest) {
   return Object.fromEntries(params);
 }
 async function body(request: NextRequest) {
-  try { return await request.json(); }
-  catch { throw new BadRequestError("Request body must be valid JSON.", "MALFORMED_JSON"); }
+  return readBoundedJsonBody(request, BODY_LIMITS.ALLOCATION_JSON_BYTES);
 }
 function failure(error: unknown) {
   if (error instanceof z.ZodError) {
@@ -39,7 +39,7 @@ function failure(error: unknown) {
   return errorResponse("An internal error occurred.", "INTERNAL_SERVER_ERROR", null, null, 500);
 }
 function paginated(result: { data: unknown; pagination: unknown }) {
-  return NextResponse.json({ success: true, data: result.data, pagination: result.pagination });
+  return paginatedResponse(result.data, result.pagination);
 }
 
 // Server-side constructor injection supports tests without a header-based permission bypass.

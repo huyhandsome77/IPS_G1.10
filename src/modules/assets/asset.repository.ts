@@ -15,6 +15,13 @@ import type {
 } from "./asset.types";
 import type { CompleteAssetEntity } from "./asset.mapper";
 import { BadRequestError, NotFoundError } from "../../lib/errors";
+import {
+  assertAssetReadAuthorization,
+  assertAssetScopeAuthorization,
+  assertProfileWriteAuthorization,
+  type AssetReadAuthorization,
+  type ProfileWriteAuthorization,
+} from "./asset-write-authorization";
 
 export const ASSET_INCLUDE_RELATIONS = {
   model: {
@@ -165,12 +172,15 @@ export class AssetRepository {
   async createAssetWithSpecificationsAndHistory(
     dto: ValidatedCreateAssetDto,
     userId: bigint,
-    normalizedSpecs: NormalizedSpecification[]
+    normalizedSpecs: NormalizedSpecification[],
+    authorization: ProfileWriteAuthorization
   ): Promise<CompleteAssetEntity> {
+    assertProfileWriteAuthorization(authorization, "asset.create", userId);
     const modelId = BigInt(dto.modelId);
 
     const completeAsset = await this.prisma.$transaction(
       async (tx) => {
+        await authorization.revalidate(tx);
         // 1. Create the Asset record
         const newAsset = await tx.asset.create({
           data: {
@@ -244,12 +254,15 @@ export class AssetRepository {
     assetId: bigint,
     dto: ValidatedUpdateAssetDto,
     userId: bigint,
-    normalizedSpecs?: NormalizedSpecification[],
-    previousSnapshot?: Record<string, unknown>
+    normalizedSpecs: NormalizedSpecification[] | undefined,
+    previousSnapshot: Record<string, unknown> | undefined,
+    authorization: ProfileWriteAuthorization
   ): Promise<CompleteAssetEntity> {
+    assertProfileWriteAuthorization(authorization, "asset.update", userId);
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM public.assets WHERE id = ${assetId} FOR UPDATE`;
+        await authorization.revalidate(tx, assetId);
         const current = await tx.asset.findFirst({ where: { id: assetId, deletedAt: null } });
         if (!current) throw new NotFoundError("Asset not found.", "ASSET_NOT_FOUND");
         // Audit must reflect the state after acquiring the same lock as receipt.
@@ -346,15 +359,21 @@ export class AssetRepository {
    */
   async softDeleteAssetWithHistory(
     assetId: bigint,
-    userId: bigint
+    userId: bigint,
+    authorization: ProfileWriteAuthorization
   ): Promise<{ id: string; deletedAt: string }> {
+    assertProfileWriteAuthorization(authorization, "asset.delete", userId);
     return this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT id FROM public.assets WHERE id = ${assetId} FOR UPDATE`;
+        await authorization.revalidate(tx, assetId);
         const current = await tx.asset.findFirst({ where: { id: assetId, deletedAt: null } });
         if (!current) throw new NotFoundError("Asset not found.", "ASSET_NOT_FOUND");
         if (current.lifecycleStatus === "IN_USE" || current.custodianId !== null || current.departmentId !== null)
           throw new BadRequestError("Cannot delete an assigned asset.", "ASSET_IN_USE");
+        const pending = await tx.assetTransactionItem.findFirst({ where: { assetId,
+          transaction: { status: "PENDING", transactionType: { in: ["ALLOCATION", "TRANSFER", "RECOVERY"] } } }, select: { id: true } });
+        if (pending) throw new BadRequestError("Cannot delete an asset with a pending transaction.", "ASSET_IN_USE");
         const now = new Date();
 
         const deletedAsset = await tx.asset.update({
@@ -392,9 +411,10 @@ export class AssetRepository {
   /**
    * Retrieves all non-deleted assets ordered by createdAt desc with full relations.
    */
-  async findAssetsList(scope: Prisma.AssetWhereInput = {}): Promise<CompleteAssetEntity[]> {
+  async findAssetsList(authorization: AssetReadAuthorization): Promise<CompleteAssetEntity[]> {
+    assertAssetReadAuthorization(authorization);
     const assets = await this.prisma.asset.findMany({
-      where: { AND: [{ deletedAt: null }, scope] },
+      where: { AND: [{ deletedAt: null }, authorization.assets] },
       orderBy: { createdAt: "desc" },
       include: ASSET_INCLUDE_RELATIONS,
     });
@@ -404,10 +424,14 @@ export class AssetRepository {
   /**
    * Retrieves a single non-deleted asset by ID with full relations.
    */
-  async findAssetById(id: bigint, scope: Prisma.AssetWhereInput = {}): Promise<CompleteAssetEntity | null> {
+  async findAssetById(
+    id: bigint,
+    authorization: AssetReadAuthorization | ProfileWriteAuthorization
+  ): Promise<CompleteAssetEntity | null> {
+    assertAssetScopeAuthorization(authorization);
     const asset = await this.prisma.asset.findFirst({
       where: {
-        AND: [{ id, deletedAt: null }, scope],
+        AND: [{ id, deletedAt: null }, authorization.assets],
       },
       include: ASSET_INCLUDE_RELATIONS,
     });
@@ -417,13 +441,17 @@ export class AssetRepository {
   /**
    * Retrieves a single non-deleted asset by assetCode (case-insensitive) with full relations.
    */
-  async findAssetByCode(assetCode: string, scope: Prisma.AssetWhereInput = {}): Promise<CompleteAssetEntity | null> {
+  async findAssetByCode(
+    assetCode: string,
+    authorization: AssetReadAuthorization
+  ): Promise<CompleteAssetEntity | null> {
+    assertAssetReadAuthorization(authorization);
     const asset = await this.prisma.asset.findFirst({
       where: {
         AND: [{ assetCode: {
           equals: assetCode,
           mode: "insensitive",
-        }, deletedAt: null }, scope],
+        }, deletedAt: null }, authorization.assets],
       },
       include: ASSET_INCLUDE_RELATIONS,
     });

@@ -6,7 +6,7 @@ import { AppError, ConflictError, NotFoundError, UnprocessableEntityError } from
 import { allocationPolicy, type AllocationPolicy, type AllocationAccess, type Permission, type PolicyClient } from "./allocation.policy";
 import { AllocationFieldsSchema, ReceiptSchema, type AllocationFields, type AllocationQuery, type CreateAllocation,
   type EligibleQuery, type Handover, type HistoryQuery, type PatchAllocation, type Receipt } from "./allocation.schema";
-import { allocationStatusWhere, assertDraft, assertEligible, assertReceiptPending, assertSource, eligibleWhere, pendingConflict, warnings } from "./allocation.rules";
+import { allocationStatusWhere, assertDraft, assertEligible, assertReceiptPending, assertSource, eligibleWhere, pendingAllocationTransactionWhere, pendingConflict, warnings } from "./allocation.rules";
 import { mapAssetSearch, mapTransaction, serializePublic, transactionInclude, type TransactionEntity } from "./allocation.mapper";
 import { ASSET_INCLUDE_RELATIONS } from "../assets/asset.repository";
 import { AssetSearchSchema } from "./allocation.schema";
@@ -303,7 +303,8 @@ export class AllocationService {
   // Scoped, paginated mode; the legacy route is unchanged for code-only/no query.
   async searchAssets(actorId: bigint, q: z.infer<typeof AssetSearchSchema>) {
     const access = await this.assetReadAccess(actorId);
-    const where: Prisma.AssetWhereInput = { AND: [access.assets, { deletedAt: null }, allocationStatusWhere(q.allocationStatus), {
+    const pendingTransactionWhere = pendingAllocationTransactionWhere(access.transactions);
+    const where: Prisma.AssetWhereInput = { AND: [access.assets, { deletedAt: null }, allocationStatusWhere(q.allocationStatus, access.transactions), {
       ...(q.assetCode ? { assetCode: { equals: q.assetCode, mode: "insensitive" } } : {}),
       departmentId: q.departmentId ? BigInt(q.departmentId) : undefined,
       custodianId: q.custodianId ? BigInt(q.custodianId) : undefined,
@@ -312,7 +313,7 @@ export class AllocationService {
         { assetName: { contains: q.search, mode: "insensitive" } }] } : {}),
     }] };
     const [rows, total] = await Promise.all([this.db.asset.findMany({ where, include: { ...ASSET_INCLUDE_RELATIONS,
-      transactionItems: { where: { transaction: { transactionType: "ALLOCATION", status: "PENDING", receiptResult: null } }, select: { id: true } },
+      transactionItems: { where: { transaction: pendingTransactionWhere }, select: { id: true } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (q.page - 1) * q.limit, take: q.limit }),
     this.db.asset.count({ where })]);
     const assigned = rows.filter((a) => a.custodianId !== null);

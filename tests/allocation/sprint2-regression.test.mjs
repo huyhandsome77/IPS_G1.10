@@ -9,8 +9,10 @@ const { createAssetReadController } = load('../../src/modules/assets/asset-read.
 const { CreateAssetSchema, UpdateAssetSchema } = load('../../src/modules/assets/asset.schema.ts');
 const { mapAssetEntityToDto } = load('../../src/modules/assets/asset.mapper.ts');
 const { AssetRepository } = load('../../src/modules/assets/asset.repository.ts');
+const { requireAssetProfileWriteAuthorization } = load('../../src/modules/assets/asset-write-authorization.ts');
 const { fixture } = load('./fixture.cjs');
-const GET = createAssetReadController(assetService, { authorize: async () => ({ assets: {}, transactions: {} }) }, {}, async () => 10n).collection;
+const allowAllPolicy = { authorize: async () => ({ assets: {}, transactions: {} }) };
+const GET = createAssetReadController(assetService, allowAllPolicy, {}, async () => 10n).collection;
 
 test('legacy GET /assets without query keeps the Sprint 2 array envelope', async () => {
   const original = assetService.getAssetsList;
@@ -39,13 +41,15 @@ test('existing create/update validation and response DTO remain compatible', () 
 test('Sprint 2 DELETE rechecks assigned state under asset lock before writing', async () => {
   const f = fixture(); f.state.asset.custodianId = 15n;
   const repo = new AssetRepository(f.db);
-  await assert.rejects(repo.softDeleteAssetWithHistory(101n, 10n), { code: 'ASSET_IN_USE', statusCode: 400 });
+  const auth = await requireAssetProfileWriteAuthorization(10n, 'asset.delete', f.db, allowAllPolicy);
+  await assert.rejects(repo.softDeleteAssetWithHistory(101n, 10n, auth), { code: 'ASSET_IN_USE', statusCode: 400 });
   assert.match(f.calls[1][1], /public\.assets.*FOR UPDATE/);
   assert.ok(!f.calls.some(([n]) => n === 'asset.update'));
 });
 test('Sprint 2 PATCH rechecks soft delete under lock', async () => {
   const f = fixture(); f.tx.asset.findFirst = async () => null;
   const repo = new AssetRepository(f.db);
-  await assert.rejects(repo.updateAssetWithSpecificationsAndHistory(101n, { assetName: 'Renamed' }, 10n), { code: 'ASSET_NOT_FOUND' });
+  const auth = await requireAssetProfileWriteAuthorization(10n, 'asset.update', f.db, allowAllPolicy);
+  await assert.rejects(repo.updateAssetWithSpecificationsAndHistory(101n, { assetName: 'Renamed' }, 10n, undefined, undefined, auth), { code: 'ASSET_NOT_FOUND' });
   assert.ok(!f.calls.some(([n]) => n === 'asset.update'));
 });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, after } from "node:test";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -10,10 +10,23 @@ import {
   MIGRATIONS, readOnlyPreflight, redactDeploymentOutput, resolveDeploymentTarget,
   safeFailureMessage, SQL, SPRINT3_SQL,
 } from "./deployment-safety.mjs";
-import { deployMigrations } from "./migrate.mjs";
+import { deployMigrations as deployCurrentMigrations } from "./migrate.mjs";
 
 // All responses are in memory. No live client, subprocess or SQL deployment is used.
-const root = fileURLToPath(new URL("../", import.meta.url));
+const projectRoot = fileURLToPath(new URL("../", import.meta.url));
+// Preserve tests of the historical five-migration deployer using its exact chain.
+// The real six-migration workspace is tested by security deployment tests.
+const root = mkdtempSync(join(tmpdir(), "ips-legacy-deploy-"));
+mkdirSync(join(root, "prisma", "migrations"), { recursive: true });
+for (const name of MIGRATIONS) cpSync(join(projectRoot, "prisma/migrations", name), join(root, "prisma/migrations", name), { recursive: true });
+for (const file of ["prisma/schema.prisma", "prisma/migrations/migration_lock.toml", "package.json", "package-lock.json"])
+  cpSync(join(projectRoot, file), join(root, file));
+after(() => {
+  assert.equal(dirname(resolve(root)), resolve(tmpdir()));
+  assert.ok(basename(root).startsWith("ips-legacy-deploy-"));
+  rmSync(root, { recursive: true, force: true });
+});
+const deployMigrations = options => deployCurrentMigrations({ ...options, projectDirectory: root });
 function approvedEnvironment() {
   return {
     DB_MIGRATION_TARGET: "development",

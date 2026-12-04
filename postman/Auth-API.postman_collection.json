@@ -1,0 +1,368 @@
+{
+  "info": {
+    "name": "Authentication API - IPS_G1.10",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection xác thực Bearer Token (Supabase Auth + persisted RBAC). Dùng chung environment Asset-Management-Development hoặc Asset-Allocation-Handover-API.\n\n**Cách dùng:** Điền `authEmail` và `authPassword` local rồi Send `Đăng nhập` — `accessToken` (JWT thô, không gồm tiền tố `Bearer`) và `refreshToken` sẽ được lưu tự động vào environment để dùng cho Bearer Auth của tất cả collection còn lại. Với luồng nhiều actor ở Sprint 3, đăng nhập từng tài khoản và gán thủ công vào `creatorAccessToken`, `handoverAccessToken`, `recipientAccessToken`.\n\nChạy `Thông tin và quyền hiện tại` (`GET /api/auth/me`) để kiểm tra hồ sơ và grant thực tế trong database. Khi `Làm mới phiên`, cặp token mới sẽ ghi đè token cũ. `Đăng xuất phiên hiện tại` chỉ thu hồi phiên local hiện tại (JWT đã phát hành có thể còn hiệu lực tới hạn nếu chưa xác minh live). Không có signup/cấp role tự động; thiếu biến credential sẽ tự skip."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Đăng nhập",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{authEmail}}\",\n  \"password\": \"{{authPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Đăng nhập bằng email/password Supabase Auth đã map với user nội bộ active; tự động lưu `accessToken` và `refreshToken` vào environment."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const missing=[\"baseUrl\",\"authEmail\",\"authPassword\"].filter(key=>!pm.variables.get(key));",
+              "if(missing.length){ console.warn('Thiếu biến: '+missing.join(', ')); if(!pm.execution?.skipRequest)throw new Error('Cần Postman hỗ trợ skipRequest');pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Security headers', () => {",
+              "  pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store');",
+              "  pm.expect(pm.response.headers.get('Vary') || '').to.include('Authorization');",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Success & Bearer token', () => {",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data?.tokenType).to.eql('Bearer');",
+              "  pm.expect(body.data?.accessToken).to.be.a('string').and.not.empty;",
+              "  pm.expect(body.data?.refreshToken).to.be.a('string').and.not.empty;",
+              "});",
+              "if (pm.response.code === 200 && body.success === true && typeof body.data?.accessToken === 'string' && typeof body.data?.refreshToken === 'string' && typeof body.data?.user?.id === 'string') {",
+              "  pm.environment.set('accessToken',body.data.accessToken);",
+              "  pm.environment.set('refreshToken',body.data.refreshToken);",
+              "} else { pm.environment.unset('accessToken'); pm.environment.unset('refreshToken'); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Làm mới phiên",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/refresh",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "refresh"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Đổi `refreshToken` lấy cặp Bearer `accessToken` và `refreshToken` mới; tự động cập nhật vào environment."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const missing=[\"baseUrl\",\"refreshToken\"].filter(key=>!pm.variables.get(key));",
+              "if(missing.length){ console.warn('Thiếu biến: '+missing.join(', ')); if(!pm.execution?.skipRequest)throw new Error('Cần Postman hỗ trợ skipRequest');pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Security headers', () => {",
+              "  pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store');",
+              "  pm.expect(pm.response.headers.get('Vary') || '').to.include('Authorization');",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Success & Bearer token', () => {",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data?.tokenType).to.eql('Bearer');",
+              "  pm.expect(body.data?.accessToken).to.be.a('string').and.not.empty;",
+              "  pm.expect(body.data?.refreshToken).to.be.a('string').and.not.empty;",
+              "});",
+              "if (pm.response.code === 200 && body.success === true && typeof body.data?.accessToken === 'string' && typeof body.data?.refreshToken === 'string' && typeof body.data?.user?.id === 'string') {",
+              "  pm.environment.set('accessToken',body.data.accessToken);",
+              "  pm.environment.set('refreshToken',body.data.refreshToken);",
+              "} else { pm.environment.unset('accessToken'); pm.environment.unset('refreshToken'); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Thông tin và quyền hiện tại",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "me"
+          ]
+        },
+        "description": "Gửi `Authorization: Bearer {{accessToken}}` để lấy hồ sơ người dùng nội bộ và danh sách quyền/scope hiệu lực từ database."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const missing=[\"baseUrl\",\"accessToken\"].filter(key=>!pm.variables.get(key));",
+              "const token=pm.variables.get('accessToken');",
+              "if(missing.length){ console.warn('Thiếu biến: '+missing.join(', ')); if(!pm.execution?.skipRequest)throw new Error('Cần Postman hỗ trợ skipRequest');pm.execution.skipRequest(); }",
+              "else if(typeof token==='string' && /^Bearer\\s+/i.test(token.trim())){ console.warn('accessToken chỉ chứa JWT thô, không gồm tiền tố Bearer.'); if(!pm.execution?.skipRequest)throw new Error('Cần Postman hỗ trợ skipRequest');pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Security headers', () => {",
+              "  pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store');",
+              "  pm.expect(pm.response.headers.get('Vary') || '').to.include('Authorization');",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Success & effective permissions', () => {",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data?.user?.id).to.be.a('string');",
+              "  pm.expect(body.data?.permissions).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Kiểm tra thiếu Bearer token (401 AUTH_REQUIRED)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "me"
+          ]
+        },
+        "description": "Override Authorization thành No Auth; xác minh endpoint bảo vệ từ chối khi thiếu Bearer token với HTTP 401 AUTH_REQUIRED và header WWW-Authenticate: Bearer."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(!pm.variables.get('baseUrl')){ console.warn('Thiếu biến: baseUrl'); if(!pm.execution?.skipRequest)throw new Error('Cần Postman hỗ trợ skipRequest');pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401 AUTH_REQUIRED', () => pm.response.to.have.status(401));",
+              "pm.test('Bearer challenge & security headers', () => {",
+              "  pm.expect(pm.response.headers.get('WWW-Authenticate') || '').to.include('Bearer');",
+              "  pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store');",
+              "  pm.expect(pm.response.headers.get('Vary') || '').to.include('Authorization');",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Error envelope', () => {",
+              "  pm.expect(body.success).to.eql(false);",
+              "  pm.expect(body.error?.code).to.eql('AUTH_REQUIRED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Đăng xuất phiên hiện tại",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/logout",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "logout"
+          ]
+        },
+        "description": "Gửi `Authorization: Bearer {{accessToken}}` để thu hồi phiên local hiện tại và xóa `accessToken`/`refreshToken` khỏi environment."
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const missing=[\"baseUrl\",\"accessToken\"].filter(key=>!pm.variables.get(key));",
+              "const token=pm.variables.get('accessToken');",
+              "if(missing.length){ console.warn('Thiếu biến: '+missing.join(', ')); if(!pm.execution?.skipRequest)throw new Error('Cần Postman hỗ trợ skipRequest');pm.execution.skipRequest(); }",
+              "else if(typeof token==='string' && /^Bearer\\s+/i.test(token.trim())){ console.warn('accessToken chỉ chứa JWT thô, không gồm tiền tố Bearer.'); if(!pm.execution?.skipRequest)throw new Error('Cần Postman hỗ trợ skipRequest');pm.execution.skipRequest(); }"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Security headers', () => {",
+              "  pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store');",
+              "  pm.expect(pm.response.headers.get('Vary') || '').to.include('Authorization');",
+              "});",
+              "const body = pm.response.json();",
+              "pm.test('Success & local scope', () => {",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data?.signedOut).to.eql(true);",
+              "  pm.expect(body.data?.scope).to.eql('local');",
+              "});",
+              "if(pm.response.code===200 && body.success===true){pm.environment.unset('accessToken');pm.environment.unset('refreshToken');}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

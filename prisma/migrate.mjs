@@ -10,13 +10,13 @@ import {
 
 const require = createRequire(import.meta.url);
 const projectDirectory = fileURLToPath(new URL("../", import.meta.url));
-const schemaPath = fileURLToPath(new URL("./schema.prisma", import.meta.url));
 
 export async function deployMigrations({
   env = process.env,
   preflight = readOnlyPreflight,
   spawn = spawnSync,
   log = (message) => console.log(message),
+  projectDirectory: project = projectDirectory,
 } = {}) {
   // Configuration fails closed before importing a database client or spawning Prisma.
   const target = resolveDeploymentTarget(env);
@@ -26,7 +26,8 @@ export async function deployMigrations({
   if (cliPackage.version !== "6.19.3" || clientPackage.version !== "6.19.3") {
     throw new DeploymentSafetyError("PRISMA_VERSION_MISMATCH", "Prisma CLI and Client must both be the reviewed version 6.19.3.");
   }
-  const plan = loadMigrationPlan(projectDirectory);
+  const plan = loadMigrationPlan(project);
+  if (plan.names.length !== 5) throw new DeploymentSafetyError("SECURITY_DEPLOYMENT_REQUIRED", "RBAC migration present: use migrate-security.mjs after its separate read-only preflight.");
   const result = await preflight(target, plan);
   assertPlanUnchanged(plan);
   assertSprint3Pending(result);
@@ -35,9 +36,9 @@ export async function deployMigrations({
   const deployment = spawn(
     process.execPath,
     // Preflight permits only G1GO-43 pending; never apply missing Sprint 2 migrations.
-    [require.resolve("prisma/build/index.js"), "migrate", "deploy", "--schema", schemaPath],
+    [require.resolve("prisma/build/index.js"), "migrate", "deploy", "--schema", resolve(project, "prisma/schema.prisma")],
     {
-      cwd: projectDirectory,
+      cwd: project,
       env: { ...env, DATABASE_URL: target.connectionString, DIRECT_URL: target.connectionString },
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
