@@ -1,3 +1,5 @@
+import { assetReadController } from "../../../../modules/assets/asset-read.controller";
+import { requireAssetProfileWriteAuthorization } from "../../../../modules/assets/asset-write-authorization";
 import { NextRequest } from "next/server";
 import { resolveAuthenticatedUserId } from "../../../../lib/auth";
 import { AppError } from "../../../../lib/errors";
@@ -13,35 +15,8 @@ type RouteContext = { params: Promise<{ id: string }> };
  * GET /api/assets/[id]
  * Retrieves single asset details by ID.
  */
-export async function GET(_request: NextRequest, context: RouteContext) {
-  try {
-    const { id } = await context.params;
-
-    const data = await assetService.getAssetById(id);
-    return successResponse(
-      data,
-      "Lấy thông tin chi tiết tài sản thành công",
-      200
-    );
-  } catch (error) {
-    if (error instanceof AppError) {
-      return errorResponse(
-        error.message,
-        error.code,
-        "id",
-        null,
-        error.statusCode
-      );
-    }
-
-    return errorResponse(
-      "Đã xảy ra lỗi nội bộ khi lấy chi tiết tài sản.",
-      ASSET_ERROR_CODES.INTERNAL_SERVER_ERROR,
-      null,
-      process.env.NODE_ENV === "development" ? String(error) : null,
-      500
-    );
-  }
+export async function GET(request: NextRequest, context: RouteContext) {
+  return assetReadController.detail(request, context);
 }
 
 /**
@@ -54,6 +29,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     // 1. Authenticate user
     const userId = await resolveAuthenticatedUserId(request);
+    await requireAssetProfileWriteAuthorization();
 
     // 2. Parse JSON body
     let body: unknown;
@@ -155,6 +131,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     // 1. Authenticate user
     const userId = await resolveAuthenticatedUserId(request);
+    await requireAssetProfileWriteAuthorization();
 
     // 2. Execute soft delete via service
     const result = await assetService.deleteAsset(id, userId);

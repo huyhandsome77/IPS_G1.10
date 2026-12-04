@@ -6,41 +6,18 @@ import { ASSET_ERROR_CODES } from "../../../modules/assets/asset.constants";
 import { CreateAssetSchema } from "../../../modules/assets/asset.schema";
 import { assetService } from "../../../modules/assets/asset.service";
 import type { ValidatedCreateAssetDto } from "../../../modules/assets/asset.types";
+import { assetReadController } from "../../../modules/assets/asset-read.controller";
+import { allocationController } from "../../../modules/asset-allocation/allocation.controller";
+import { isFilteredAssetSearch } from "../../../modules/asset-allocation/allocation.schema";
+import { requireAssetProfileWriteAuthorization } from "../../../modules/assets/asset-write-authorization";
 
 /**
  * GET /api/assets
  * Retrieves assets list (ordered by createdAt DESC) or single asset by query parameter ?assetCode=...
  */
 export async function GET(request: NextRequest) {
-  try {
-    const assetCode = request.nextUrl.searchParams.get("assetCode");
-
-    if (assetCode !== null) {
-      const data = await assetService.getAssetByCode(assetCode);
-      return successResponse(data, "Lấy thông tin tài sản thành công", 200);
-    }
-
-    const data = await assetService.getAssetsList();
-    return successResponse(data, "Lấy danh sách hồ sơ tài sản thành công", 200);
-  } catch (error) {
-    if (error instanceof AppError) {
-      return errorResponse(
-        error.message,
-        error.code,
-        null,
-        null,
-        error.statusCode
-      );
-    }
-
-    return errorResponse(
-      "Đã xảy ra lỗi nội bộ khi lấy dữ liệu tài sản.",
-      ASSET_ERROR_CODES.INTERNAL_SERVER_ERROR,
-      null,
-      process.env.NODE_ENV === "development" ? String(error) : null,
-      500
-    );
-  }
+  return isFilteredAssetSearch(request.nextUrl.searchParams)
+    ? allocationController.assetSearch(request) : assetReadController.collection(request);
 }
 
 /**
@@ -49,8 +26,9 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    // 1. Authenticate user (test-only header resolver in Dev/Test, fail-closed in Prod)
+    // Authenticate using Supabase; profile write grants remain unconfigured.
     const userId = await resolveAuthenticatedUserId(request);
+    await requireAssetProfileWriteAuthorization();
 
     // 2. Parse JSON body
     let body: unknown;

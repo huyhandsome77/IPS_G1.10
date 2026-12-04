@@ -536,18 +536,18 @@ export class AssetService {
   /**
    * Retrieves a list of all active assets mapped to response DTOs.
    */
-  async getAssetsList(): Promise<AssetResponseDto[]> {
-    const assets = await this.repository.findAssetsList();
+  async getAssetsList(scope: Prisma.AssetWhereInput = {}): Promise<AssetResponseDto[]> {
+    const assets = await this.repository.findAssetsList(scope);
     return assets.map(mapAssetEntityToDto);
   }
 
   /**
    * Retrieves a single asset by its ID string, validating BigInt safety.
    */
-  async getAssetById(idStr: string): Promise<AssetResponseDto> {
+  async getAssetById(idStr: string, scope: Prisma.AssetWhereInput = {}): Promise<AssetResponseDto> {
     const idBigInt = this.parseAndValidateId(idStr);
 
-    const asset = await this.repository.findAssetById(idBigInt);
+    const asset = await this.repository.findAssetById(idBigInt, scope);
     if (!asset) {
       throw new NotFoundError(
         `Không tìm thấy tài sản với ID "${idStr}".`,
@@ -561,7 +561,7 @@ export class AssetService {
   /**
    * Retrieves a single asset by its assetCode (case-insensitive).
    */
-  async getAssetByCode(assetCode: string): Promise<AssetResponseDto> {
+  async getAssetByCode(assetCode: string, scope: Prisma.AssetWhereInput = {}): Promise<AssetResponseDto> {
     const trimmed = assetCode ? assetCode.trim() : "";
     if (!trimmed) {
       throw new NotFoundError(
@@ -570,7 +570,7 @@ export class AssetService {
       );
     }
 
-    const asset = await this.repository.findAssetByCode(trimmed);
+    const asset = await this.repository.findAssetByCode(trimmed, scope);
     if (!asset) {
       throw new NotFoundError(
         `Không tìm thấy tài sản với mã "${trimmed}".`,

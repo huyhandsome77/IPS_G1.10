@@ -14,6 +14,7 @@ import type {
   ValidatedUpdateAssetDto,
 } from "./asset.types";
 import type { CompleteAssetEntity } from "./asset.mapper";
+import { BadRequestError, NotFoundError } from "../../lib/errors";
 
 export const ASSET_INCLUDE_RELATIONS = {
   model: {
@@ -248,6 +249,13 @@ export class AssetRepository {
   ): Promise<CompleteAssetEntity> {
     return this.prisma.$transaction(
       async (tx) => {
+        await tx.$queryRaw`SELECT id FROM public.assets WHERE id = ${assetId} FOR UPDATE`;
+        const current = await tx.asset.findFirst({ where: { id: assetId, deletedAt: null } });
+        if (!current) throw new NotFoundError("Asset not found.", "ASSET_NOT_FOUND");
+        // Audit must reflect the state after acquiring the same lock as receipt.
+        previousSnapshot = { assetName: current.assetName, serialNumber: current.serialNumber,
+          conditionStatus: current.conditionStatus, receivedDate: current.receivedDate,
+          warrantyExpiryDate: current.warrantyExpiryDate };
         // 1. Prepare update data
         const updateData: Prisma.AssetUpdateInput = {
           updatedAt: new Date(),
@@ -342,6 +350,11 @@ export class AssetRepository {
   ): Promise<{ id: string; deletedAt: string }> {
     return this.prisma.$transaction(
       async (tx) => {
+        await tx.$queryRaw`SELECT id FROM public.assets WHERE id = ${assetId} FOR UPDATE`;
+        const current = await tx.asset.findFirst({ where: { id: assetId, deletedAt: null } });
+        if (!current) throw new NotFoundError("Asset not found.", "ASSET_NOT_FOUND");
+        if (current.lifecycleStatus === "IN_USE" || current.custodianId !== null || current.departmentId !== null)
+          throw new BadRequestError("Cannot delete an assigned asset.", "ASSET_IN_USE");
         const now = new Date();
 
         const deletedAsset = await tx.asset.update({
@@ -379,9 +392,9 @@ export class AssetRepository {
   /**
    * Retrieves all non-deleted assets ordered by createdAt desc with full relations.
    */
-  async findAssetsList(): Promise<CompleteAssetEntity[]> {
+  async findAssetsList(scope: Prisma.AssetWhereInput = {}): Promise<CompleteAssetEntity[]> {
     const assets = await this.prisma.asset.findMany({
-      where: { deletedAt: null },
+      where: { AND: [{ deletedAt: null }, scope] },
       orderBy: { createdAt: "desc" },
       include: ASSET_INCLUDE_RELATIONS,
     });
@@ -391,11 +404,10 @@ export class AssetRepository {
   /**
    * Retrieves a single non-deleted asset by ID with full relations.
    */
-  async findAssetById(id: bigint): Promise<CompleteAssetEntity | null> {
+  async findAssetById(id: bigint, scope: Prisma.AssetWhereInput = {}): Promise<CompleteAssetEntity | null> {
     const asset = await this.prisma.asset.findFirst({
       where: {
-        id,
-        deletedAt: null,
+        AND: [{ id, deletedAt: null }, scope],
       },
       include: ASSET_INCLUDE_RELATIONS,
     });
@@ -405,14 +417,13 @@ export class AssetRepository {
   /**
    * Retrieves a single non-deleted asset by assetCode (case-insensitive) with full relations.
    */
-  async findAssetByCode(assetCode: string): Promise<CompleteAssetEntity | null> {
+  async findAssetByCode(assetCode: string, scope: Prisma.AssetWhereInput = {}): Promise<CompleteAssetEntity | null> {
     const asset = await this.prisma.asset.findFirst({
       where: {
-        assetCode: {
+        AND: [{ assetCode: {
           equals: assetCode,
           mode: "insensitive",
-        },
-        deletedAt: null,
+        }, deletedAt: null }, scope],
       },
       include: ASSET_INCLUDE_RELATIONS,
     });

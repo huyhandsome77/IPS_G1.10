@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 export async function GET(request: NextRequest) {
   const format = request.nextUrl.searchParams.get("format");
@@ -19,6 +20,16 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // The same fingerprint identifies the YAML used by this HTML response.
+  // A changed specification gets a new Swagger fetch URL; neither variant is cached.
+  const specHash = createHash("sha256").update(yamlContent).digest("hex");
+  const headers = {
+    "Cache-Control": "no-store, max-age=0",
+    "Vary": "Accept",
+    "X-OpenAPI-SHA256": specHash,
+    "X-Content-Type-Options": "nosniff",
+  };
+
   // Return raw YAML if requested explicitly via query param or Accept header
   if (
     format === "yaml" ||
@@ -29,6 +40,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(yamlContent, {
       status: 200,
       headers: {
+        ...headers,
         "Content-Type": "text/yaml; charset=utf-8",
       },
     });
@@ -577,7 +589,7 @@ export async function GET(request: NextRequest) {
       </a>
       <span class="gc-divider"></span>
       <span class="gc-doc-title">Asset Management API</span>
-      <span class="gc-badge-version">v1 (G1GO-23)</span>
+      <span class="gc-badge-version">v1 · Sprint 2 &amp; 3</span>
     </div>
     <div class="gc-header-right">
       <button class="gc-btn gc-btn-secondary" onclick="copyBaseUrl()">
@@ -658,6 +670,29 @@ export async function GET(request: NextRequest) {
         </a>
       </div>
 
+      <div class="gc-sidebar-section" data-sprint3-group="Asset Allocations">
+        <div class="gc-sidebar-title">Asset Allocations — Phân bổ tài sản</div>
+        <a href="#/Asset%20Allocations/listEligibleAllocationAssets" class="gc-sidebar-link" title="GET /api/assets/eligible-for-allocation"><span class="gc-method-pill gc-pill-get">GET</span><span>Tài sản đủ điều kiện</span></a>
+        <a href="#/Asset%20Allocations/createAssetAllocation" class="gc-sidebar-link" title="POST /api/allocations"><span class="gc-method-pill gc-pill-post">POST</span><span>Tạo phân bổ</span></a>
+        <a href="#/Asset%20Allocations/listAssetAllocations" class="gc-sidebar-link" title="GET /api/allocations"><span class="gc-method-pill gc-pill-get">GET</span><span>Danh sách phân bổ</span></a>
+        <a href="#/Asset%20Allocations/getAssetAllocation" class="gc-sidebar-link" title="GET /api/allocations/{id}"><span class="gc-method-pill gc-pill-get">GET</span><span>Chi tiết phân bổ</span></a>
+        <a href="#/Asset%20Allocations/updateAssetAllocationDraft" class="gc-sidebar-link" title="PATCH /api/allocations/{id}"><span class="gc-method-pill gc-pill-patch">PATCH</span><span>Cập nhật bản nháp</span></a>
+      </div>
+      <div class="gc-sidebar-section" data-sprint3-group="Asset Handovers">
+        <div class="gc-sidebar-title">Asset Handovers — Bàn giao tài sản</div>
+        <a href="#/Asset%20Handovers/submitAssetHandover" class="gc-sidebar-link" title="POST /api/handovers"><span class="gc-method-pill gc-pill-post">POST</span><span>Gửi phiếu bàn giao</span></a>
+        <a href="#/Asset%20Handovers/listAssetHandovers" class="gc-sidebar-link" title="GET /api/handovers"><span class="gc-method-pill gc-pill-get">GET</span><span>Danh sách bàn giao</span></a>
+        <a href="#/Asset%20Handovers/getAssetHandover" class="gc-sidebar-link" title="GET /api/handovers/{id}"><span class="gc-method-pill gc-pill-get">GET</span><span>Chi tiết bàn giao</span></a>
+      </div>
+      <div class="gc-sidebar-section" data-sprint3-group="Receipt Confirmation">
+        <div class="gc-sidebar-title">Receipt Confirmation — Xác nhận tiếp nhận</div>
+        <a href="#/Receipt%20Confirmation/confirmAssetHandoverReceipt" class="gc-sidebar-link" title="POST /api/handovers/{id}/receipt"><span class="gc-method-pill gc-pill-post">POST</span><span>Tiếp nhận hoặc từ chối</span></a>
+      </div>
+      <div class="gc-sidebar-section" data-sprint3-group="Allocation History">
+        <div class="gc-sidebar-title">Allocation History — Lịch sử phân bổ</div>
+        <a href="#/Allocation%20History/getAssetAllocationHistory" class="gc-sidebar-link" title="GET /api/assets/{assetCode}/allocation-history"><span class="gc-method-pill gc-pill-get">GET</span><span>Lịch sử theo mã tài sản</span></a>
+      </div>
+
       <div class="gc-sidebar-section">
         <div class="gc-sidebar-title">Tài liệu tham khảo</div>
         <a href="/api/docs?format=yaml" target="_blank" class="gc-sidebar-link">OpenAPI 3.1 Specification</a>
@@ -667,10 +702,10 @@ export async function GET(request: NextRequest) {
     <!-- Main Content -->
     <main class="gc-main">
       <div class="gc-page-header">
-        <div class="gc-breadcrumb">API &amp; Reference &rsaquo; Asset Management API &rsaquo; REST Resource: assets</div>
+        <div class="gc-breadcrumb">API &amp; Reference &rsaquo; Asset Management API &rsaquo; Sprint 2 &amp; 3</div>
         <h1 class="gc-h1">Asset Management API Reference</h1>
         <p class="gc-lead">
-          Đặc tả kỹ thuật RESTful API phục vụ quản lý hồ sơ tài sản (Story G1GO-23). Hỗ trợ khởi tạo tài sản nguyên tử kèm thông số kỹ thuật động theo danh mục, truy xuất danh sách và tra cứu theo mã tài sản.
+          Tài liệu hồ sơ tài sản, danh mục và mẫu thiết bị Sprint 2; phân bổ, bàn giao, xác nhận tiếp nhận và lịch sử Sprint 3. GET assets giữ Mode A array/single và Mode B tìm kiếm kết hợp có phân trang.
         </p>
       </div>
 
@@ -689,16 +724,9 @@ export async function GET(request: NextRequest) {
             </p>
           </div>
           <div class="gc-info-box" id="authentication">
-            <div class="gc-info-box-title">Cơ chế Xác thực (Authentication)</div>
-            <p style="margin-bottom: 6px; color: var(--gc-gray-700);">
-              Trong Development/Test, gọi <code class="gc-code-inline">POST /api/assets</code> kèm header:
-            </p>
-            <div style="background: var(--gc-gray-100); padding: 6px 10px; border-radius: 4px; font-family: 'Roboto Mono', monospace; font-size: 12px; margin-bottom: 8px;">
-              x-user-id: 1
-            </div>
-            <p style="font-size: 12px; color: var(--gc-green); font-weight: 500;">
-              &check; Swagger UI phía dưới đã cấu hình tự động chèn header này khi thực thi.
-            </p>
+            <div class="gc-info-box-title">Supabase Bearer — Phụ thuộc shared security</div>
+            <p>Dùng Authorize với Supabase access token. Asset GET và API-01–10 yêu cầu authentication, permission và data scope. Thiếu cấu hình hoặc nguồn quyền sẽ fail closed; tài liệu không xác nhận production-ready.</p>
+            <p>Legacy profile writers giữ deny guard; x-user-id không phải identity runtime. API-11 hủy phiếu vẫn disabled và không xuất hiện như operation đang hoạt động. Không thử write trên database dùng chung.</p>
           </div>
         </div>
       </section>
@@ -724,7 +752,7 @@ export async function GET(request: NextRequest) {
 
     window.onload = function() {
       window.ui = SwaggerUIBundle({
-        url: "/api/docs?format=yaml",
+        url: "/api/docs?format=yaml&v=${specHash}",
         dom_id: '#swagger-ui',
         deepLinking: true,
         filter: true,
@@ -740,17 +768,8 @@ export async function GET(request: NextRequest) {
         defaultModelExpandDepth: 1,
         docExpansion: "list",
         displayRequestDuration: true,
-        persistAuthorization: true,
-        requestSnippetsEnabled: true,
-        requestInterceptor: function(req) {
-          // Auto-inject development x-user-id header for mutating operations if missing
-          if (req.url.includes("/api/assets") && ["POST", "PATCH", "DELETE"].includes(req.method)) {
-            if (!req.headers["x-user-id"]) {
-              req.headers["x-user-id"] = "1";
-            }
-          }
-          return req;
-        }
+        persistAuthorization: false,
+        requestSnippetsEnabled: true
       });
     };
   </script>
@@ -760,6 +779,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(html, {
     status: 200,
     headers: {
+      ...headers,
       "Content-Type": "text/html; charset=utf-8",
     },
   });
