@@ -10,34 +10,27 @@ import {
   type Lifecycle,
 } from "@/components/assets/mockData";
 
-import {
-  hasPendingAllocation,
-  getAllocations,
-} from "@/components/allocations/mockData";
-
 import type { UIAsset } from "@/types/asset";
 
 type AllocationTableProps = {
   assets: UIAsset[];
+  eligibleAssetIds?: Set<string>;
   pageSize?: number;
 };
 
-// Kiểm tra điều kiện phân bổ tài sản
-export function canSelectAsset(asset: UIAsset): boolean {
-  const hasCompletedAllocation = getAllocations().some(
-    (item) =>
-      item.asset_id === asset.id &&
-      item.transaction_type === "ALLOCATION" &&
-      item.status === "COMPLETED" &&
-      item.receipt_result === "RECEIVED"
-  );
+// Kiểm tra điều kiện phân bổ tài sản từ dữ liệu Backend (ưu tiên danh sách eligibleAssetIds)
+export function canSelectAsset(
+  asset: UIAsset,
+  eligibleAssetIds?: Set<string>
+): boolean {
+  if (eligibleAssetIds) {
+    return eligibleAssetIds.has(asset.id);
+  }
 
   return (
     asset.lifecycle_status === "IN_STOCK" &&
     asset.custodian_id === null &&
-    asset.condition_status !== "BROKEN" &&
-    !hasPendingAllocation(asset.id) &&
-    !hasCompletedAllocation
+    asset.condition_status !== "BROKEN"
   );
 }
 
@@ -57,6 +50,7 @@ const lifecycleColors: Record<Lifecycle, string> = {
 
 export default function AllocationTable({
   assets,
+  eligibleAssetIds,
   pageSize = 10,
 }: AllocationTableProps) {
   const [page, setPage] = useState(1);
@@ -142,7 +136,7 @@ export default function AllocationTable({
                 </td>
 
                 <td className="px-5 py-2.5">
-                  {canSelectAsset(asset) ? (
+                  {canSelectAsset(asset, eligibleAssetIds) ? (
                     <Link
                       href={`/allocations/new?assetId=${encodeURIComponent(asset.id)}`}
                       className="inline-flex h-8 w-full min-w-[148px] items-center justify-center whitespace-nowrap rounded-md bg-[#2563EB] px-3 text-sm font-medium text-white hover:bg-blue-700"

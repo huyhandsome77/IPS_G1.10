@@ -1,89 +1,54 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import AssetLayout from "@/components/assets/AssetLayout";
-
-import AllocationFilterBar, {
-  emptyAllocationFilters,
-  type AllocationFilters,
-} from "@/components/allocations/AllocationFilterBar";
-
 import AllocationTable, {
   canSelectAsset,
 } from "@/components/allocations/AllocationTable";
 
 import { fetchAssetsList } from "@/lib/api/assets";
+import { fetchEligibleAssets } from "@/lib/api/allocations";
 
 import type { UIAsset } from "@/types/asset";
 
-function areFiltersEmpty(filters: AllocationFilters): boolean {
-  return Object.values(filters).every((value) => value === "");
-}
-
-// Lấy danh mục bộ lọc từ dữ liệu tài sản
-function getFilterOptions(
-  assets: UIAsset[],
-  idField: keyof UIAsset,
-  nameField: keyof UIAsset
-) {
-  const options = new Map<string, string>();
-
-  assets.forEach((asset) => {
-    const id = asset[idField];
-    const name = asset[nameField];
-
-    if (
-      id !== null &&
-      id !== undefined &&
-      typeof name === "string" &&
-      name.trim()
-    ) {
-      options.set(String(id), name);
-    }
-  });
-
-  return Array.from(options, ([value, label]) => ({
-    value,
-    label,
-  })).sort((a, b) => a.label.localeCompare(b.label, "vi"));
-}
-
 export default function AllocationsPage() {
   const [assets, setAssets] = useState<UIAsset[]>([]);
+  const [eligibleAssetIds, setEligibleAssetIds] = useState<Set<string>>(
+    () => new Set()
+  );
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
-  const [filters, setFilters] = useState<AllocationFilters>({
-    ...emptyAllocationFilters,
-  });
-
-  const [appliedFilters, setAppliedFilters] =
-    useState<AllocationFilters>({
-      ...emptyAllocationFilters,
-    });
-
-  const [tableKey, setTableKey] = useState(0);
+  const [search, setSearch] = useState("");
+  const [eligibleOnly, setEligibleOnly] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
 
     async function loadAssets() {
       try {
-        const apiAssets = await fetchAssetsList();
+        const [data, eligibleResult] = await Promise.all([
+          fetchAssetsList(),
+          fetchEligibleAssets({ limit: 100 }),
+        ]);
 
         if (!isMounted) return;
 
-        setAssets(apiAssets);
+        setAssets(data);
+        setEligibleAssetIds(
+          new Set(eligibleResult.data.map((item) => item.id))
+        );
         setError("");
-      } catch {
+      } catch (err) {
         if (!isMounted) return;
 
-        setAssets([]);
         setError(
-          "Không thể tải danh sách tài sản. Vui lòng thử lại."
+          err instanceof Error
+            ? err.message
+            : "Không thể tải danh sách tài sản từ máy chủ."
         );
       } finally {
         if (isMounted) {
@@ -99,19 +64,24 @@ export default function AllocationsPage() {
     };
   }, [reloadKey]);
 
-  function handleFilterChange(nextFilters: AllocationFilters) {
-    setFilters(nextFilters);
+  const keyword = search.trim().toLowerCase();
 
-    // Đặt lại danh sách và phân trang khi xóa bộ lọc
-    if (areFiltersEmpty(nextFilters)) {
-      setAppliedFilters({ ...emptyAllocationFilters });
-      setTableKey((current) => current + 1);
-    }
-  }
+  const filteredAssets = assets.filter((asset) => {
+    const matchKeyword =
+      !keyword ||
+      asset.asset_code.toLowerCase().includes(keyword) ||
+      asset.asset_name.toLowerCase().includes(keyword) ||
+      (asset.serial_number ?? "").toLowerCase().includes(keyword);
 
-  function handleSearch() {
-    setAppliedFilters({ ...filters });
-    setTableKey((current) => current + 1);
+    const matchEligible =
+      !eligibleOnly || canSelectAsset(asset, eligibleAssetIds);
+
+    return matchKeyword && matchEligible;
+  });
+
+  function handleReset() {
+    setSearch("");
+    setEligibleOnly(false);
   }
 
   function handleReload() {
@@ -120,105 +90,83 @@ export default function AllocationsPage() {
     setReloadKey((current) => current + 1);
   }
 
-  const categories = useMemo(
-    () => getFilterOptions(assets, "category_id", "category_name"),
-    [assets]
-  );
-
-  const locations = useMemo(
-    () => getFilterOptions(assets, "location_id", "location_name"),
-    [assets]
-  );
-
-  const departments = useMemo(
-    () => getFilterOptions(assets, "department_id", "department_name"),
-    [assets]
-  );
-
-  const custodians = useMemo(
-    () => getFilterOptions(assets, "custodian_id", "custodian_name"),
-    [assets]
-  );
-
-  const keyword = appliedFilters.search.trim().toLowerCase();
-
-  // Dùng chung điều kiện phân bổ với nút thao tác trong bảng
-  const filteredAssets = assets.filter((asset) => {
-    const matchesSearch =
-      !keyword ||
-      asset.asset_code.toLowerCase().includes(keyword) ||
-      asset.asset_name.toLowerCase().includes(keyword) ||
-      (asset.serial_number ?? "").toLowerCase().includes(keyword);
-
-    const matchesCategory =
-      !appliedFilters.category_id ||
-      String(asset.category_id) === appliedFilters.category_id;
-
-    const matchesLocation =
-      !appliedFilters.location_id ||
-      String(asset.location_id) === appliedFilters.location_id;
-
-    const matchesDepartment =
-      !appliedFilters.department_id ||
-      String(asset.department_id) === appliedFilters.department_id;
-
-    const matchesCustodian =
-      !appliedFilters.custodian_id ||
-      String(asset.custodian_id) === appliedFilters.custodian_id;
-
-    if (
-      !matchesSearch ||
-      !matchesCategory ||
-      !matchesLocation ||
-      !matchesDepartment ||
-      !matchesCustodian
-    ) {
-      return false;
-    }
-
-    if (!appliedFilters.eligibility) {
-      return true;
-    }
-
-    const isEligible = canSelectAsset(asset);
-
-    return appliedFilters.eligibility === "eligible"
-      ? isEligible
-      : !isEligible;
-  });
-
   return (
     <AssetLayout>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-[28px] font-bold text-[#0F172A]">
               Chọn tài sản phân bổ
             </h1>
 
             <p className="mt-1 text-sm text-[#64748B]">
-              Chọn một hồ sơ tài sản đủ điều kiện để
-              bắt đầu phân bổ.
+              Chọn tài sản đủ điều kiện để tạo phân bổ.
             </p>
           </div>
 
           <Link
             href="/handovers"
-            className="inline-flex h-10 items-center justify-center rounded-md border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#334155] hover:bg-slate-50"
+            className="inline-flex h-10 items-center justify-center rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
           >
             Danh sách phiếu bàn giao
           </Link>
         </div>
 
-        <AllocationFilterBar
-          filters={filters}
-          onChange={handleFilterChange}
-          onSearch={handleSearch}
-          categories={categories}
-          locations={locations}
-          departments={departments}
-          custodians={custodians}
-        />
+        <section className="rounded-lg border border-[#E2E8F0] bg-white px-5 py-4">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,480px)_auto] lg:items-center lg:justify-between">
+            <div className="relative">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#64748B"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+
+              <input
+                type="text"
+                aria-label="Tìm theo mã tài sản, tên tài sản hoặc số serial"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Tìm theo mã tài sản, tên tài sản hoặc số serial..."
+                className="h-10 w-full rounded-md border border-[#CBD5E1] bg-white pl-9 pr-3 text-sm text-[#0F172A] outline-none placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-[#334155]">
+                <input
+                  type="checkbox"
+                  checked={eligibleOnly}
+                  onChange={(event) =>
+                    setEligibleOnly(event.target.checked)
+                  }
+                  className="h-4 w-4 rounded border-[#CBD5E1] accent-[#2563EB]"
+                />
+
+                Chỉ hiển thị tài sản đủ điều kiện phân bổ
+              </label>
+
+              {(search || eligibleOnly) && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="text-sm font-medium text-[#2563EB] hover:underline"
+                >
+                  Đặt lại
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
 
         {!isReady ? (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
@@ -227,11 +175,9 @@ export default function AllocationsPage() {
         ) : error ? (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-white p-8 text-center"
+            className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center"
           >
-            <p className="text-sm text-red-600">
-              {error}
-            </p>
+            <p className="text-sm text-red-600">{error}</p>
 
             <button
               type="button"
@@ -243,9 +189,9 @@ export default function AllocationsPage() {
           </div>
         ) : (
           <AllocationTable
-            key={tableKey}
+            key={`${keyword}-${eligibleOnly}`}
             assets={filteredAssets}
-            pageSize={10}
+            eligibleAssetIds={eligibleAssetIds}
           />
         )}
       </div>

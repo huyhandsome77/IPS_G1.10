@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -77,7 +76,7 @@ export default function HandoverTable({
         </h2>
 
         <span className="text-[13px] text-[#64748B]">
-          Dữ liệu minh họa
+          Tổng cộng {totalCount} phiếu
         </span>
       </div>
 

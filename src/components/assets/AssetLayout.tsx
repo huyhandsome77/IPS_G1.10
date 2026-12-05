@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+
+import {
+  fetchCurrentUser,
+  getStoredAuthSession,
+  loginWithPassword,
+  logoutSession,
+  subscribeAuthSession,
+  type AuthSession,
+} from "@/lib/api/auth";
 
 type IconName =
   | "dashboard"
@@ -254,7 +263,6 @@ function SidebarIcon({ name }: { name: IconName }) {
   }
 }
 
-// Avatar tạm thời, chưa kết nối tài khoản đăng nhập
 function UserAvatar() {
   return (
     <span
@@ -278,12 +286,150 @@ function UserAvatar() {
   );
 }
 
+function LoginGate({ onSuccess }: { onSuccess: (session: AuthSession) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    if (!email.trim() || !password) {
+      setError("Vui lòng nhập đầy đủ email và mật khẩu.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setError("");
+
+    try {
+      const session = await loginWithPassword(email, password);
+      onSuccess(session);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Đăng nhập thất bại. Vui lòng thử lại."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto mt-10 max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
+      <div className="mb-5">
+        <h1 className="text-xl font-bold text-[#0F172A]">
+          Đăng nhập hệ thống GTEL OTS
+        </h1>
+        <p className="mt-1 text-sm text-[#64748B]">
+          Sử dụng tài khoản nội bộ để truy cập quản lý tài sản, phân bổ và bàn giao.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div>
+          <label
+            htmlFor="auth-email"
+            className="mb-1.5 block text-sm font-medium text-[#334155]"
+          >
+            Email
+          </label>
+          <input
+            id="auth-email"
+            type="email"
+            autoComplete="email"
+            required
+            disabled={isSubmitting}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@assetmgmt.internal"
+            className="h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="auth-password"
+            className="mb-1.5 block text-sm font-medium text-[#334155]"
+          >
+            Mật khẩu
+          </label>
+          <input
+            id="auth-password"
+            type="password"
+            autoComplete="current-password"
+            required
+            disabled={isSubmitting}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Nhập mật khẩu"
+            className="h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+          />
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-600"
+          >
+            {error}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="inline-flex h-10 w-full items-center justify-center rounded-md bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+const emptySubscribe = () => () => {};
+const getServerAuthSnapshot = (): AuthSession | null => null;
+
 export default function AssetLayout({
   children,
 }: {
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const session = useSyncExternalStore(
+    subscribeAuthSession,
+    getStoredAuthSession,
+    getServerAuthSnapshot
+  );
+  const isAuthChecked = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const accessToken = session?.accessToken ?? null;
+
+  useEffect(() => {
+    if (!accessToken) return;
+    fetchCurrentUser().catch(() => {
+      // Nếu token hết hạn, authorizedFetch sẽ tự động refresh hoặc xóa phiên
+    });
+  }, [accessToken]);
+
+  async function handleLogout() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logoutSession();
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
 
   const isCreatePage = pathname === "/assets/new";
 
@@ -309,7 +455,9 @@ export default function AssetLayout({
         ? "Danh sách phiếu bàn giao"
         : pathname === "/handovers/new"
           ? "Tạo phiếu bàn giao"
-          : "Chi tiết phiếu bàn giao"
+          : pathname === "/handovers/history"
+            ? "Lịch sử phân bổ / bàn giao"
+            : "Chi tiết phiếu bàn giao"
       : isCreatePage
         ? "Ghi nhận tài sản"
         : isDetailPage
@@ -407,36 +555,40 @@ export default function AssetLayout({
 
             <div className="min-w-0 flex-1 max-md:hidden">
               <p className="truncate text-[14px] font-semibold leading-5 text-white">
-                Người dùng
+                {session?.user.fullName || "Chưa đăng nhập"}
               </p>
 
               <p className="truncate text-[12px] leading-4 text-slate-400">
-                Quản lý tài sản
+                {session?.user.email || "Quản lý tài sản"}
               </p>
             </div>
 
-            {/* Biểu tượng đăng xuất chưa có chức năng */}
-            <span
-              title="Đăng xuất (chưa triển khai)"
-              aria-label="Đăng xuất chưa triển khai"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-300 max-md:hidden"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+            {session && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isLoggingOut}
+                title="Đăng xuất"
+                aria-label="Đăng xuất"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-[#214D83] hover:text-white disabled:opacity-50 max-md:hidden"
               >
-                <path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
-                <path d="M14 16l4-4-4-4" />
-                <path d="M9 12h9" />
-              </svg>
-            </span>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+                  <path d="M14 16l4-4-4-4" />
+                  <path d="M9 12h9" />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </aside>
@@ -493,7 +645,6 @@ export default function AssetLayout({
             )}
           </nav>
 
-          {/* Chuông thông báo chỉ hiển thị giao diện */}
           <span
             title="Thông báo (chưa triển khai)"
             aria-label="Thông báo"
@@ -518,7 +669,15 @@ export default function AssetLayout({
 
         <main className="min-h-[calc(100vh-72px)] px-4 py-6 sm:px-6">
           <div className="mx-auto w-full max-w-[1280px]">
-            {children}
+            {!isAuthChecked ? (
+              <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+                Đang kiểm tra phiên đăng nhập...
+              </div>
+            ) : !session ? (
+              <LoginGate onSuccess={() => {}} />
+            ) : (
+              children
+            )}
           </div>
         </main>
       </div>

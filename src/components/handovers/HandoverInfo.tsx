@@ -1,12 +1,9 @@
-
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import {
   getHandoverCode,
   getTransactionStatusLabel,
-  allocationDepartments,
-  allocationCustodians,
   type Handover,
   type TransactionStatus,
 } from "@/components/allocations/mockData";
@@ -133,19 +130,7 @@ export default function HandoverInfo({
   handover,
   asset,
 }: HandoverInfoProps) {
-  // Lấy đơn vị của người giao từ danh mục demo
-  const handoverUser = allocationCustodians.find(
-    (item) => item.id === handover.handover_by
-  );
-
-  const handoverDepartment = allocationDepartments.find(
-    (item) => item.id === handoverUser?.department_id
-  );
-
-  const senderName = [
-    handover.handover_by_name,
-    handoverDepartment?.name,
-  ]
+  const senderName = [handover.handover_by_name, asset.department_name]
     .filter(Boolean)
     .join(" / ");
 
@@ -189,7 +174,7 @@ export default function HandoverInfo({
         <InfoField label="Vị trí nhận / thời điểm dự kiến">
           {handover.location_name || "—"}
           {" / "}
-          {formatDateTime(handover.planned_at)}
+          {formatDateTime(handover.expected_handover_at || handover.planned_at)}
         </InfoField>
 
         <InfoField label="Trạng thái giao nhận">

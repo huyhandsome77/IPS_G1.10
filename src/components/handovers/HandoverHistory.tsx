@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import HandoverHistoryTable from "@/components/handovers/HandoverHistoryTable";
 
@@ -10,11 +9,11 @@ import {
   formatDateTime,
 } from "@/components/handovers/HandoverInfo";
 
-import {
-  getAllocations,
-} from "@/components/allocations/mockData";
+import type { Allocation } from "@/components/allocations/mockData";
 
 import { lifecycleLabels } from "@/components/assets/mockData";
+
+import { fetchAssetAllocationHistory } from "@/lib/api/allocations";
 
 import type { UIAsset } from "@/types/asset";
 
@@ -25,15 +24,42 @@ type HandoverHistoryProps = {
 export default function HandoverHistory({
   asset,
 }: HandoverHistoryProps) {
-  const [transactions] = useState(() =>
-    getAllocations().filter(
-      (item) =>
-        item.asset_id === asset.id &&
-        item.transaction_type === "ALLOCATION"
-    )
-  );
+  const [transactions, setTransactions] = useState<Allocation[]>([]);
+  const [isReady, setIsReady] = useState(false);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // Chỉ cập nhật trách nhiệm khi đã tiếp nhận thành công
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadHistory() {
+      try {
+        const data = await fetchAssetAllocationHistory(asset.asset_code);
+        if (!isMounted) return;
+        setTransactions(data);
+        setError("");
+      } catch (err) {
+        if (!isMounted) return;
+        setTransactions([]);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Không thể tải lịch sử phân bổ / bàn giao."
+        );
+      } finally {
+        if (isMounted) {
+          setIsReady(true);
+        }
+      }
+    }
+
+    loadHistory();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [asset.asset_code, reloadKey]);
+
   const latestAllocation = transactions
     .filter(
       (item) =>
@@ -46,17 +72,9 @@ export default function HandoverHistory({
         Date.parse(a.completed_at || a.updated_at)
     )[0];
 
-  const currentDepartment = latestAllocation
-    ? latestAllocation.department_name
-    : asset.department_name;
-
-  const currentCustodian = latestAllocation
-    ? latestAllocation.custodian_name
-    : asset.custodian_name;
-
-  const currentLocation = latestAllocation
-    ? latestAllocation.location_name
-    : asset.location_name;
+  const currentDepartment = asset.department_name;
+  const currentCustodian = asset.custodian_name;
+  const currentLocation = asset.location_name;
 
   const currentResponsibility = [
     currentDepartment,
@@ -65,9 +83,7 @@ export default function HandoverHistory({
     .filter(Boolean)
     .join(" / ");
 
-  const currentLifecycle = latestAllocation
-    ? "IN_USE"
-    : asset.lifecycle_status;
+  const currentLifecycle = asset.lifecycle_status;
 
   const hasPending = transactions.some(
     (item) =>
@@ -106,12 +122,6 @@ export default function HandoverHistory({
           <h2 className="text-lg font-semibold text-[#0F172A]">
             Thông tin phân bổ hiện tại
           </h2>
-
-          {latestAllocation && (
-            <span className="text-xs text-[#64748B]">
-              Dữ liệu mô phỏng
-            </span>
-          )}
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-5 max-sm:grid-cols-1">
@@ -145,9 +155,31 @@ export default function HandoverHistory({
         </div>
       </section>
 
-      <HandoverHistoryTable
-        transactions={transactions}
-      />
+      {!isReady ? (
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+          Đang tải lịch sử phân bổ / bàn giao...
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center"
+        >
+          <p className="text-sm text-red-600">{error}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setIsReady(false);
+              setError("");
+              setReloadKey((k) => k + 1);
+            }}
+            className="mt-4 rounded-md bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : (
+        <HandoverHistoryTable transactions={transactions} />
+      )}
     </div>
   );
 }

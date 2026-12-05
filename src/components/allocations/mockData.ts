@@ -79,6 +79,7 @@ export type ReceiptFormData = {
 export type AssetTransaction = AllocationFormData & {
   id: string;
   allocation_code: string;
+  transaction_code?: string;
   asset_id: string;
   transaction_type: TransactionType;
   department_name: string;
@@ -89,12 +90,15 @@ export type AssetTransaction = AllocationFormData & {
   handover_code?: string | null;
   handover_by_name?: string | null;
   handover_at?: string | null;
+  expected_handover_at?: string | null;
   receipt_result: ReceiptResult | null;
   receipt_note: string | null;
   condition_after: AllocationCondition | null;
+  responded_by?: string | null;
   responded_at: string | null;
   received_at: string | null;
   completed_at: string | null;
+  created_by?: string | null;
   created_at: string;
   updated_at: string;
 };
