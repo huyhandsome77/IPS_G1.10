@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -9,6 +10,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import AssetLayout from "@/components/assets/AssetLayout";
+import HandoverHistory from "@/components/handovers/HandoverHistory";
 
 import {
   conditionLabels,
@@ -81,6 +83,8 @@ function formatDateTime(value: string): string {
 
 function AssetDetailContent({ assetId }: { assetId: string }) {
   const searchParams = useSearchParams();
+  const isHistoryTab = searchParams.get("tab") === "allocation-history";
+  const detailUrl = `/assets/${encodeURIComponent(assetId)}`;
 
   const [asset, setAsset] = useState<Asset | null>(null);
   const [catalogCategories, setCatalogCategories] = useState<
@@ -104,6 +108,7 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
         if (!isMounted) return;
 
         setAsset(detail);
+
         if (catalogs) {
           setCatalogCategories(catalogs.categories);
           setSpecLabels((prev) => ({
@@ -203,6 +208,39 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
           </Link>
         </div>
 
+        {isReady && asset && (
+          <nav
+            aria-label="Chi tiết hồ sơ tài sản"
+            className="flex flex-wrap gap-8 border-b border-[#E2E8F0]"
+          >
+            <Link
+              href={detailUrl}
+              scroll={false}
+              aria-current={!isHistoryTab ? "page" : undefined}
+              className={`border-b-[3px] px-3 pb-3 text-sm ${
+                !isHistoryTab
+                  ? "border-[#2563EB] font-semibold text-[#2563EB]"
+                  : "border-transparent text-[#64748B] hover:text-[#2563EB]"
+              }`}
+            >
+              Thông tin hồ sơ
+            </Link>
+
+            <Link
+              href={`${detailUrl}?tab=allocation-history`}
+              scroll={false}
+              aria-current={isHistoryTab ? "page" : undefined}
+              className={`border-b-[3px] px-3 pb-3 text-sm ${
+                isHistoryTab
+                  ? "border-[#2563EB] font-semibold text-[#2563EB]"
+                  : "border-transparent text-[#64748B] hover:text-[#2563EB]"
+              }`}
+            >
+              Lịch sử phân bổ / bàn giao
+            </Link>
+          </nav>
+        )}
+
         {!isReady ? (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-[#64748B]">
             Đang tải hồ sơ tài sản...
@@ -224,6 +262,8 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
               Về danh sách tài sản
             </Link>
           </div>
+        ) : isHistoryTab ? (
+          <HandoverHistory key={asset.id} asset={asset} />
         ) : (
           <>
             <section className="rounded-lg border border-[#E2E8F0] bg-white p-5">
@@ -406,11 +446,9 @@ export default function AssetDetailPage() {
   return (
     <Suspense
       fallback={
-        <AssetLayout>
-          <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
-            Đang tải chi tiết hồ sơ tài sản...
-          </div>
-        </AssetLayout>
+        <div className="min-h-screen bg-[#F5F7FA] p-8 text-center text-sm text-[#64748B]">
+          Đang tải chi tiết hồ sơ tài sản...
+        </div>
       }
     >
       <AssetDetailPageContent />

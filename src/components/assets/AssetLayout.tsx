@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -52,7 +51,7 @@ const groups: MenuGroup[] = [
       {
         icon: "handover",
         label: "Phân bổ và bàn giao",
-        href: "",
+        href: "/allocations",
       },
       {
         icon: "transfer",
@@ -291,11 +290,31 @@ export default function AssetLayout({
   const isDetailPage =
     pathname.startsWith("/assets/") && !isCreatePage;
 
-  const pageName = isCreatePage
-    ? "Ghi nhận tài sản"
-    : isDetailPage
-      ? "Chi tiết hồ sơ tài sản"
-      : "Hồ sơ tài sản";
+  const isAllocationPage =
+    pathname === "/allocations" ||
+    pathname.startsWith("/allocations/");
+
+  const isHandoverPage =
+    pathname === "/handovers" ||
+    pathname.startsWith("/handovers/");
+
+  const pageName = isAllocationPage
+    ? pathname === "/allocations"
+      ? "Chọn tài sản phân bổ"
+      : pathname === "/allocations/new"
+        ? "Tạo phân bổ"
+        : "Chi tiết phân bổ"
+    : isHandoverPage
+      ? pathname === "/handovers"
+        ? "Danh sách phiếu bàn giao"
+        : pathname === "/handovers/new"
+          ? "Tạo phiếu bàn giao"
+          : "Chi tiết phiếu bàn giao"
+      : isCreatePage
+        ? "Ghi nhận tài sản"
+        : isDetailPage
+          ? "Chi tiết hồ sơ tài sản"
+          : "Hồ sơ tài sản";
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-[#0F172A]">
@@ -332,8 +351,10 @@ export default function AssetLayout({
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const active =
-                    item.href === "/assets" &&
-                    pathname.startsWith("/assets");
+                    (item.href === "/assets" &&
+                      pathname.startsWith("/assets")) ||
+                    (item.href === "/allocations" &&
+                      (isAllocationPage || isHandoverPage));
 
                   const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
                     active
@@ -435,7 +456,22 @@ export default function AssetLayout({
 
             <span className="text-[#94A3B8]">›</span>
 
-            {isCreatePage || isDetailPage ? (
+            {isAllocationPage || isHandoverPage ? (
+              <>
+                <Link
+                  href="/allocations"
+                  className="text-[#64748B] hover:text-blue-600"
+                >
+                  Phân bổ và bàn giao
+                </Link>
+
+                <span className="text-[#94A3B8]">›</span>
+
+                <span className="truncate font-semibold">
+                  {pageName}
+                </span>
+              </>
+            ) : isCreatePage || isDetailPage ? (
               <>
                 <Link
                   href="/assets"
