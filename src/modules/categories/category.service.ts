@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { BadRequestError, ConflictError, NotFoundError } from "../../lib/errors";
+import { assertCatalogAuthorization, type CatalogAuthorization } from "../../lib/security/catalog-authorization";
 import {
   CATEGORY_ERROR_CODES,
   BIGINT_STRING_REGEX,
@@ -94,12 +95,20 @@ export class CategoryService {
     return dto;
   }
 
-  async getCategories(filter: CategoryQueryFilter): Promise<CategoryDto[]> {
+  async getCategories(
+    filter: CategoryQueryFilter,
+    authorization: CatalogAuthorization<"category.read">
+  ): Promise<CategoryDto[]> {
+    assertCatalogAuthorization(authorization, "category.read");
     const categories = await this.repository.findAll(filter);
     return (categories as CategoryWithRelations[]).map((cat) => this.mapCategoryDto(cat));
   }
 
-  async getCategoryById(idStr: string): Promise<CategoryDetailDto> {
+  async getCategoryById(
+    idStr: string,
+    authorization: CatalogAuthorization<"category.read">
+  ): Promise<CategoryDetailDto> {
+    assertCatalogAuthorization(authorization, "category.read");
     const id = this.parseBigIntId(idStr);
     const category = await this.repository.findById(id);
 
@@ -113,7 +122,11 @@ export class CategoryService {
     return this.mapCategoryDto(category as CategoryWithRelations) as CategoryDetailDto;
   }
 
-  async createCategory(dto: CreateCategoryDto): Promise<CategoryDetailDto> {
+  async createCategory(
+    dto: CreateCategoryDto,
+    authorization: CatalogAuthorization<"category.create">
+  ): Promise<CategoryDetailDto> {
+    assertCatalogAuthorization(authorization, "category.create");
     // 1. Check duplicate categoryCode
     const existing = await this.repository.findByCode(dto.categoryCode);
     if (existing) {

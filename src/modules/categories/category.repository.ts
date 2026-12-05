@@ -3,7 +3,7 @@ import { prisma as defaultPrisma } from "../../app/api/_lib/prisma";
 import type { CategoryQueryFilter, CreateCategoryDto } from "./category.types";
 
 export class CategoryRepository {
-  constructor(private readonly prisma: PrismaClient = defaultPrisma) {}
+  constructor(private readonly prisma: Pick<PrismaClient, "assetCategory"> = defaultPrisma) {}
 
   async findAll(filter: CategoryQueryFilter) {
     const where: Prisma.AssetCategoryWhereInput = {};

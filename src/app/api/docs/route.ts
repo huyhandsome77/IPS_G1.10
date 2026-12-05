@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 export async function GET(request: NextRequest) {
   const format = request.nextUrl.searchParams.get("format");
@@ -19,6 +20,16 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // The same fingerprint identifies the YAML used by this HTML response.
+  // A changed specification gets a new Swagger fetch URL; neither variant is cached.
+  const specHash = createHash("sha256").update(yamlContent).digest("hex");
+  const headers = {
+    "Cache-Control": "no-store, max-age=0",
+    "Vary": "Accept",
+    "X-OpenAPI-SHA256": specHash,
+    "X-Content-Type-Options": "nosniff",
+  };
+
   // Return raw YAML if requested explicitly via query param or Accept header
   if (
     format === "yaml" ||
@@ -29,738 +40,87 @@ export async function GET(request: NextRequest) {
     return new NextResponse(yamlContent, {
       status: 200,
       headers: {
+        ...headers,
         "Content-Type": "text/yaml; charset=utf-8",
       },
     });
   }
 
   // Return Google Cloud / Google Developers themed API Documentation
+  const uiHash = createHash("sha256")
+    .update(fs.readFileSync(path.join(process.cwd(), "public", "api-docs.js")))
+    .update(fs.readFileSync(path.join(process.cwd(), "public", "api-docs.css")))
+    .digest("hex").slice(0, 16);
+  // SHA-384 SRI hashes independently verified against unpkg.com and cdn.jsdelivr.net for swagger-ui-dist@5.11.0.
+  const swaggerCssSri = "sha384-+yyzNgM3K92sROwsXxYCxaiLWxWJ0G+v/9A+qIZ2rgefKgkdcmJI+L601cqPD/Ut";
+  const swaggerBundleSri = "sha384-qn5tagrAjZi8cSmvZ+k3zk4+eDEEUcP9myuR2J6V+/H6rne++v6ChO7EeHAEzqxQ";
+  const swaggerPresetSri = "sha384-SiLF+uYBf9lVQW98s/XUYP14enXJN31bn0zu3BS1WFqr5hvnMF+w132WkE/v0uJw";
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' https://unpkg.com",
+    "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: https:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+  ].join("; ");
   const html = `<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Asset Management API &bull; REST Reference &bull; Google Cloud Style</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css" />
-  <style>
-    :root {
-      --gc-blue: #1a73e8;
-      --gc-blue-hover: #1557b0;
-      --gc-blue-bg: #e8f0fe;
-      --gc-green: #137333;
-      --gc-green-bg: #e6f4ea;
-      --gc-amber: #b06000;
-      --gc-amber-bg: #fef7e0;
-      --gc-red: #c5221f;
-      --gc-red-bg: #fce8e6;
-      --gc-gray-50: #f8f9fa;
-      --gc-gray-100: #f1f3f4;
-      --gc-gray-200: #e8eaed;
-      --gc-gray-300: #dadce0;
-      --gc-gray-500: #9aa0a6;
-      --gc-gray-700: #5f6368;
-      --gc-gray-900: #202124;
-      --gc-sidebar-width: 280px;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background-color: #ffffff;
-      color: var(--gc-gray-900);
-      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* Google Cloud Header */
-    .gc-header {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      height: 56px;
-      background: #ffffff;
-      border-bottom: 1px solid var(--gc-gray-300);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-    }
-
-    .gc-header-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .gc-cloud-logo {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      text-decoration: none;
-      color: var(--gc-gray-900);
-      font-family: 'Google Sans', 'Roboto', sans-serif;
-      font-weight: 500;
-      font-size: 18px;
-    }
-
-    .gc-cloud-icon {
-      width: 24px;
-      height: 24px;
-      display: inline-block;
-    }
-
-    .gc-divider {
-      width: 1px;
-      height: 20px;
-      background: var(--gc-gray-300);
-    }
-
-    .gc-doc-title {
-      font-family: 'Google Sans', sans-serif;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--gc-gray-700);
-    }
-
-    .gc-badge-version {
-      background: var(--gc-gray-100);
-      color: var(--gc-gray-700);
-      border: 1px solid var(--gc-gray-300);
-      font-size: 11px;
-      font-weight: 500;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: 'Roboto Mono', monospace;
-    }
-
-    .gc-header-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .gc-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 34px;
-      padding: 0 14px;
-      border-radius: 4px;
-      font-size: 13px;
-      font-weight: 500;
-      font-family: 'Google Sans', 'Roboto', sans-serif;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background-color 0.15s, border-color 0.15s;
-    }
-
-    .gc-btn-secondary {
-      background: #ffffff;
-      color: var(--gc-blue);
-      border: 1px solid var(--gc-gray-300);
-    }
-
-    .gc-btn-secondary:hover {
-      background: var(--gc-blue-bg);
-      border-color: #bad0f7;
-    }
-
-    .gc-btn-primary {
-      background: var(--gc-blue);
-      color: #ffffff;
-      border: 1px solid transparent;
-    }
-
-    .gc-btn-primary:hover {
-      background: var(--gc-blue-hover);
-    }
-
-    /* Layout: Sidebar + Main Content */
-    .gc-layout {
-      display: flex;
-      min-height: calc(100vh - 56px);
-    }
-
-    /* Left Sidebar */
-    .gc-sidebar {
-      width: var(--gc-sidebar-width);
-      min-width: var(--gc-sidebar-width);
-      border-right: 1px solid var(--gc-gray-300);
-      background: #ffffff;
-      padding: 20px 0;
-      position: sticky;
-      top: 56px;
-      height: calc(100vh - 56px);
-      overflow-y: auto;
-    }
-
-    .gc-sidebar-section {
-      margin-bottom: 24px;
-    }
-
-    .gc-sidebar-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--gc-gray-700);
-      padding: 0 20px;
-      margin-bottom: 8px;
-    }
-
-    .gc-sidebar-link {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 20px;
-      color: var(--gc-gray-900);
-      text-decoration: none;
-      font-size: 13px;
-      border-left: 3px solid transparent;
-      transition: all 0.1s ease;
-    }
-
-    .gc-sidebar-link:hover {
-      background: var(--gc-gray-50);
-      color: var(--gc-blue);
-    }
-
-    .gc-sidebar-link.active {
-      background: var(--gc-blue-bg);
-      color: var(--gc-blue);
-      border-left-color: var(--gc-blue);
-      font-weight: 500;
-    }
-
-    .gc-method-pill {
-      font-family: 'Roboto Mono', monospace;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 1px 4px;
-      border-radius: 3px;
-    }
-
-    .gc-pill-post {
-      background: var(--gc-green-bg);
-      color: var(--gc-green);
-    }
-
-    .gc-pill-get {
-      background: var(--gc-blue-bg);
-      color: var(--gc-blue);
-    }
-
-    .gc-pill-patch {
-      background: #fef7e0;
-      color: #b06000;
-    }
-
-    .gc-pill-delete {
-      background: #fce8e6;
-      color: #c5221f;
-    }
-
-    /* Main Content Area */
-    .gc-main {
-      flex: 1;
-      padding: 32px 48px;
-      max-width: 1100px;
-    }
-
-    .gc-page-header {
-      margin-bottom: 28px;
-      border-bottom: 1px solid var(--gc-gray-200);
-      padding-bottom: 20px;
-    }
-
-    .gc-breadcrumb {
-      font-size: 12px;
-      color: var(--gc-gray-700);
-      margin-bottom: 8px;
-    }
-
-    .gc-h1 {
-      font-family: 'Google Sans', sans-serif;
-      font-size: 28px;
-      font-weight: 400;
-      color: var(--gc-gray-900);
-      margin-bottom: 8px;
-    }
-
-    .gc-lead {
-      color: var(--gc-gray-700);
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    /* Reference Card Callouts */
-    .gc-card {
-      background: #ffffff;
-      border: 1px solid var(--gc-gray-300);
-      border-radius: 8px;
-      padding: 18px 20px;
-      margin-bottom: 28px;
-    }
-
-    .gc-card-title {
-      font-family: 'Google Sans', sans-serif;
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--gc-gray-900);
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .gc-code-inline {
-      font-family: 'Roboto Mono', monospace;
-      font-size: 12.5px;
-      background: var(--gc-gray-100);
-      color: var(--gc-gray-900);
-      padding: 2px 6px;
-      border-radius: 4px;
-      border: 1px solid var(--gc-gray-300);
-    }
-
-    .gc-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-
-    @media (max-width: 800px) {
-      .gc-grid-2 { grid-template-columns: 1fr; }
-      .gc-sidebar { display: none; }
-      .gc-main { padding: 20px; }
-    }
-
-    .gc-info-box {
-      background: var(--gc-gray-50);
-      border: 1px solid var(--gc-gray-200);
-      border-radius: 6px;
-      padding: 12px 14px;
-      font-size: 13px;
-    }
-
-    .gc-info-box-title {
-      font-weight: 500;
-      color: var(--gc-gray-900);
-      margin-bottom: 6px;
-    }
-
-    /* Swagger UI Overrides into Google Cloud Style */
-    .swagger-ui {
-      font-family: 'Roboto', sans-serif !important;
-      color: var(--gc-gray-900) !important;
-    }
-
-    .swagger-ui .topbar {
-      display: none !important;
-    }
-
-    .swagger-ui .info {
-      margin: 10px 0 24px 0 !important;
-    }
-
-    .swagger-ui .info .title {
-      display: none !important;
-    }
-
-    .swagger-ui .wrapper {
-      padding: 0 !important;
-      max-width: 100% !important;
-    }
-
-    .swagger-ui .opblock-tag-section {
-      margin-bottom: 24px;
-    }
-
-    .swagger-ui .opblock-tag {
-      font-family: 'Google Sans', sans-serif !important;
-      font-size: 18px !important;
-      font-weight: 500 !important;
-      color: var(--gc-gray-900) !important;
-      border-bottom: 1px solid var(--gc-gray-300) !important;
-      padding: 10px 0 !important;
-    }
-
-    .swagger-ui .opblock {
-      background: #ffffff !important;
-      border: 1px solid var(--gc-gray-300) !important;
-      border-radius: 8px !important;
-      box-shadow: none !important;
-      margin-bottom: 12px !important;
-      transition: border-color 0.15s ease;
-    }
-
-    .swagger-ui .opblock:hover {
-      border-color: var(--gc-gray-500) !important;
-    }
-
-    .swagger-ui .opblock .opblock-summary {
-      padding: 10px 16px !important;
-    }
-
-    .swagger-ui .opblock .opblock-summary-method {
-      font-family: 'Roboto Mono', monospace !important;
-      font-size: 12px !important;
-      font-weight: 700 !important;
-      padding: 4px 10px !important;
-      border-radius: 4px !important;
-      min-width: 64px !important;
-      text-align: center !important;
-      box-shadow: none !important;
-    }
-
-    .swagger-ui .opblock.opblock-post {
-      border-left: 4px solid var(--gc-green) !important;
-    }
-
-    .swagger-ui .opblock.opblock-post .opblock-summary-method {
-      background: var(--gc-green-bg) !important;
-      color: var(--gc-green) !important;
-      border: 1px solid #b7e1cd !important;
-    }
-
-    .swagger-ui .opblock.opblock-get {
-      border-left: 4px solid var(--gc-blue) !important;
-    }
-
-    .swagger-ui .opblock.opblock-get .opblock-summary-method {
-      background: var(--gc-blue-bg) !important;
-      color: var(--gc-blue) !important;
-      border: 1px solid #bad0f7 !important;
-    }
-
-    .swagger-ui .opblock .opblock-summary-path {
-      font-family: 'Roboto Mono', monospace !important;
-      font-size: 13.5px !important;
-      font-weight: 500 !important;
-      color: var(--gc-gray-900) !important;
-    }
-
-    .swagger-ui .opblock .opblock-summary-description {
-      font-size: 13px !important;
-      color: var(--gc-gray-700) !important;
-    }
-
-    .swagger-ui .opblock-body {
-      background: #ffffff !important;
-      border-top: 1px solid var(--gc-gray-200) !important;
-      padding: 16px 20px !important;
-    }
-
-    .swagger-ui .btn.try-out__btn {
-      font-family: 'Google Sans', sans-serif !important;
-      font-size: 12px !important;
-      font-weight: 500 !important;
-      color: var(--gc-blue) !important;
-      border: 1px solid var(--gc-gray-300) !important;
-      background: #ffffff !important;
-      border-radius: 4px !important;
-      padding: 5px 14px !important;
-    }
-
-    .swagger-ui .btn.try-out__btn:hover {
-      background: var(--gc-blue-bg) !important;
-    }
-
-    .swagger-ui .btn.execute {
-      font-family: 'Google Sans', sans-serif !important;
-      font-size: 13px !important;
-      font-weight: 500 !important;
-      background-color: var(--gc-blue) !important;
-      border-color: var(--gc-blue) !important;
-      color: #ffffff !important;
-      border-radius: 4px !important;
-      padding: 8px 32px !important;
-      box-shadow: none !important;
-    }
-
-    .swagger-ui .btn.execute:hover {
-      background-color: var(--gc-blue-hover) !important;
-    }
-
-    .swagger-ui table.parameters {
-      font-size: 13px !important;
-    }
-
-    .swagger-ui table.parameters thead tr th {
-      font-family: 'Google Sans', sans-serif !important;
-      font-weight: 500 !important;
-      color: var(--gc-gray-700) !important;
-      border-bottom: 1px solid var(--gc-gray-300) !important;
-    }
-
-    .swagger-ui table.parameters tbody tr td {
-      border-bottom: 1px solid var(--gc-gray-200) !important;
-    }
-
-    .swagger-ui input[type="text"] {
-      border: 1px solid var(--gc-gray-300) !important;
-      border-radius: 4px !important;
-      padding: 6px 10px !important;
-      font-family: 'Roboto Mono', monospace !important;
-      font-size: 12.5px !important;
-    }
-
-    .swagger-ui input[type="text"]:focus {
-      border-color: var(--gc-blue) !important;
-      outline: 1px solid var(--gc-blue) !important;
-    }
-
-    .swagger-ui .responses-inner h4,
-    .swagger-ui .responses-inner h5 {
-      font-family: 'Google Sans', sans-serif !important;
-      font-weight: 500 !important;
-      color: var(--gc-gray-900) !important;
-    }
-
-    .swagger-ui .response-col_status {
-      font-family: 'Roboto Mono', monospace !important;
-      font-weight: 500 !important;
-    }
-
-    .swagger-ui highlight-code pre {
-      background: var(--gc-gray-50) !important;
-      border: 1px solid var(--gc-gray-200) !important;
-      border-radius: 6px !important;
-      font-family: 'Roboto Mono', monospace !important;
-      font-size: 12.5px !important;
-    }
-
-    /* Toast */
-    #gc-toast {
-      visibility: hidden;
-      min-width: 200px;
-      background: var(--gc-gray-900);
-      color: #ffffff;
-      text-align: center;
-      border-radius: 4px;
-      padding: 10px 16px;
-      position: fixed;
-      z-index: 2000;
-      bottom: 24px;
-      right: 24px;
-      font-size: 13px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.15);
-      opacity: 0;
-      transition: opacity 0.2s, visibility 0.2s;
-    }
-
-    #gc-toast.show {
-      visibility: visible;
-      opacity: 1;
-    }
-  </style>
+  <title>IPS_G1.10 — API Reference</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css" integrity="${swaggerCssSri}" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="/api-docs.css?v=${uiHash}" />
 </head>
 <body>
-
-  <!-- Google Cloud Top Navigation Bar -->
   <header class="gc-header">
     <div class="gc-header-left">
-      <a href="#" class="gc-cloud-logo">
-        <svg class="gc-cloud-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4C9.11 4 6.6 5.64 5.35 8.04C2.34 8.36 0 10.91 0 14C0 17.31 2.69 20 6 20H19C21.76 20 24 17.76 24 15C24 12.36 21.95 10.22 19.35 10.04Z" fill="#4285F4"/>
-        </svg>
-        <span>Google Cloud</span>
-      </a>
-      <span class="gc-divider"></span>
-      <span class="gc-doc-title">Asset Management API</span>
-      <span class="gc-badge-version">v1 (G1GO-23)</span>
+      <button type="button" id="docs-nav-toggle" class="gc-btn" aria-controls="docs-sidebar" aria-expanded="false" aria-label="Mở danh mục API">Menu</button>
+      <a class="gc-cloud-logo" href="/api/docs">IPS_G1.10</a>
+      <span class="gc-doc-title">API Reference</span>
     </div>
     <div class="gc-header-right">
-      <button class="gc-btn gc-btn-secondary" onclick="copyBaseUrl()">
-        <span>Sao chép Base URL</span>
-      </button>
-      <a class="gc-btn gc-btn-primary" href="/api/docs?format=yaml" target="_blank" download="openapi.yaml">
-        <span>Tải OpenAPI Spec (.yaml)</span>
-      </a>
+      <button type="button" id="copy-base-url" class="gc-btn">Copy Base URL</button>
+      <a class="gc-btn" href="/api/docs?format=yaml" download="openapi.yaml">OpenAPI</a>
     </div>
   </header>
-
   <div class="gc-layout">
-    <!-- Left Navigation Sidebar -->
-    <aside class="gc-sidebar">
-      <div class="gc-sidebar-section">
-        <div class="gc-sidebar-title">Bắt đầu</div>
-        <a href="#quickstart" class="gc-sidebar-link active">Khởi chạy & Môi trường</a>
-        <a href="#authentication" class="gc-sidebar-link">Xác thực API (Auth)</a>
-      </div>
-
-      <div class="gc-sidebar-section">
-        <div class="gc-sidebar-title">Resource: Assets</div>
-        <a href="#operations-Assets-createAsset" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-post">POST</span>
-          <span>assets.create</span>
-        </a>
-        <a href="#operations-Assets-getAssets" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-get">GET</span>
-          <span>assets.list</span>
-        </a>
-        <a href="#operations-Assets-getAssetById" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-get">GET</span>
-          <span>assets.get</span>
-        </a>
-        <a href="#operations-Assets-getAssets" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-get">GET</span>
-          <span>assets.lookupByCode</span>
-        </a>
-        <a href="#operations-Assets-updateAsset" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-patch">PATCH</span>
-          <span>assets.update</span>
-        </a>
-        <a href="#operations-Assets-deleteAsset" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-delete">DELETE</span>
-          <span>assets.delete</span>
-        </a>
-      </div>
-
-      <div class="gc-sidebar-section">
-        <div class="gc-sidebar-title">Resource: Categories</div>
-        <a href="#operations-Categories-getCategories" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-get">GET</span>
-          <span>categories.list</span>
-        </a>
-        <a href="#operations-Categories-getCategoryById" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-get">GET</span>
-          <span>categories.get</span>
-        </a>
-        <a href="#operations-Categories-createCategory" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-post">POST</span>
-          <span>categories.create</span>
-        </a>
-      </div>
-
-      <div class="gc-sidebar-section">
-        <div class="gc-sidebar-title">Resource: Models</div>
-        <a href="#operations-Models-getModels" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-get">GET</span>
-          <span>models.list</span>
-        </a>
-        <a href="#operations-Models-getModelById" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-get">GET</span>
-          <span>models.get</span>
-        </a>
-        <a href="#operations-Models-createModel" class="gc-sidebar-link">
-          <span class="gc-method-pill gc-pill-post">POST</span>
-          <span>models.create</span>
-        </a>
-      </div>
-
-      <div class="gc-sidebar-section">
-        <div class="gc-sidebar-title">Tài liệu tham khảo</div>
-        <a href="/api/docs?format=yaml" target="_blank" class="gc-sidebar-link">OpenAPI 3.1 Specification</a>
-      </div>
+    <aside class="gc-sidebar" id="docs-sidebar" aria-label="Danh mục API">
+      <label class="docs-search-label" for="docs-search">Tìm API</label>
+      <input id="docs-search" type="search" placeholder="Tên, method hoặc path…" autocomplete="off" />
+      <nav id="docs-nav" aria-label="Module và endpoint">Đang tải danh mục…</nav>
     </aside>
-
-    <!-- Main Content -->
     <main class="gc-main">
       <div class="gc-page-header">
-        <div class="gc-breadcrumb">API &amp; Reference &rsaquo; Asset Management API &rsaquo; REST Resource: assets</div>
-        <h1 class="gc-h1">Asset Management API Reference</h1>
-        <p class="gc-lead">
-          Đặc tả kỹ thuật RESTful API phục vụ quản lý hồ sơ tài sản (Story G1GO-23). Hỗ trợ khởi tạo tài sản nguyên tử kèm thông số kỹ thuật động theo danh mục, truy xuất danh sách và tra cứu theo mã tài sản.
-        </p>
+        <h1>API Reference</h1>
+        <p class="gc-lead">Chọn endpoint để xem request, response và lỗi nghiệp vụ. Các ví dụ sử dụng dữ liệu minh họa.</p>
       </div>
-
-      <!-- Quickstart Developer Card -->
-      <section id="quickstart" class="gc-card">
-        <h2 class="gc-card-title">Hướng dẫn Khởi chạy Máy chủ &amp; Môi trường</h2>
-        <div class="gc-grid-2">
-          <div class="gc-info-box">
-            <div class="gc-info-box-title">Khởi động Backend Development</div>
-            <p style="margin-bottom: 6px; color: var(--gc-gray-700);">Di chuyển vào thư mục dự án và chạy Next.js App Router:</p>
-            <div style="background: var(--gc-gray-100); padding: 6px 10px; border-radius: 4px; font-family: 'Roboto Mono', monospace; font-size: 12px; margin-bottom: 8px;">
-              npm run dev
-            </div>
-            <p style="font-size: 12px; color: var(--gc-gray-700);">
-              Base URL mặc định: <code class="gc-code-inline">http://localhost:3000</code>
-            </p>
-          </div>
-          <div class="gc-info-box" id="authentication">
-            <div class="gc-info-box-title">Cơ chế Xác thực (Authentication)</div>
-            <p style="margin-bottom: 6px; color: var(--gc-gray-700);">
-              Trong Development/Test, gọi <code class="gc-code-inline">POST /api/assets</code> kèm header:
-            </p>
-            <div style="background: var(--gc-gray-100); padding: 6px 10px; border-radius: 4px; font-family: 'Roboto Mono', monospace; font-size: 12px; margin-bottom: 8px;">
-              x-user-id: 1
-            </div>
-            <p style="font-size: 12px; color: var(--gc-green); font-weight: 500;">
-              &check; Swagger UI phía dưới đã cấu hình tự động chèn header này khi thực thi.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Swagger UI Mount Point -->
-      <div id="swagger-ui"></div>
+      <details id="docs-workflow" class="docs-workflow"><summary>Quy trình tích hợp</summary></details>
+      <p id="docs-status" role="status" aria-live="polite"></p>
+      <div id="swagger-ui" data-spec-url="/api/docs?format=yaml&amp;v=${specHash}"></div>
+      <noscript>Bật JavaScript để xem API Docs hoặc tải file OpenAPI ở đầu trang.</noscript>
     </main>
   </div>
-
-  <div id="gc-toast">Đã sao chép Base URL vào clipboard</div>
-
-  <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js" crossorigin></script>
-  <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-standalone-preset.js" crossorigin></script>
-  <script>
-    function copyBaseUrl() {
-      const url = window.location.origin;
-      navigator.clipboard.writeText(url).then(() => {
-        const toast = document.getElementById("gc-toast");
-        toast.className = "show";
-        setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2200);
-      });
-    }
-
-    window.onload = function() {
-      window.ui = SwaggerUIBundle({
-        url: "/api/docs?format=yaml",
-        dom_id: '#swagger-ui',
-        deepLinking: true,
-        filter: true,
-        presets: [
-          SwaggerUIBundle.presets.apis,
-          SwaggerUIStandalonePreset
-        ],
-        plugins: [
-          SwaggerUIBundle.plugins.DownloadUrl
-        ],
-        layout: "StandaloneLayout",
-        defaultModelsExpandDepth: 1,
-        defaultModelExpandDepth: 1,
-        docExpansion: "list",
-        displayRequestDuration: true,
-        persistAuthorization: true,
-        requestSnippetsEnabled: true,
-        requestInterceptor: function(req) {
-          // Auto-inject development x-user-id header for mutating operations if missing
-          if (req.url.includes("/api/assets") && ["POST", "PATCH", "DELETE"].includes(req.method)) {
-            if (!req.headers["x-user-id"]) {
-              req.headers["x-user-id"] = "1";
-            }
-          }
-          return req;
-        }
-      });
-    };
-  </script>
+  <div id="gc-toast" role="status" aria-live="polite"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js" integrity="${swaggerBundleSri}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-standalone-preset.js" integrity="${swaggerPresetSri}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="/api-docs.js?v=${uiHash}"></script>
 </body>
 </html>`;
 
   return new NextResponse(html, {
     status: 200,
     headers: {
+      ...headers,
       "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": csp,
+      "Referrer-Policy": "no-referrer",
+      "X-Frame-Options": "DENY",
     },
   });
 }

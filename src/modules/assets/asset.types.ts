@@ -102,3 +102,8 @@ export interface DeleteAssetResponseDto {
   id: string;
   deletedAt: string;
 }
+
+export interface AssetSearchResponseDto extends AssetResponseDto {
+  allocationStatus: "UNALLOCATED" | "PENDING_RECEIPT" | "ALLOCATED";
+  assignmentStartedAt: string | null;
+}

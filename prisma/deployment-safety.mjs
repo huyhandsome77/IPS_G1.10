@@ -9,6 +9,8 @@ export const MIGRATIONS = Object.freeze([
   "20261120010000_link_users_supabase_auth",
   "20261202000000_add_asset_allocation_handover",
 ]);
+export const SECURITY_MIGRATION = "20261204000000_add_rbac";
+export const CURRENT_MIGRATIONS = Object.freeze([...MIGRATIONS, SECURITY_MIGRATION]);
 
 export class DeploymentSafetyError extends Error {
   constructor(code, message) {
@@ -89,7 +91,8 @@ export function loadMigrationPlan(projectDirectory) {
   const directory = join(projectDirectory, "prisma", "migrations");
   const names = readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-  requireSafe(JSON.stringify(names) === JSON.stringify(MIGRATIONS), "LOCAL_CHAIN_MISMATCH", "The local migration chain differs from the reviewed five migrations. Review before deployment.");
+  requireSafe([MIGRATIONS, CURRENT_MIGRATIONS].some(chain => JSON.stringify(names) === JSON.stringify(chain)),
+    "LOCAL_CHAIN_MISMATCH", "The local migration chain differs from the reviewed baseline/RBAC chain. Review before deployment.");
   const lockPath = join(directory, "migration_lock.toml");
   requireSafe(/^\s*provider\s*=\s*"postgresql"\s*$/m.test(readFileSync(lockPath, "utf8")), "PROVIDER_MISMATCH", "Migration provider must be PostgreSQL.");
   const files = [lockPath, join(projectDirectory, "prisma", "schema.prisma"),
@@ -99,6 +102,7 @@ export function loadMigrationPlan(projectDirectory) {
   return Object.freeze({
     projectDirectory,
     directory,
+    names,
     checksums: Object.fromEntries(names.map((name) => [name, digest(join(directory, name, "migration.sql"))])),
     snapshots,
   });
@@ -108,7 +112,7 @@ export function assertPlanUnchanged(plan) {
   assertReviewedConfiguration(plan.projectDirectory);
   const names = readdirSync(plan.directory, { withFileTypes: true })
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-  requireSafe(JSON.stringify(names) === JSON.stringify(MIGRATIONS), "LOCAL_CHAIN_MISMATCH", "The migration directory list changed after preflight started.");
+  requireSafe(JSON.stringify(names) === JSON.stringify(plan.names), "LOCAL_CHAIN_MISMATCH", "The migration directory list changed after preflight started.");
   for (const { file, checksum } of plan.snapshots) {
     requireSafe(digest(file) === checksum, "LOCAL_FILES_CHANGED", "Schema or migration files changed after preflight started; deployment stopped.");
   }

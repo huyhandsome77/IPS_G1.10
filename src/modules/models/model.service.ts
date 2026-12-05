@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { BadRequestError, ConflictError, NotFoundError } from "../../lib/errors";
+import { assertCatalogAuthorization, type CatalogAuthorization } from "../../lib/security/catalog-authorization";
 import {
   MODEL_ERROR_CODES,
   BIGINT_STRING_REGEX,
@@ -84,8 +85,10 @@ export class ModelService {
   }
 
   async getModels(
-    query: { categoryId?: string; isActive?: boolean; search?: string }
+    query: { categoryId?: string; isActive?: boolean; search?: string },
+    authorization: CatalogAuthorization<"model.read">
   ): Promise<ModelDto[]> {
+    assertCatalogAuthorization(authorization, "model.read");
     const filter: ModelQueryFilter = {};
 
     if (query.categoryId) {
@@ -104,13 +107,12 @@ export class ModelService {
     return (models as unknown as ModelWithRelations[]).map((m) => this.mapModelDto(m));
   }
 
-  async getModelById(idStr: string): Promise<ModelDetailDto> {
-    const id = this.parseBigIntId(idStr);
+  private async loadModelDetailById(id: bigint, rawId: string): Promise<ModelDetailDto> {
     const model = await this.repository.findById(id);
 
     if (!model) {
       throw new NotFoundError(
-        `Không tìm thấy mẫu tài sản với ID "${idStr}".`,
+        `Không tìm thấy mẫu tài sản với ID "${rawId}".`,
         MODEL_ERROR_CODES.MODEL_NOT_FOUND
       );
     }
@@ -137,7 +139,20 @@ export class ModelService {
     };
   }
 
-  async createModel(dto: CreateModelDto): Promise<ModelDetailDto> {
+  async getModelById(
+    idStr: string,
+    authorization: CatalogAuthorization<"model.read">
+  ): Promise<ModelDetailDto> {
+    assertCatalogAuthorization(authorization, "model.read");
+    const id = this.parseBigIntId(idStr);
+    return this.loadModelDetailById(id, idStr);
+  }
+
+  async createModel(
+    dto: CreateModelDto,
+    authorization: CatalogAuthorization<"model.create">
+  ): Promise<ModelDetailDto> {
+    assertCatalogAuthorization(authorization, "model.create");
     // 1. Verify Category exists and is active
     const categoryId = this.parseBigIntId(dto.categoryId);
     const category = await this.categoryRepo.findById(categoryId);
@@ -172,7 +187,7 @@ export class ModelService {
     }
 
     const created = await this.repository.create(dto);
-    return this.getModelById(created.id.toString());
+    return this.loadModelDetailById(created.id, created.id.toString());
   }
 }
 
