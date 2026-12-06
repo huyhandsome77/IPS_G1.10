@@ -34,7 +34,7 @@ export class AllocationService {
   }
 
   private transaction<T>(run: (tx: Prisma.TransactionClient) => Promise<T>) {
-    return this.db.$transaction(run, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15000 });
+    return this.db.$transaction(run, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 10000, timeout: 30000 });
   }
 
   private async lockAsset(tx: Prisma.TransactionClient, id: bigint) {
