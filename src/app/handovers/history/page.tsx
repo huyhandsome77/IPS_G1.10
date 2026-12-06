@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import AssetLayout from "@/components/assets/AssetLayout";
-
 import HandoverHistoryTable from "@/components/handovers/HandoverHistoryTable";
 
 import {
@@ -13,19 +12,15 @@ import {
   formatDateTime,
 } from "@/components/handovers/HandoverInfo";
 
-import {
-  getAllocations,
-  type Allocation,
-} from "@/components/allocations/mockData";
-
+import type { Allocation } from "@/components/allocations/mockData";
 import { lifecycleLabels } from "@/components/assets/mockData";
 
 import { fetchAssetDetailById } from "@/lib/api/assets";
+import { fetchAssetAllocationHistory } from "@/lib/api/allocations";
 
 import type { UIAsset } from "@/types/asset";
 
-const sectionClass =
-  "rounded-lg border border-[#E2E8F0] bg-white p-5";
+const sectionClass = "rounded-lg border border-[#E2E8F0] bg-white p-5";
 
 function HandoverHistoryContent() {
   const searchParams = useSearchParams();
@@ -56,24 +51,22 @@ function HandoverHistoryContent() {
           throw new Error("Không tìm thấy hồ sơ tài sản.");
         }
 
-        const history = getAllocations().filter(
-          (item) =>
-            item.asset_id === assetId &&
-            item.transaction_type === "ALLOCATION"
-        );
+        const history = await fetchAssetAllocationHistory(result.asset_code);
+
+        if (!isMounted) return;
 
         setAsset(result);
         setTransactions(history);
         setError("");
-      } catch (error) {
+      } catch (err) {
         if (!isMounted) return;
 
         setAsset(null);
         setTransactions([]);
 
         setError(
-          error instanceof Error
-            ? error.message
+          err instanceof Error
+            ? err.message
             : "Không thể tải lịch sử phân bổ / bàn giao."
         );
       } finally {
@@ -96,7 +89,6 @@ function HandoverHistoryContent() {
     setReloadKey((current) => current + 1);
   }
 
-  // Chỉ lấy lần phân bổ đã tiếp nhận thành công
   const latestAllocation = transactions
     .filter(
       (item) =>
@@ -109,20 +101,9 @@ function HandoverHistoryContent() {
         Date.parse(a.completed_at || a.updated_at)
     )[0];
 
-  const hasEffectiveAllocation = Boolean(latestAllocation);
-
-  // Mô phỏng trách nhiệm mới mà không sửa hồ sơ tài sản thật
-  const currentDepartment = latestAllocation
-    ? latestAllocation.department_name
-    : asset?.department_name;
-
-  const currentCustodian = latestAllocation
-    ? latestAllocation.custodian_name
-    : asset?.custodian_name;
-
-  const currentLocation = latestAllocation
-    ? latestAllocation.location_name
-    : asset?.location_name;
+  const currentDepartment = asset?.department_name;
+  const currentCustodian = asset?.custodian_name;
+  const currentLocation = asset?.location_name;
 
   const currentResponsibility = [
     currentDepartment,
@@ -131,9 +112,7 @@ function HandoverHistoryContent() {
     .filter(Boolean)
     .join(" / ");
 
-  const currentLifecycle = latestAllocation
-    ? "IN_USE"
-    : asset?.lifecycle_status;
+  const currentLifecycle = asset?.lifecycle_status;
 
   const currentStatusLabel =
     currentLifecycle === "IN_USE"
@@ -156,7 +135,7 @@ function HandoverHistoryContent() {
           </h1>
 
           <p className="mt-1 text-sm text-[#64748B]">
-            {asset && asset.id === assetId
+            {asset && (asset.id === assetId || asset.asset_code === assetId)
               ? `${asset.asset_code} – ${asset.asset_name}`
               : "Theo dõi lịch sử phân bổ và bàn giao tài sản."}
           </p>
@@ -178,10 +157,7 @@ function HandoverHistoryContent() {
           Đang tải lịch sử tài sản...
         </div>
       ) : error || !asset ? (
-        <div
-          role="alert"
-          className={`${sectionClass} py-8 text-center`}
-        >
+        <div role="alert" className={`${sectionClass} py-8 text-center`}>
           <p className="text-sm text-red-600">
             {error || "Không tìm thấy hồ sơ tài sản."}
           </p>
@@ -205,7 +181,7 @@ function HandoverHistoryContent() {
             )}
           </div>
         </div>
-      ) : asset.id !== assetId ? (
+      ) : asset.id !== assetId && asset.asset_code !== assetId ? (
         <div
           className={`${sectionClass} py-8 text-center text-sm text-[#64748B]`}
         >
@@ -237,12 +213,6 @@ function HandoverHistoryContent() {
               <h2 className="text-lg font-semibold text-[#0F172A]">
                 Thông tin phân bổ hiện tại
               </h2>
-
-              {hasEffectiveAllocation && (
-                <span className="text-xs text-[#64748B]">
-                  Dữ liệu mô phỏng
-                </span>
-              )}
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-5 max-sm:grid-cols-1">
@@ -280,9 +250,7 @@ function HandoverHistoryContent() {
             </div>
           </section>
 
-          <HandoverHistoryTable
-            transactions={transactions}
-          />
+          <HandoverHistoryTable transactions={transactions} />
         </>
       )}
     </div>

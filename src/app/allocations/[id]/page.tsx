@@ -1,104 +1,130 @@
-
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 
 import AssetLayout from "@/components/assets/AssetLayout";
 
-
-import { lifecycleLabels } from "@/components/assets/mockData";
+import {
+  conditionLabels,
+  lifecycleLabels,
+  type Condition,
+  type Lifecycle,
+} from "@/components/assets/mockData";
 
 import {
-  getAllocationById,
+  allocationTargetLabels,
   getTransactionStatusLabel,
   type Allocation,
   type TransactionStatus,
 } from "@/components/allocations/mockData";
 
 import { fetchAssetDetailById } from "@/lib/api/assets";
+import { fetchAllocationById } from "@/lib/api/allocations";
 
 import type { UIAsset } from "@/types/asset";
 
-function formatDateTime(value: string | null) {
-  if (!value) return "—";
+const conditionColors: Record<Condition, string> = {
+  UNKNOWN: "bg-slate-100 text-slate-600",
+  GOOD: "bg-green-100 text-green-700",
+  DEGRADED: "bg-amber-100 text-amber-700",
+  BROKEN: "bg-red-100 text-red-700",
+};
 
+const lifecycleColors: Record<Lifecycle, string> = {
+  IN_STOCK: "bg-slate-100 text-slate-600",
+  IN_USE: "bg-blue-100 text-blue-700",
+  RETIRED: "bg-gray-200 text-gray-700",
+  LOST: "bg-red-100 text-red-700",
+};
+
+const statusColors: Record<TransactionStatus, string> = {
+  DRAFT: "bg-amber-100 text-amber-700",
+  PENDING: "bg-amber-100 text-amber-700",
+  COMPLETED: "bg-green-100 text-green-700",
+  CANCELLED: "bg-red-100 text-red-700",
+};
+
+function InfoField({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | null;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="mb-1 text-xs text-[#64748B]">{label}</p>
+      <p className="break-words text-sm font-medium text-[#334155]">
+        {value || "—"}
+      </p>
+    </div>
+  );
+}
+
+function formatDateTime(value: string): string {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
     return "—";
   }
 
-  return date.toLocaleString("vi-VN", {
+  return new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  });
+  }).format(date);
 }
 
-const statusColors: Record<TransactionStatus, string> = {
-  DRAFT: "bg-amber-100 text-amber-700",
-  PENDING: "bg-blue-100 text-blue-700",
-  COMPLETED: "bg-green-100 text-green-700",
-  CANCELLED: "bg-red-100 text-red-700",
-};
-
-const sectionClass =
-  "rounded-lg border border-[#E2E8F0] bg-white p-5";
-
-const titleClass =
-  "border-b border-[#E2E8F0] pb-3 text-lg font-semibold text-[#0F172A]";
-
-const labelClass = "text-[13px] text-[#64748B]";
-
-const valueClass = "mt-1 text-sm font-medium text-[#334155]";
-
-function AllocationDetailContent() {
-  const params = useParams<{ id: string }>();
-  const allocationId = params.id;
+function AllocationDetailContent({ id }: { id: string }) {
+  const searchParams = useSearchParams();
 
   const [allocation, setAllocation] = useState<Allocation | null>(null);
   const [asset, setAsset] = useState<UIAsset | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
+  const [showSuccess, setShowSuccess] = useState(
+    () => searchParams.get("created") === "1"
+  );
 
   useEffect(() => {
     let isMounted = true;
 
-    async function loadAllocation() {
+    async function loadDetail() {
       try {
-        const result = getAllocationById(allocationId);
-
-        if (!result) {
-          throw new Error("Không tìm thấy phiếu phân bổ.");
-        }
-
-        const assetResult = await fetchAssetDetailById(result.asset_id);
+        const found = await fetchAllocationById(id);
 
         if (!isMounted) return;
 
-        if (!assetResult) {
-          throw new Error("Không tìm thấy hồ sơ tài sản.");
+        setAllocation(found);
+
+        if (!found) {
+          setAsset(null);
+          return;
         }
 
-        setAllocation(result);
-        setAsset(assetResult);
+        const detail = await fetchAssetDetailById(found.asset_id).catch(
+          () => null
+        );
+
+        if (!isMounted) return;
+
+        setAsset(detail);
         setError("");
-      } catch (error) {
+      } catch (err) {
         if (!isMounted) return;
 
         setAllocation(null);
         setAsset(null);
-
         setError(
-          error instanceof Error
-            ? error.message
-            : "Không thể tải thông tin phân bổ."
+          err instanceof Error
+            ? err.message
+            : "Không thể tải chi tiết phân bổ."
         );
       } finally {
         if (isMounted) {
@@ -107,83 +133,96 @@ function AllocationDetailContent() {
       }
     }
 
-    loadAllocation();
+    loadDetail();
 
     return () => {
       isMounted = false;
     };
-  }, [allocationId, reloadKey]);
+  }, [id]);
 
-  function handleReload() {
-    setIsReady(false);
-    setError("");
-    setReloadKey((current) => current + 1);
-  }
+  useEffect(() => {
+    if (!showSuccess || !allocation) return;
+
+    const url = new URL(window.location.href);
+
+    if (url.searchParams.get("created") === "1") {
+      url.searchParams.delete("created");
+
+      window.history.replaceState(
+        window.history.state,
+        "",
+        url.pathname + url.search + url.hash
+      );
+    }
+
+    const timeout = window.setTimeout(() => {
+      setShowSuccess(false);
+    }, 5000);
+
+    return () => window.clearTimeout(timeout);
+  }, [showSuccess, allocation]);
+
+  const isDepartment = allocation?.target_type === "DEPARTMENT";
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-bold text-[#0F172A]">
-            Chi tiết phân bổ
-          </h1>
+    <>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-[28px] font-bold text-[#0F172A]">
+              Chi tiết phân bổ
+            </h1>
 
-          <p className="mt-1 text-sm text-[#64748B]">
-            Theo dõi thông tin phân bổ dự kiến
-            và trách nhiệm hiện tại.
-          </p>
-        </div>
+            <p className="mt-1 text-sm text-[#64748B]">
+              Xem thông tin phân bổ và thực hiện bàn giao tài sản.
+            </p>
+          </div>
 
-        <Link
-          href="/allocations"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
-        >
-          <span aria-hidden="true">←</span>
-          Quay lại
-        </Link>
-      </div>
-
-      {!isReady ? (
-        <div
-          className={`${sectionClass} py-8 text-center text-sm text-[#64748B]`}
-        >
-          Đang tải thông tin phân bổ...
-        </div>
-      ) : error || !allocation || !asset ? (
-        <div
-          role="alert"
-          className={`${sectionClass} py-8 text-center`}
-        >
-          <p className="text-sm text-red-600">
-            {error || "Không tìm thấy phiếu phân bổ."}
-          </p>
-
-          <button
-            type="button"
-            onClick={handleReload}
-            className="mt-4 rounded-md bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          <Link
+            href="/allocations"
+            className="inline-flex h-10 items-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
           >
-            Thử lại
-          </button>
+            <span aria-hidden="true">←</span>
+            Quay lại
+          </Link>
         </div>
-      ) : allocation.id !== allocationId ? (
-        <div
-          className={`${sectionClass} py-8 text-center text-sm text-[#64748B]`}
-        >
-          Đang tải thông tin phân bổ...
-        </div>
-      ) : (
-        <>
-          <section className={sectionClass}>
-            <div className="flex flex-wrap items-center justify-between gap-5">
-              <div className="flex flex-wrap items-start gap-x-20 gap-y-4">
-                <div>
-                  <p className={labelClass}>
-                    Trạng thái phân bổ
-                  </p>
 
+        {!isReady ? (
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+            Đang tải chi tiết phân bổ...
+          </div>
+        ) : error || !allocation ? (
+          <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center">
+            <h2 className="text-lg font-semibold text-[#0F172A]">
+              Không tìm thấy phiếu phân bổ
+            </h2>
+
+            <p className="mt-2 text-sm text-[#64748B]">
+              {error || "Phiếu phân bổ không tồn tại hoặc đã bị xóa."}
+            </p>
+
+            <Link
+              href="/allocations"
+              className="mt-5 inline-flex rounded-md bg-[#2563EB] px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              Về trang chọn tài sản
+            </Link>
+          </div>
+        ) : (
+          <>
+            <section className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+                <div>
+                  <p className="text-xs text-[#64748B]">Mã giao dịch</p>
+
+                  <h2 className="mt-1 text-lg font-bold text-[#0F172A]">
+                    {allocation.transaction_code}
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
                   <span
-                    className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+                    className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
                       allocation.receipt_result === "NOT_RECEIVED"
                         ? "bg-red-100 text-red-700"
                         : statusColors[allocation.status]
@@ -191,213 +230,167 @@ function AllocationDetailContent() {
                   >
                     {getTransactionStatusLabel(allocation)}
                   </span>
-                </div>
 
-                <div>
-                  <p className={labelClass}>
-                    Mã phân bổ
-                  </p>
-
-                  <p className="mt-1 text-xl font-semibold text-[#0F172A]">
-                    {allocation.allocation_code}
-                  </p>
-                </div>
-              </div>
-
-              {allocation.status === "DRAFT" && (
-                <Link
-                  href={`/handovers/new?allocationId=${encodeURIComponent(allocation.id)}`}
-                  className="inline-flex h-11 items-center justify-center rounded-md bg-[#2563EB] px-6 text-sm font-medium text-white hover:bg-blue-700"
-                >
-                  Lập phiếu bàn giao
-                </Link>
-              )}
-            </div>
-          </section>
-
-          <section className={sectionClass}>
-            <h2 className={titleClass}>
-              Thông tin tài sản
-            </h2>
-
-            <div className="mt-4 grid grid-cols-4 gap-5 pb-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
-              <div>
-                <p className={labelClass}>
-                  Mã tài sản
-                </p>
-
-                <p className={valueClass}>
-                  {asset.asset_code}
-                </p>
-              </div>
-
-              <div>
-                <p className={labelClass}>
-                  Tên tài sản
-                </p>
-
-                <p className={valueClass}>
-                  {asset.asset_name}
-                </p>
-              </div>
-
-              <div>
-                <p className={labelClass}>
-                  Loại thiết bị
-                </p>
-
-                <p className={valueClass}>
-                  {asset.category_name}
-                </p>
-              </div>
-
-              <div>
-                <p className={labelClass}>
-                  Trạng thái phân bổ hiện tại
-                </p>
-
-                <span
-                  className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs ${
-                    asset.lifecycle_status === "IN_USE"
-                      ? "bg-blue-100 text-blue-700"
-                      : "bg-slate-100 text-slate-600"
-                  }`}
-                >
-                  {lifecycleLabels[asset.lifecycle_status]}
-                </span>
-              </div>
-            </div>
-          </section>
-
-          <section className={sectionClass}>
-            <h2 className={titleClass}>
-              Thông tin phân bổ
-            </h2>
-
-            <div className="mt-4 grid grid-cols-2 gap-6 max-md:grid-cols-1">
-              {/* Trách nhiệm hiện tại lấy từ hồ sơ tài sản */}
-              <div className="space-y-5">
-                <h3 className="text-[13px] font-semibold text-[#64748B]">
-                  TRÁCH NHIỆM HIỆN TẠI
-                </h3>
-
-                <div>
-                  <p className={labelClass}>
-                    Đơn vị / người phụ trách
-                  </p>
-
-                  <p className={valueClass}>
-                    {[asset.department_name, asset.custodian_name]
-                      .filter(Boolean)
-                      .join(" / ") || "Chưa phân bổ"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className={labelClass}>
-                    Vị trí hiện tại
-                  </p>
-
-                  <p className={valueClass}>
-                    {asset.location_name || "Chưa xác định"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className={labelClass}>
-                    Thời điểm bắt đầu phụ trách
-                  </p>
-
-                  <p className={valueClass}>
-                    {asset.lifecycle_status === "IN_STOCK" &&
-                    asset.custodian_id === null
-                      ? "Chưa có hiệu lực"
-                      : "—"}
-                  </p>
+                  {allocation.status === "DRAFT" ? (
+                    <Link
+                      href={`/handovers/new?allocationId=${encodeURIComponent(allocation.id)}`}
+                      className="inline-flex h-10 items-center justify-center rounded-md bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-blue-700"
+                    >
+                      Tạo phiếu bàn giao
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/handovers/${encodeURIComponent(allocation.id)}`}
+                      className="inline-flex h-10 items-center justify-center rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
+                    >
+                      Xem phiếu bàn giao
+                    </Link>
+                  )}
                 </div>
               </div>
 
-              {/* Thông tin bên nhận theo phiếu phân bổ */}
-              <div className="space-y-5">
-                <h3 className="text-[13px] font-semibold text-[#2563EB]">
-                  BÊN NHẬN DỰ KIẾN
-                </h3>
+              <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
+                <InfoField
+                  label="Hình thức giao"
+                  value={allocationTargetLabels[allocation.target_type]}
+                />
 
-                {allocation.target_type === "DEPARTMENT" && (
-                  <div>
-                    <p className={labelClass}>
-                      Đơn vị tiếp nhận
-                    </p>
-
-                    <p className={valueClass}>
-                      {allocation.department_name || "—"}
-                    </p>
-                  </div>
+                {isDepartment && (
+                  <InfoField
+                    label="Đơn vị tiếp nhận"
+                    value={allocation.department_name}
+                  />
                 )}
 
-                <div>
-                  <p className={labelClass}>
-                    {allocation.target_type === "DEPARTMENT"
-                      ? "Người phụ trách đại diện"
-                      : "Người nhận"}
-                  </p>
+                <InfoField
+                  label={
+                    isDepartment ? "Người phụ trách đại diện" : "Người nhận"
+                  }
+                  value={allocation.custodian_name}
+                />
 
-                  <p className={valueClass}>
-                    {allocation.custodian_name || "—"}
-                  </p>
-                </div>
+                <InfoField
+                  label="Vị trí sử dụng"
+                  value={allocation.location_name}
+                />
 
-                <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-                  <div>
-                    <p className={labelClass}>
-                      Vị trí sử dụng dự kiến
-                    </p>
+                <InfoField
+                  label="Thời điểm dự kiến bàn giao"
+                  value={formatDateTime(allocation.planned_at)}
+                />
 
-                    <p className={valueClass}>
-                      {allocation.location_name || "—"}
-                    </p>
-                  </div>
+                <InfoField
+                  label="Người tạo"
+                  value={allocation.created_by}
+                />
 
-                  <div>
-                    <p className={labelClass}>
-                      Thời điểm dự kiến bàn giao
-                    </p>
-
-                    <p className={valueClass}>
-                      {formatDateTime(allocation.planned_at)}
-                    </p>
-                  </div>
-                </div>
+                <InfoField
+                  label="Thời điểm tạo"
+                  value={formatDateTime(allocation.created_at)}
+                />
               </div>
-            </div>
-          </section>
+            </section>
 
-          <section className="rounded-lg border border-[#E2E8F0] bg-white px-5 py-3">
-            <div className="flex items-start gap-3 rounded-md border border-blue-100 bg-blue-50 px-4 py-3">
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                className="shrink-0 text-[#2563EB]"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 11v5M12 8h.01" />
-              </svg>
+            <section className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+                <h2 className="text-lg font-semibold text-[#0F172A]">
+                  Thông tin tài sản
+                </h2>
 
-              <p className="text-[13px] leading-5 text-[#64748B]">
-                Thông tin dự kiến chỉ trở thành
-                thông tin hiện tại khi xác nhận
-                tiếp nhận hợp lệ.
-              </p>
-            </div>
-          </section>
-        </>
+                {asset && (
+                  <Link
+                    href={`/assets/${encodeURIComponent(asset.id)}`}
+                    className="text-sm font-medium text-[#2563EB] hover:underline"
+                  >
+                    Xem hồ sơ tài sản
+                  </Link>
+                )}
+              </div>
+
+              {asset ? (
+                <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <InfoField label="Mã tài sản" value={asset.asset_code} />
+                  <InfoField label="Tên tài sản" value={asset.asset_name} />
+
+                  <div>
+                    <p className="mb-1 text-xs text-[#64748B]">
+                      Tình trạng kỹ thuật
+                    </p>
+                    <span
+                      className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+                        conditionColors[asset.condition_status]
+                      }`}
+                    >
+                      {conditionLabels[asset.condition_status]}
+                    </span>
+                  </div>
+
+                  <div>
+                    <p className="mb-1 text-xs text-[#64748B]">
+                      Trạng thái vòng đời
+                    </p>
+                    <span
+                      className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${
+                        lifecycleColors[asset.lifecycle_status]
+                      }`}
+                    >
+                      {lifecycleLabels[asset.lifecycle_status]}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-[#64748B]">
+                  Không tìm thấy thông tin tài sản tương ứng.
+                </p>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+
+      {showSuccess && allocation && (
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-50 flex w-[360px] max-w-[calc(100vw-3rem)] items-start gap-3 rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-xl"
+        >
+          <div
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700"
+          >
+            ✓
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[#0F172A]">
+              Tạo phân bổ thành công
+            </p>
+
+            <p className="mt-1 text-xs text-[#64748B]">
+              Phiếu {allocation.transaction_code} đã được lưu.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Đóng thông báo"
+            onClick={() => setShowSuccess(false)}
+            className="text-lg leading-none text-[#64748B] hover:text-[#0F172A]"
+          >
+            ×
+          </button>
+        </div>
       )}
-    </div>
+    </>
+  );
+}
+
+function AllocationDetailPageContent() {
+  const params = useParams<{ id: string }>();
+
+  return (
+    <AssetLayout>
+      <AllocationDetailContent key={params.id} id={params.id} />
+    </AssetLayout>
   );
 }
 
@@ -405,14 +398,12 @@ export default function AllocationDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
-          Đang tải thông tin phân bổ...
+        <div className="min-h-screen bg-[#F5F7FA] p-8 text-center text-sm text-[#64748B]">
+          Đang tải chi tiết phân bổ...
         </div>
       }
     >
-      <AssetLayout>
-        <AllocationDetailContent />
-      </AssetLayout>
+      <AllocationDetailPageContent />
     </Suspense>
   );
 }

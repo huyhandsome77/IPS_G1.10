@@ -1,7 +1,7 @@
 /**
  * Tầng Tích hợp FE/BE (API Client & Data Mapper)
  * Dự án: IPS_G1.10 - Security Asset Management System
- * Task: G1GO-14 & G1GO-26 (Trần Nguyễn Hữu Trí)
+ * Task: G1GO-14, G1GO-26 & G1GO-46 (Trần Nguyễn Hữu Trí)
  */
 
 import {
@@ -26,13 +26,7 @@ import {
   specLabels as defaultSpecLabels,
 } from "@/components/assets/mockData";
 
-/**
- * Header xác thực người dùng mặc định trong môi trường Development (G1GO-21 / G1GO-25)
- */
-const DEFAULT_DEV_USER_ID =
-  typeof process !== "undefined" && process.env.NEXT_PUBLIC_DEV_USER_ID
-    ? process.env.NEXT_PUBLIC_DEV_USER_ID
-    : "1";
+import { authorizedFetch } from "@/lib/api/auth";
 
 /**
  * Bản đồ ánh xạ Nhóm tài sản cha theo mã hoặc tên danh mục khi danh mục không có parentId trực tiếp
@@ -166,14 +160,12 @@ export async function fetchAssetCatalogs(): Promise<{
   specLabels: Record<string, string>;
 }> {
   const [catRes, modRes] = await Promise.all([
-    fetch("/api/categories?isActive=true&includeSpecs=true", {
+    authorizedFetch("/api/categories?isActive=true&includeSpecs=true", {
       method: "GET",
-      headers: { Accept: "application/json" },
       cache: "no-store",
     }),
-    fetch("/api/models?isActive=true", {
+    authorizedFetch("/api/models?isActive=true", {
       method: "GET",
-      headers: { Accept: "application/json" },
       cache: "no-store",
     }),
   ]);
@@ -270,9 +262,8 @@ export async function fetchAssetCatalogs(): Promise<{
  * Lấy danh sách toàn bộ hồ sơ tài sản từ GET /api/assets
  */
 export async function fetchAssetsList(): Promise<UIAsset[]> {
-  const response = await fetch("/api/assets", {
+  const response = await authorizedFetch("/api/assets", {
     method: "GET",
-    headers: { Accept: "application/json" },
     cache: "no-store",
   });
 
@@ -296,9 +287,8 @@ export async function fetchAssetsList(): Promise<UIAsset[]> {
  * Lấy thông tin chi tiết 1 hồ sơ tài sản theo ID từ GET /api/assets/[id]
  */
 export async function fetchAssetDetailById(id: string): Promise<UIAsset | null> {
-  const response = await fetch(`/api/assets/${encodeURIComponent(id)}`, {
+  const response = await authorizedFetch(`/api/assets/${encodeURIComponent(id)}`, {
     method: "GET",
-    headers: { Accept: "application/json" },
     cache: "no-store",
   });
 
@@ -361,12 +351,10 @@ export async function createAssetProfile(
     specifications: specItems,
   };
 
-  const response = await fetch("/api/assets", {
+  const response = await authorizedFetch("/api/assets", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json",
-      "x-user-id": DEFAULT_DEV_USER_ID,
     },
     body: JSON.stringify(payload),
   });
@@ -391,7 +379,6 @@ export async function createAssetProfile(
     } else if (code === "CATEGORY_INACTIVE") {
       fieldErrors.category_id = message;
     } else if (code === "REQUIRED_SPECIFICATION_MISSING" && categoryOption) {
-      // Tìm trường thông số bắt buộc bị thiếu dựa trên thông báo lỗi
       for (const reqKey of categoryOption.required) {
         const label = categoryOption.specLabels[reqKey] || reqKey;
         if (message.includes(label)) {

@@ -35,7 +35,7 @@ export default function ReceiptResult({
           <Notice variant="success">
             Đã xác nhận tiếp nhận thành công.
             Trách nhiệm quản lý tài sản đã được cập nhật
-            trong dữ liệu mô phỏng.
+            trong hệ thống.
           </Notice>
         ) : isNotReceived ? (
           <Notice variant="error">
@@ -104,7 +104,7 @@ export default function ReceiptResult({
             }
           >
             {isReceived
-              ? "Đã chuyển sang bên nhận (demo)"
+              ? "Đã chuyển sang bên nhận"
               : "Chưa chuyển sang bên nhận"}
           </span>
         </InfoField>

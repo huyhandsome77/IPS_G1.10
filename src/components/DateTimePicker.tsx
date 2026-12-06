@@ -261,7 +261,6 @@ export default function DateTimePicker({
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         aria-controls={isOpen ? `${id}-picker` : undefined}
-        aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
         onClick={handleOpen}
         className={`flex h-10 w-full items-center justify-between rounded-md border bg-white px-3 text-left text-sm outline-none focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 ${
