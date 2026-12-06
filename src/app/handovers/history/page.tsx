@@ -135,7 +135,7 @@ function HandoverHistoryContent() {
           </h1>
 
           <p className="mt-1 text-sm text-[#64748B]">
-            {asset && asset.id === assetId
+            {asset && (asset.id === assetId || asset.asset_code === assetId)
               ? `${asset.asset_code} – ${asset.asset_name}`
               : "Theo dõi lịch sử phân bổ và bàn giao tài sản."}
           </p>
@@ -181,7 +181,7 @@ function HandoverHistoryContent() {
             )}
           </div>
         </div>
-      ) : asset.id !== assetId ? (
+      ) : asset.id !== assetId && asset.asset_code !== assetId ? (
         <div
           className={`${sectionClass} py-8 text-center text-sm text-[#64748B]`}
         >

@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { unstable_rethrow } from "next/navigation";
 import { prisma } from "@/app/api/_lib/prisma";
 import { resolveAuthenticatedUserId } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
@@ -81,6 +82,8 @@ export async function GET(request: NextRequest) {
       200
     );
   } catch (error) {
+    unstable_rethrow(error);
+
     if (error instanceof AppError) {
       return errorResponse(error.message, error.code, null, null, error.statusCode);
     }

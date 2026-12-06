@@ -178,7 +178,7 @@ function HandoverDetailContent({ id }: { id: string }) {
   );
 
   return (
-    <AssetLayout>
+    <>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -387,14 +387,18 @@ function HandoverDetailContent({ id }: { id: string }) {
           </button>
         </div>
       )}
-    </AssetLayout>
+    </>
   );
 }
 
 function HandoverDetailPageContent() {
   const params = useParams<{ id: string }>();
 
-  return <HandoverDetailContent key={params.id} id={params.id} />;
+  return (
+    <AssetLayout>
+      <HandoverDetailContent key={params.id} id={params.id} />
+    </AssetLayout>
+  );
 }
 
 export default function HandoverDetailPage() {

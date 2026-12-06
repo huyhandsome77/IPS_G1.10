@@ -186,7 +186,7 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
     : Object.keys(asset?.specifications ?? {});
 
   return (
-    <AssetLayout>
+    <>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -427,7 +427,7 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
           </button>
         </div>
       )}
-    </AssetLayout>
+    </>
   );
 }
 
@@ -435,10 +435,12 @@ function AssetDetailPageContent() {
   const params = useParams<{ id: string }>();
 
   return (
-    <AssetDetailContent
-      key={params.id}
-      assetId={params.id}
-    />
+    <AssetLayout>
+      <AssetDetailContent
+        key={params.id}
+        assetId={params.id}
+      />
+    </AssetLayout>
   );
 }
 

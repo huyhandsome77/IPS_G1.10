@@ -165,7 +165,7 @@ function AllocationDetailContent({ id }: { id: string }) {
   const isDepartment = allocation?.target_type === "DEPARTMENT";
 
   return (
-    <AssetLayout>
+    <>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -380,14 +380,18 @@ function AllocationDetailContent({ id }: { id: string }) {
           </button>
         </div>
       )}
-    </AssetLayout>
+    </>
   );
 }
 
 function AllocationDetailPageContent() {
   const params = useParams<{ id: string }>();
 
-  return <AllocationDetailContent key={params.id} id={params.id} />;
+  return (
+    <AssetLayout>
+      <AllocationDetailContent key={params.id} id={params.id} />
+    </AssetLayout>
+  );
 }
 
 export default function AllocationDetailPage() {

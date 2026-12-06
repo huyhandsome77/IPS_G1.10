@@ -40,7 +40,7 @@ function areFiltersEmpty(filters: AssetFilters): boolean {
   return Object.values(filters).every((value) => value === "");
 }
 
-export default function AssetsPage() {
+function AssetsPageContent() {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [catalogCategories, setCatalogCategories] = useState<
     UICategoryOption[]
@@ -166,8 +166,7 @@ export default function AssetsPage() {
   }, [appliedFilters, assets]);
 
   return (
-    <AssetLayout>
-      <div className="space-y-6">
+    <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-[28px] font-bold text-[#0F172A]">
@@ -206,7 +205,14 @@ export default function AssetsPage() {
             pageSize={10}
           />
         )}
-      </div>
+    </div>
+  );
+}
+
+export default function AssetsPage() {
+  return (
+    <AssetLayout>
+      <AssetsPageContent />
     </AssetLayout>
   );
 }

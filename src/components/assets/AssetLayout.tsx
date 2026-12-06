@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 
 import {
   fetchCurrentUser,
@@ -676,7 +676,7 @@ export default function AssetLayout({
             ) : !session ? (
               <LoginGate onSuccess={() => {}} />
             ) : (
-              children
+              <Fragment key={session.user.id}>{children}</Fragment>
             )}
           </div>
         </main>

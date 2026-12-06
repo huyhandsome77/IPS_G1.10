@@ -19,7 +19,7 @@ import { fetchHandovers } from "@/lib/api/allocations";
 
 import type { UIAsset } from "@/types/asset";
 
-export default function HandoversPage() {
+function HandoversContent() {
   const [handovers, setHandovers] = useState<Handover[]>([]);
   const [assets, setAssets] = useState<UIAsset[]>([]);
 
@@ -104,8 +104,7 @@ export default function HandoversPage() {
   }
 
   return (
-    <AssetLayout>
-      <div className="space-y-5">
+    <div className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-[28px] font-bold text-[#0F172A]">
@@ -198,7 +197,14 @@ export default function HandoversPage() {
           error={error}
           onReload={handleReload}
         />
-      </div>
+    </div>
+  );
+}
+
+export default function HandoversPage() {
+  return (
+    <AssetLayout>
+      <HandoversContent />
     </AssetLayout>
   );
 }

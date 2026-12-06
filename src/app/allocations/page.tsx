@@ -13,7 +13,7 @@ import { fetchEligibleAssets } from "@/lib/api/allocations";
 
 import type { UIAsset } from "@/types/asset";
 
-export default function AllocationsPage() {
+function AllocationsContent() {
   const [assets, setAssets] = useState<UIAsset[]>([]);
   const [eligibleAssetIds, setEligibleAssetIds] = useState<Set<string>>(
     () => new Set()
@@ -91,8 +91,7 @@ export default function AllocationsPage() {
   }
 
   return (
-    <AssetLayout>
-      <div className="space-y-5">
+    <div className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-[28px] font-bold text-[#0F172A]">
@@ -194,7 +193,14 @@ export default function AllocationsPage() {
             eligibleAssetIds={eligibleAssetIds}
           />
         )}
-      </div>
+    </div>
+  );
+}
+
+export default function AllocationsPage() {
+  return (
+    <AssetLayout>
+      <AllocationsContent />
     </AssetLayout>
   );
 }
