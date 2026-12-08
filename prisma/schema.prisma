@@ -15,20 +15,20 @@ enum AssetStatus {
 }
 
 model Department {
-  id                   BigInt                 @id @default(autoincrement())
-  parentId             BigInt?                @map("parent_id")
-  departmentCode       String                 @unique(map: "departments_department_code_key") @map("department_code") @db.VarChar(50)
-  departmentName       String                 @map("department_name") @db.VarChar(150)
-  isActive             Boolean                @default(true) @map("is_active")
-  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                    BigInt                 @id @default(autoincrement())
+  parentId              BigInt?                @map("parent_id")
+  departmentCode        String                 @unique(map: "departments_department_code_key") @map("department_code") @db.VarChar(50)
+  departmentName        String                 @map("department_name") @db.VarChar(150)
+  isActive              Boolean                @default(true) @map("is_active")
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   // A self relation does not prevent multi-level cycles; validate tree edits in a transaction.
-  parent               Department?            @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  children             Department[]           @relation("DepartmentTree")
-  users                User[]
-  assets               Asset[]
-  transactionItemsFrom AssetTransactionItem[] @relation("AssetTransactionItemFromDepartment")
-  transactionItemsTo   AssetTransactionItem[] @relation("AssetTransactionItemToDepartment")
+  parent                Department?            @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children              Department[]           @relation("DepartmentTree")
+  users                 User[]
+  assets                Asset[]
+  transactionItemsFrom  AssetTransactionItem[] @relation("AssetTransactionItemFromDepartment")
+  transactionItemsTo    AssetTransactionItem[] @relation("AssetTransactionItemToDepartment")
   permissionScopeGrants PermissionScopeGrant[]
 
   @@index([parentId], map: "departments_parent_id_idx")
@@ -79,6 +79,7 @@ model User {
   createdAssetTransactions   AssetTransaction[]     @relation("AssetTransactionCreator")
   completedAssetTransactions AssetTransaction[]     @relation("AssetTransactionCompleter")
   receivedAssetTransactions  AssetTransaction[]     @relation("AssetTransactionReceiver")
+  expectedAssetTransactions  AssetTransaction[]     @relation("AssetTransactionExpectedReceiver")
   handoverAssetTransactions  AssetTransaction[]     @relation("AssetTransactionHandover")
   respondedAssetTransactions AssetTransaction[]     @relation("AssetTransactionResponder")
   transactionItemsFrom       AssetTransactionItem[] @relation("AssetTransactionItemFromCustodian")
@@ -327,13 +328,13 @@ model AssetHistory {
   @@map("asset_histories")
 }
 
-// SQL-only CHECKs also enforce handover details for sent/completed ALLOCATION,
-// response metadata, a nonblank NOT_RECEIVED reason, matching successful receipt,
-// and receipt/completion metadata for completed ALLOCATION.
+// SQL-only CHECKs enforce handover/receipt metadata. Sprint 4 also requires an
+// expected receiver for submitted TRANSFER/RECOVERY; ALLOCATION remains unchanged.
+// SQL triggers serialize PENDING reservations on assets, across transaction types.
 model AssetTransaction {
   id                 BigInt    @id @default(autoincrement())
   transactionCode    String    @unique(map: "asset_transactions_transaction_code_key") @map("transaction_code") @db.VarChar(50)
-  // SQL CHECK: ALLOCATION, TRANSFER, RECOVERY, RETIREMENT. Sprint 3 implements ALLOCATION only.
+  // SQL CHECK: ALLOCATION, TRANSFER, RECOVERY, RETIREMENT, LOCATION_CHANGE.
   transactionType    String    @map("transaction_type") @db.VarChar(20)
   // SQL CHECK: DRAFT, PENDING, COMPLETED, CANCELLED.
   status             String    @default("DRAFT") @db.VarChar(20)
@@ -346,6 +347,8 @@ model AssetTransaction {
   receivedBy         BigInt?   @map("received_by")
   receivedAt         DateTime? @map("received_at") @db.Timestamptz(6)
   handoverBy         BigInt?   @map("handover_by")
+  // Nullable for existing Sprint 3 rows and drafts; not necessarily receivedBy (substitution).
+  expectedReceiverId BigInt?   @map("expected_receiver_id")
   expectedHandoverAt DateTime? @map("expected_handover_at") @db.Timestamptz(6)
   // SQL CHECK: DEPARTMENT, INDIVIDUAL, or NULL.
   allocationType     String?   @map("allocation_type") @db.VarChar(20)
@@ -355,16 +358,18 @@ model AssetTransaction {
   respondedBy        BigInt?   @map("responded_by")
   respondedAt        DateTime? @map("responded_at") @db.Timestamptz(6)
 
-  creator   User                   @relation("AssetTransactionCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  completer User?                  @relation("AssetTransactionCompleter", fields: [completedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  receiver  User?                  @relation("AssetTransactionReceiver", fields: [receivedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  handover  User?                  @relation("AssetTransactionHandover", fields: [handoverBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  responder User?                  @relation("AssetTransactionResponder", fields: [respondedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  creator          User                   @relation("AssetTransactionCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  completer        User?                  @relation("AssetTransactionCompleter", fields: [completedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  receiver         User?                  @relation("AssetTransactionReceiver", fields: [receivedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  expectedReceiver User?                  @relation("AssetTransactionExpectedReceiver", fields: [expectedReceiverId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  handover         User?                  @relation("AssetTransactionHandover", fields: [handoverBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  responder        User?                  @relation("AssetTransactionResponder", fields: [respondedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
   // Keep 1-N; the Sprint 3 single-asset submission limit belongs in business validation.
-  items     AssetTransactionItem[]
+  items            AssetTransactionItem[]
 
   @@index([transactionType, status], map: "asset_transactions_transaction_type_status_idx")
   @@index([createdAt], map: "asset_transactions_created_at_idx")
+  @@index([expectedReceiverId], map: "asset_transactions_expected_receiver_id_idx")
   @@map("asset_transactions")
 }
 

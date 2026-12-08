@@ -245,7 +245,8 @@ test('PostgreSQL: inactive recipient, handover user, department and location rej
 });
 for (const type of ['TRANSFER', 'RECOVERY']) test(`PostgreSQL: pending ${type} conflicts with allocation`, { skip }, async () => {
   const a = await asset(); await db.assetTransaction.create({ data: { transactionCode: `${prefix}-${type}`, transactionType: type,
-    status: 'PENDING', createdBy: creator.id, items: { create: { assetId: a.id } } } });
+    status: 'PENDING', createdBy: creator.id, handoverBy: creator.id, expectedReceiverId: recipient.id,
+    expectedHandoverAt: new Date('2026-12-07T02:00:00Z'), items: { create: { assetId: a.id } } } });
   await assert.rejects(svc.create(creator.id, input(a)), { code: 'ASSET_PENDING_TRANSACTION' });
   assert.deepEqual(await db.asset.findUnique({ where: { id: a.id } }), a);
 });
@@ -339,13 +340,21 @@ test('PostgreSQL concurrency: NOT_RECEIVED wins against RECEIVED with no usage/h
   assert.equal(state.header.items[0].conditionAfter, null);
   assert.equal(await db.assetTransaction.count({ where: { status: 'PENDING', items: { some: { assetId: a.id } } } }), 0);
 });
-for (const operation of ['PATCH', 'DELETE']) test(`PostgreSQL concurrency: Sprint 2 ${operation} wins before RECEIVED`, { skip }, async () => {
+for (const operation of ['PATCH', 'DELETE']) test(`PostgreSQL concurrency: Sprint 2 ${operation} locks before RECEIVED`, { skip }, async () => {
   const a = await asset(); const t = await pending(a);
   const auth = await requireAssetProfileWriteAuthorization(creator.id, operation === 'PATCH' ? 'asset.update' : 'asset.delete', db, svc.policy);
   const results = await proveContention(db, db2, observer, 'assets',
     (client) => operation === 'PATCH' ? new AssetRepository(client).updateAssetWithSpecificationsAndHistory(a.id, { conditionStatus: 'BROKEN' }, creator.id, undefined, undefined, auth)
       : new AssetRepository(client).softDeleteAssetWithHistory(a.id, creator.id, auth),
     (client) => new AllocationService(client, svc.policy).receipt(recipient.id, BigInt(t.id), { result: 'RECEIVED', conditionAfter: 'GOOD' }));
+  if (operation === 'DELETE') {
+    // Current Sprint 3 repository already refuses deletion while PENDING.
+    // Taking the asset lock first must not bypass that existing business guard.
+    assert.equal(results[0].status, 'rejected'); assert.equal(results[0].reason.code, 'ASSET_IN_USE');
+    assert.equal(results[1].status, 'fulfilled'); await assertReceived(a, t);
+    assert.equal((await snapshot(a, t)).asset.deletedAt, null);
+    return;
+  }
   assert.equal(results[0].status, 'fulfilled'); assert.equal(results[1].status, 'rejected');
   assert.equal(results[1].reason.code, operation === 'PATCH' ? 'ASSET_CONDITION_BLOCKED' : 'ASSET_NOT_ELIGIBLE');
   const state = await snapshot(a, t); assert.equal(state.header.status, 'PENDING'); assert.equal(state.header.receiptResult, null);
