@@ -1,0 +1,122 @@
+{
+  "task": "G1GO-72",
+  "title": "Xay dung va tich hop phan quyen Backend",
+  "generatedAt": "2026-12-10T06:16:00Z",
+  "git": {
+    "branch": "feat/backend-authorization",
+    "baseBranch": "main",
+    "baseCommit": "d89f96c",
+    "migrationsAppliedInBase": 6,
+    "unmergedSprint4MigrationBranch": "origin/feat/asset-movement-db",
+    "unmergedSprint4Migration": "20261208000000_add_asset_movement_sprint4"
+  },
+  "checks": {
+    "prismaValidate": "PASS",
+    "prismaGenerate": "PASS",
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "build": "PASS"
+  },
+  "suites": {
+    "offline": {
+      "command": "npm run test:offline",
+      "total": 394,
+      "pass": 355,
+      "fail": 0,
+      "skipped": 39,
+      "evidence": "docs/reports/evidence/G1GO-72/offline.txt"
+    },
+    "postgres": {
+      "command": "npm run test:postgres",
+      "total": 30,
+      "pass": 29,
+      "fail": 0,
+      "skipped": 1,
+      "skippedReason": "BLOCKED: API-11 CANCEL vs RECEIVED disabled until cancellation permission and audit exist (B06)",
+      "evidence": "docs/reports/evidence/G1GO-72/postgres.txt"
+    },
+    "authorization": {
+      "command": "npm run test:authorization",
+      "total": 27,
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0,
+      "breakdown": {
+        "offlineCases": 18,
+        "postgresCases": 9
+      },
+      "evidence": "docs/reports/evidence/G1GO-72/postgres.txt"
+    },
+    "nextHttp": {
+      "command": "npm run test:authorization:http",
+      "total": 26,
+      "pass": 26,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "docs/reports/evidence/G1GO-72/next-http.txt"
+    },
+    "nonOwnerHttpRls": {
+      "command": "npm run test:authorization:nonowner",
+      "total": 27,
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0,
+      "runtimeRoleVerified": {
+        "isSuperuser": false,
+        "canInherit": false,
+        "bypassRls": false,
+        "ownsRbacTables": false,
+        "rlsEnabledOnAll5RbacTables": true,
+        "rlsDenyByDefaultZeroRows": true,
+        "forShareLockingVerified": true,
+        "unauthorizedUpdateBlockedByRls": true,
+        "unauthorizedDeleteDenied": true
+      },
+      "evidence": "docs/reports/evidence/G1GO-72/nonowner-http.txt"
+    }
+  },
+  "readiness": {
+    "status": "READY_READ_ONLY",
+    "postgresMajor": 17,
+    "migrations": 6,
+    "checksumsMatch": true,
+    "connectionRole": {
+      "isSuperuser": false,
+      "bypassRls": false,
+      "ownsRbacTables": false
+    },
+    "evidence": "docs/reports/evidence/G1GO-72/readiness.txt"
+  },
+  "inventory": {
+    "target": "isolated-local-pg17-test-db",
+    "sharedSupabaseInventoryRun": false,
+    "rolesCount": 6,
+    "permissionsCount": 18,
+    "grantsCount": 527,
+    "findingsCount": 180,
+    "criticalFindings": 120,
+    "highFindings": 48,
+    "recommendationsCount": 128,
+    "evidence": "docs/reports/evidence/G1GO-72/inventory.json"
+  },
+  "fr03Status": {
+    "runtimeApisImplemented": false,
+    "contractStatus": "RESERVED_NOT_ENABLED",
+    "reservedPermissionsCount": 16,
+    "noSubstituteReceipt": true,
+    "receiptActorCondition": "actorId === expectedReceiverId",
+    "testsRun": "STATIC_CONTRACT_ONLY"
+  },
+  "openBlockers": [
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B08",
+    "B09",
+    "B10",
+    "B11"
+  ]
+}

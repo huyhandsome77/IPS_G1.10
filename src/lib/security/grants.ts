@@ -1,13 +1,26 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { AppError } from "../errors";
+import permissionContract from "./permission-contract.json";
 
 export const PERMISSIONS = ["asset.read", "asset.create", "asset.update", "asset.delete",
   "category.read", "category.create", "model.read", "model.create", "asset.allocation.read", "asset.allocation.create", "asset.allocation.update",
   "asset.allocation.cancel", "asset.allocation.represent", "asset.handover.read", "asset.handover.create",
   "asset.handover.deliver", "asset.handover.receive", "asset.allocation.history.read"] as const;
 export type Permission = typeof PERMISSIONS[number];
+export type ScopeType = "ALL" | "DEPARTMENT_TREE" | "DEPARTMENT" | "SELF";
+export type CanonicalRole = keyof typeof permissionContract.roles;
 export type SecurityDb = Prisma.TransactionClient | PrismaClient;
-export type ScopeGrant = { permission: Permission; scope: "ALL" | "DEPARTMENT_TREE" | "DEPARTMENT" | "SELF"; departmentId?: bigint };
+export type ScopeGrant = {
+  permission: Permission;
+  scope: ScopeType;
+  departmentId?: bigint;
+  roleCode?: string;
+};
+export interface ResolvedScope {
+  all: boolean;
+  self: boolean;
+  departments: bigint[];
+}
 export interface PermissionGrantSource {
   // Adapter must join active roles/permissions, filter revocation/expiry and use
   // THIS client. JWT/client role metadata is not an authorization data source.
@@ -24,14 +37,83 @@ export interface CompiledAccess {
   transactions: Prisma.AssetTransactionWhereInput;
   // Transaction-bound access only; never a warehouse asset-list scope.
   transactionAssets?: Prisma.AssetWhereInput;
+  // Strict FULL ticket scope: covers both source AND destination of every item.
+  fullTransactions?: Prisma.AssetTransactionWhereInput;
+  // PERSONAL ticket scope: actor is personally involved on the ticket.
+  personalTransactions?: Prisma.AssetTransactionWhereInput;
+  // Structured resolved scope for O(1) in-memory FULL/PERSONAL classification.
+  resolvedScope?: ResolvedScope;
 }
-const VALID_SCOPES = new Set(["ALL", "SELF", "DEPARTMENT", "DEPARTMENT_TREE"]);
+
+const VALID_SCOPES = new Set<string>(["ALL", "SELF", "DEPARTMENT", "DEPARTMENT_TREE"]);
 const MAX_BIGINT = BigInt("9223372036854775807");
+
+const ROLE_ALIAS_MAP = new Map<string, CanonicalRole>();
+const ROLE_ALLOWED_SCOPES = new Map<CanonicalRole, Map<Permission, ReadonlySet<ScopeType>>>();
+const ENABLED_PERMISSION_SET = new Set<Permission>();
+const BLOCKED_PERMISSION_SET = new Set<Permission>();
+
+for (const [permission, meta] of Object.entries(permissionContract.permissions) as Array<
+  [Permission, { status: string }]
+>) {
+  if (meta.status === "ENABLED") {
+    ENABLED_PERMISSION_SET.add(permission);
+  } else {
+    BLOCKED_PERMISSION_SET.add(permission);
+  }
+}
+
+for (const [roleCode, roleSpec] of Object.entries(permissionContract.roles) as Array<
+  [CanonicalRole, { aliases: string[]; allowedPermissions: Record<string, string[]> }]
+>) {
+  ROLE_ALIAS_MAP.set(roleCode, roleCode);
+  for (const alias of roleSpec.aliases) {
+    ROLE_ALIAS_MAP.set(alias, roleCode);
+  }
+  const permMap = new Map<Permission, ReadonlySet<ScopeType>>();
+  for (const [permission, scopes] of Object.entries(roleSpec.allowedPermissions) as Array<[Permission, ScopeType[]]>) {
+    if (ENABLED_PERMISSION_SET.has(permission)) {
+      permMap.set(permission, new Set<ScopeType>(scopes));
+    }
+  }
+  ROLE_ALLOWED_SCOPES.set(roleCode, permMap);
+}
+
+export const PERMISSION_CONTRACT = permissionContract;
+export const ENABLED_RUNTIME_PERMISSIONS: readonly Permission[] = Object.freeze(
+  PERMISSIONS.filter((code) => ENABLED_PERMISSION_SET.has(code))
+);
+export const BLOCKED_RUNTIME_PERMISSIONS: readonly Permission[] = Object.freeze(
+  PERMISSIONS.filter((code) => BLOCKED_PERMISSION_SET.has(code))
+);
+
+export function resolveCanonicalRoleCode(roleCode: string): CanonicalRole | null {
+  if (typeof roleCode !== "string" || roleCode.length === 0) return null;
+  return ROLE_ALIAS_MAP.get(roleCode) ?? null;
+}
+
+export function isPermissionEnabled(permission: string): permission is Permission {
+  return ENABLED_PERMISSION_SET.has(permission as Permission);
+}
+
+export function isPermissionBlocked(permission: string): permission is Permission {
+  return BLOCKED_PERMISSION_SET.has(permission as Permission);
+}
+
+export function isRoleGrantAllowed(roleCode: string, permission: Permission, scope: ScopeType): boolean {
+  if (!isPermissionEnabled(permission)) return false;
+  const canonical = resolveCanonicalRoleCode(roleCode);
+  if (!canonical) return false;
+  const allowedScopes = ROLE_ALLOWED_SCOPES.get(canonical)?.get(permission);
+  return allowedScopes ? allowedScopes.has(scope) : false;
+}
 
 function validateGrantStructure(grant: ScopeGrant, allowedPermissions: ReadonlySet<Permission>, expectedPermission?: Permission) {
   if (!grant || !allowedPermissions.has(grant.permission) || (expectedPermission && grant.permission !== expectedPermission)
     || !VALID_SCOPES.has(grant.scope))
     throw new AppError("Invalid permission/scope grant.", 403, "INVALID_SECURITY_GRANT");
+  if (grant.roleCode !== undefined && (typeof grant.roleCode !== "string" || !grant.roleCode.trim()))
+    throw new AppError("Invalid role code on permission grant.", 403, "INVALID_SECURITY_GRANT");
   if (grant.scope === "ALL" || grant.scope === "SELF") {
     if (grant.departmentId !== undefined) throw new AppError("Invalid scope grant.", 403, "INVALID_SECURITY_GRANT");
     return;
@@ -56,13 +138,34 @@ async function expandActiveDepartmentTree(db: SecurityDb, rootId: bigint): Promi
   return [...seen];
 }
 
-export async function loadScopes(db: SecurityDb, source: PermissionGrantSource, userId: bigint, permission: Permission) {
+export async function loadScopes(
+  db: SecurityDb,
+  source: PermissionGrantSource,
+  userId: bigint,
+  permission: Permission
+): Promise<ResolvedScope> {
+  if (source === missingGrantSource) {
+    await source.load(db, userId, permission);
+  }
+  if (!isPermissionEnabled(permission)) {
+    throw new AppError("Permission is disabled by authorization policy.", 403, "FORBIDDEN");
+  }
   const grants = await source.load(db, userId, permission);
   if (!Array.isArray(grants) || !grants.length) throw new AppError("Permission is not granted.", 403, "FORBIDDEN");
   const allowed = new Set<Permission>([permission]);
-  const departments = new Set<bigint>(); let all = false, self = false;
+  const departments = new Set<bigint>();
+  let all = false;
+  let self = false;
+  let effectiveCount = 0;
+
   for (const grant of grants) {
     validateGrantStructure(grant, allowed, permission);
+    // Drop grants disallowed for their issuing role at the role edge (e.g. stale ADMIN
+    // grants or misconfigured NPT broad grants) without letting them escalate scope.
+    if (grant.roleCode !== undefined && !isRoleGrantAllowed(grant.roleCode, grant.permission, grant.scope)) {
+      continue;
+    }
+    effectiveCount++;
     if (grant.scope === "ALL") { all = true; continue; }
     if (grant.scope === "SELF") { self = true; continue; }
     const departmentId = grant.departmentId as bigint;
@@ -73,36 +176,46 @@ export async function loadScopes(db: SecurityDb, source: PermissionGrantSource, 
       for (const id of await expandActiveDepartmentTree(db, root.id)) departments.add(id);
     }
   }
+  if (effectiveCount === 0) throw new AppError("Permission is not granted.", 403, "FORBIDDEN");
   return { all, self, departments: [...departments] };
 }
 
 export interface EffectivePermissionEntry {
   permission: Permission;
-  scopes: { type: ScopeGrant["scope"]; departmentId: string | null }[];
+  scopes: { type: ScopeType; departmentId: string | null }[];
 }
 
 // Display-only catalog evaluator for /api/auth/me. Reuses exact structural validation,
-// active department checks and tree cycle guards. Excludes grants whose target department
-// is inactive (never expanding to ALL), while failing closed on malformed grants,
-// missing department rows or department-tree cycles.
+// role-contract ceilings, active department checks and tree cycle guards. Excludes
+// blocked permissions, disallowed role grants and inactive department grants without
+// expanding to ALL, while failing closed on malformed grants, missing department rows
+// or department-tree cycles.
 export async function loadEffectivePermissionCatalog(
   db: SecurityDb,
   source: PermissionGrantSource,
   userId: bigint,
   permissions: readonly Permission[]
 ): Promise<EffectivePermissionEntry[]> {
-  const allowed = new Set<Permission>(permissions);
+  const enabledPermissions = permissions.filter((permission) => isPermissionEnabled(permission));
+  if (!enabledPermissions.length) return [];
+  const allowed = new Set<Permission>(enabledPermissions);
   const rawGrants = source.loadAll
-    ? await source.loadAll(db, userId, permissions)
-    : (await Promise.all(permissions.map(permission => source.load(db, userId, permission)))).flat();
+    ? await source.loadAll(db, userId, enabledPermissions)
+    : (await Promise.all(enabledPermissions.map(permission => source.load(db, userId, permission)))).flat();
   if (!Array.isArray(rawGrants)) throw new AppError("Invalid permission/scope grant.", 403, "INVALID_SECURITY_GRANT");
   if (!rawGrants.length) return [];
 
+  const eligibleGrants: ScopeGrant[] = [];
   const departmentIds = new Set<bigint>();
   for (const grant of rawGrants) {
     validateGrantStructure(grant, allowed);
+    if (grant.roleCode !== undefined && !isRoleGrantAllowed(grant.roleCode, grant.permission, grant.scope)) {
+      continue;
+    }
+    eligibleGrants.push(grant);
     if (grant.departmentId !== undefined) departmentIds.add(grant.departmentId);
   }
+  if (!eligibleGrants.length) return [];
 
   const departmentStatus = new Map<bigint, boolean>();
   if (departmentIds.size > 0) {
@@ -114,10 +227,10 @@ export async function loadEffectivePermissionCatalog(
   }
 
   const verifiedTrees = new Set<bigint>();
-  const grouped = new Map<Permission, { type: ScopeGrant["scope"]; departmentId: string | null }[]>();
+  const grouped = new Map<Permission, { type: ScopeType; departmentId: string | null }[]>();
   const seenKeys = new Set<string>();
 
-  for (const grant of rawGrants) {
+  for (const grant of eligibleGrants) {
     if (grant.scope === "DEPARTMENT" || grant.scope === "DEPARTMENT_TREE") {
       const deptId = grant.departmentId as bigint;
       const active = departmentStatus.get(deptId);
@@ -137,23 +250,129 @@ export async function loadEffectivePermissionCatalog(
     grouped.set(grant.permission, list);
   }
 
-  return permissions
+  return enabledPermissions
     .filter(permission => grouped.has(permission))
     .map(permission => ({ permission, scopes: grouped.get(permission)! }));
 }
-export function compileScopes(userId: bigint, scope: Awaited<ReturnType<typeof loadScopes>>): CompiledAccess {
-  if (scope.all) return { assets: {}, transactions: {}, transactionAssets: {} };
-  const assets: Prisma.AssetWhereInput[] = [];
-  const items: Prisma.AssetTransactionItemWhereInput[] = [];
-  if (scope.departments.length) {
-    assets.push({ departmentId: { in: scope.departments } });
-    items.push({ OR: [{ fromDepartmentId: { in: scope.departments } }, { toDepartmentId: { in: scope.departments } },
-      { asset: { departmentId: { in: scope.departments } } }] });
+
+export function buildPersonalTransactionWhere(userId: bigint): Prisma.AssetTransactionWhereInput {
+  return {
+    OR: [
+      { handoverBy: userId },
+      { receivedBy: userId },
+      { respondedBy: userId },
+      {
+        items: {
+          some: {
+            OR: [{ toCustodianId: userId }, { fromCustodianId: userId }],
+          },
+        },
+      },
+    ],
+  };
+}
+
+export function isTransactionCoveredByFullScope(
+  actorId: bigint,
+  scope: ResolvedScope,
+  items: ReadonlyArray<{
+    fromDepartmentId: bigint | null;
+    toDepartmentId: bigint | null;
+    fromCustodianId: bigint | null;
+    toCustodianId: bigint | null;
+  }>
+): boolean {
+  if (scope.all) return true;
+  if (!items.length) return false;
+  const deptSet = new Set<bigint>(scope.departments);
+  return items.every((item) => {
+    const sourceCovered =
+      (item.fromDepartmentId !== null && deptSet.has(item.fromDepartmentId)) ||
+      (scope.self && item.fromDepartmentId === null && item.fromCustodianId === actorId);
+    const destCovered =
+      (item.toDepartmentId !== null && deptSet.has(item.toDepartmentId)) ||
+      (scope.self && item.toDepartmentId === null && item.toCustodianId === actorId);
+    return sourceCovered && destCovered;
+  });
+}
+
+export function compileScopes(userId: bigint, scope: ResolvedScope): CompiledAccess {
+  const resolvedScope: ResolvedScope = {
+    all: scope.all,
+    self: scope.self,
+    departments: [...scope.departments],
+  };
+  if (scope.all) {
+    return {
+      assets: {},
+      transactions: {},
+      transactionAssets: {},
+      fullTransactions: {},
+      personalTransactions: buildPersonalTransactionWhere(userId),
+      resolvedScope,
+    };
   }
-  if (scope.self) { assets.push({ custodianId: userId }); items.push({ toCustodianId: userId }); }
-  const transactions: Prisma.AssetTransactionWhereInput = { OR: [
-    ...(scope.self ? [{ handoverBy: userId }] : []), { items: { some: {}, every: { OR: items } } },
-  ] };
-  return { assets: { OR: assets }, transactions,
-    transactionAssets: { transactionItems: { some: { transaction: transactions } } } };
+  if (!scope.self && scope.departments.length === 0) {
+    const denyAssets: Prisma.AssetWhereInput = { OR: [] };
+    const denyTransactions: Prisma.AssetTransactionWhereInput = { OR: [] };
+    return {
+      assets: denyAssets,
+      transactions: denyTransactions,
+      transactionAssets: { transactionItems: { some: { transaction: denyTransactions } } },
+      fullTransactions: denyTransactions,
+      personalTransactions: denyTransactions,
+      resolvedScope,
+    };
+  }
+
+  const assets: Prisma.AssetWhereInput[] = [];
+  const sourceConds: Prisma.AssetTransactionItemWhereInput[] = [];
+  const destConds: Prisma.AssetTransactionItemWhereInput[] = [];
+
+  // Every predicate leaf below is explicitly guarded against SQL NULL so Prisma's
+  // `every` (translated to `NOT EXISTS (... AND NOT (...))`) stays strictly 2-valued
+  // in PostgreSQL and never treats a NULL department_id/custodian_id as matching.
+  if (scope.departments.length) {
+    assets.push({
+      AND: [{ departmentId: { not: null } }, { departmentId: { in: scope.departments } }],
+    });
+    sourceConds.push({
+      AND: [{ fromDepartmentId: { not: null } }, { fromDepartmentId: { in: scope.departments } }],
+    });
+    destConds.push({
+      AND: [{ toDepartmentId: { not: null } }, { toDepartmentId: { in: scope.departments } }],
+    });
+  }
+  if (scope.self) {
+    assets.push({
+      AND: [{ custodianId: { not: null } }, { custodianId: userId }],
+    });
+    sourceConds.push({
+      AND: [{ fromDepartmentId: null }, { fromCustodianId: { not: null } }, { fromCustodianId: userId }],
+    });
+    destConds.push({
+      AND: [{ toDepartmentId: null }, { toCustodianId: { not: null } }, { toCustodianId: userId }],
+    });
+  }
+
+  // FULL visibility / write scope requires BOTH source AND destination of every item to be covered.
+  // Never substitute asset.departmentId for source/destination ticket scope.
+  const fullTransactions: Prisma.AssetTransactionWhereInput =
+    sourceConds.length && destConds.length
+      ? { items: { some: {}, every: { AND: [{ OR: sourceConds }, { OR: destConds }] } } }
+      : { OR: [] };
+
+  const personalTransactions = buildPersonalTransactionWhere(userId);
+  const transactions: Prisma.AssetTransactionWhereInput = {
+    OR: [fullTransactions, personalTransactions],
+  };
+
+  return {
+    assets: { OR: assets },
+    transactions,
+    transactionAssets: { transactionItems: { some: { transaction: transactions } } },
+    fullTransactions,
+    personalTransactions,
+    resolvedScope,
+  };
 }

@@ -1,0 +1,17 @@
+{
+  "status": "READY_READ_ONLY",
+  "postgresMajor": 17,
+  "independentConnections": 3,
+  "migrations": 6,
+  "checksumsMatch": true,
+  "authUuidPrerequisite": true,
+  "rbacTablesReady": true,
+  "rbacRlsEnabled": true,
+  "rbacConstraintsReady": true,
+  "connectionRole": {
+    "isSuperuser": false,
+    "bypassRls": false,
+    "ownsRbacTables": false
+  },
+  "note": "Metadata only; does not prove isolation from a tunnel, business acceptance, or grant write approval."
+}

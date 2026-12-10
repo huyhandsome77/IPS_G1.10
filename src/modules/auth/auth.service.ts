@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "../../app/api/_lib/prisma";
 import { bearerToken, resolveAuthenticatedUserId } from "../../lib/auth";
 import { AppError, UnauthorizedError } from "../../lib/errors";
-import { PERMISSIONS, loadEffectivePermissionCatalog, type PermissionGrantSource, type SecurityDb } from "../../lib/security/grants";
+import { ENABLED_RUNTIME_PERMISSIONS, loadEffectivePermissionCatalog, type PermissionGrantSource, type SecurityDb } from "../../lib/security/grants";
 import { databaseGrantSource } from "../../lib/security/database-grants";
 import { supabaseConfig } from "../../lib/security/supabase";
 
@@ -80,10 +80,9 @@ export class AuthService {
   }
   async me(request: NextRequest) {
     const actor = await this.authenticate(request);
-    const activePermissions = PERMISSIONS.filter(code => code !== "asset.allocation.cancel");
     const [user, permissions] = await Promise.all([
       this.user(actor),
-      loadEffectivePermissionCatalog(this.db, this.grants, actor, activePermissions),
+      loadEffectivePermissionCatalog(this.db, this.grants, actor, ENABLED_RUNTIME_PERMISSIONS),
     ]);
     return { user, permissions };
   }

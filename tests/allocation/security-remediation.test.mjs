@@ -256,10 +256,10 @@ test('REG-M02-01: databaseGrantSource.loadAll uses single read-only query while 
       if (sql.includes('ANY(')) {
         loadAllSql = sql;
         loadAllParams = values;
-        return [{ permission: 'asset.read', scope: 'ALL', departmentId: null }];
+        return [{ roleCode: 'NVQLTS', permission: 'asset.read', scope: 'ALL', departmentId: null }];
       }
       loadSql = sql;
-      return [{ scope: 'ALL', departmentId: null }];
+      return [{ roleCode: 'NVQLTS', scope: 'ALL', departmentId: null }];
     },
   };
   await databaseGrantSource.load(db, 15n, 'asset.read');
@@ -268,7 +268,7 @@ test('REG-M02-01: databaseGrantSource.loadAll uses single read-only query while 
   assert.ok(!loadAllSql.includes('FOR SHARE'), 'read-only batch query for /me must not hold row locks');
   assert.ok(loadAllSql.includes('statement_timestamp()'));
   assert.deepEqual(loadAllParams, [15n, ['asset.read', 'asset.create']]);
-  assert.deepEqual(all, [{ permission: 'asset.read', scope: 'ALL' }]);
+  assert.deepEqual(all, [{ permission: 'asset.read', scope: 'ALL', roleCode: 'NVQLTS' }]);
 });
 
 test('REG-M02-02: /api/auth/me uses 1 batch grant query, filters inactive departments without expanding to ALL', async () => {
@@ -404,6 +404,7 @@ test('REG-M03-02: Real protected routes emit security headers on 401 without bre
     ['models/route.ts', 'POST'],
     ['models/[id]/route.ts', 'GET'],
     ['allocations/route.ts', 'GET'],
+    ['allocations/options/route.ts', 'GET'],
     ['handovers/route.ts', 'GET'],
     ['auth/me/route.ts', 'GET'],
   ];

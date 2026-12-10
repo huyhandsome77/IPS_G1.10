@@ -28,17 +28,33 @@ test('RBAC PostgreSQL: real joins, loadAll/inactive dept, expiry/revoke/inactive
       const activeDept = await tx.department.create({ data: { departmentCode: 'ACT-' + marker.slice(0, 8), departmentName: 'Active Dept', isActive: true } });
       const inactiveDept = await tx.department.create({ data: { departmentCode: 'INA-' + marker.slice(0, 8), departmentName: 'Inactive Dept', isActive: false } });
       const user = await tx.user.create({ data: { username: 'rbac-' + marker, email: marker + '@example.invalid', fullName: 'RBAC integration fixture', departmentId: activeDept.id } });
-      const role = await tx.role.create({ data: { roleCode: 'TEST_' + marker.toUpperCase(), roleName: 'Integration-only role' } });
+      const role = await tx.role.upsert({ where: { roleCode: 'NVQLTS' }, update: { isActive: true }, create: { roleCode: 'NVQLTS', roleName: 'Nhan vien quan ly tai san' } });
+      const unknownRole = await tx.role.create({ data: { roleCode: 'TEST_' + marker.toUpperCase(), roleName: 'Unconfirmed role' } });
+      const adminRole = await tx.role.upsert({ where: { roleCode: 'ADMIN' }, update: { isActive: true }, create: { roleCode: 'ADMIN', roleName: 'System Admin' } });
       const permission = await tx.permission.upsert({ where: { permissionCode: 'asset.read' }, update: {}, create: { permissionCode: 'asset.read', permissionName: 'Read' } });
       const deliverPerm = await tx.permission.upsert({ where: { permissionCode: 'asset.handover.deliver' }, update: {}, create: { permissionCode: 'asset.handover.deliver', permissionName: 'Deliver' } });
       assert.equal(permission.isActive, true);
+      const ensureRolePerm = async (roleId, permissionId) => {
+        const existing = await tx.rolePermission.findFirst({ where: { roleId, permissionId } });
+        if (existing) {
+          return tx.rolePermission.update({ where: { id: existing.id }, data: { isActive: true, revokedAt: null } });
+        }
+        return tx.rolePermission.create({ data: { roleId, permissionId } });
+      };
       const ur = await tx.userRole.create({ data: { userId: user.id, roleId: role.id } });
-      const rp = await tx.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
-      const rpDeliver = await tx.rolePermission.create({ data: { roleId: role.id, permissionId: deliverPerm.id } });
+      const rp = await ensureRolePerm(role.id, permission.id);
+      const rpDeliver = await ensureRolePerm(role.id, deliverPerm.id);
       const data = { userRoleId: ur.id, rolePermissionId: rp.id, roleId: role.id, scopeType: 'ALL' };
       const grant = await tx.permissionScopeGrant.create({ data });
-      assert.deepEqual(await databaseGrantSource.load(tx, user.id, 'asset.read'), [{ permission: 'asset.read', scope: 'ALL' }]);
-      assert.deepEqual(await databaseGrantSource.loadAll(tx, user.id, ['asset.read', 'asset.create']), [{ permission: 'asset.read', scope: 'ALL' }]);
+      // Stale/invalid grants on ADMIN and unconfirmed roles must be stripped at the role edge.
+      const urAdmin = await tx.userRole.create({ data: { userId: user.id, roleId: adminRole.id } });
+      const rpAdmin = await ensureRolePerm(adminRole.id, permission.id);
+      await tx.permissionScopeGrant.create({ data: { userRoleId: urAdmin.id, rolePermissionId: rpAdmin.id, roleId: adminRole.id, scopeType: 'ALL' } });
+      const urUnknown = await tx.userRole.create({ data: { userId: user.id, roleId: unknownRole.id } });
+      const rpUnknown = await tx.rolePermission.create({ data: { roleId: unknownRole.id, permissionId: permission.id } });
+      await tx.permissionScopeGrant.create({ data: { userRoleId: urUnknown.id, rolePermissionId: rpUnknown.id, roleId: unknownRole.id, scopeType: 'ALL' } });
+      assert.deepEqual(await databaseGrantSource.load(tx, user.id, 'asset.read'), [{ permission: 'asset.read', scope: 'ALL', roleCode: 'NVQLTS' }]);
+      assert.deepEqual(await databaseGrantSource.loadAll(tx, user.id, ['asset.read', 'asset.create']), [{ permission: 'asset.read', scope: 'ALL', roleCode: 'NVQLTS' }]);
       assert.deepEqual(await databaseGrantSource.load(tx, user.id, 'asset.create'), []);
       for (const [delegate, id] of [[tx.role, role.id], [tx.permission, permission.id], [tx.rolePermission, rp.id], [tx.user, user.id]]) {
         await delegate.update({ where: { id }, data: { isActive: false } });
@@ -105,16 +121,20 @@ test('RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays no
   try {
     rows = await first.$transaction(async tx => {
       const user = await tx.user.create({ data: { username: 'lock-' + marker, email: marker + '@example.invalid', fullName: 'Grant contention fixture' } });
-      const role = await tx.role.create({ data: { roleCode: 'LOCK_' + marker.toUpperCase(), roleName: 'Isolated test role' } });
+      const existingRole = await tx.role.findUnique({ where: { roleCode: 'NVQLTS' } });
+      const role = existingRole ?? await tx.role.create({ data: { roleCode: 'NVQLTS', roleName: 'Nhan vien quan ly tai san' } });
+      const createdRole = !existingRole;
       const permission = await tx.permission.upsert({ where: { permissionCode: 'asset.allocation.create' }, update: {}, create: { permissionCode: 'asset.allocation.create', permissionName: 'Allocation create' } });
       const membership = await tx.userRole.create({ data: { userId: user.id, roleId: role.id } });
-      const edge = await tx.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
+      const existingEdge = await tx.rolePermission.findFirst({ where: { roleId: role.id, permissionId: permission.id, revokedAt: null } });
+      const edge = existingEdge ?? await tx.rolePermission.create({ data: { roleId: role.id, permissionId: permission.id } });
+      const createdEdge = !existingEdge;
       const grant = await tx.permissionScopeGrant.create({ data: { userRoleId: membership.id, rolePermissionId: edge.id, roleId: role.id, scopeType: 'ALL' } });
       const category = await tx.assetCategory.create({ data: { categoryCode: 'LCAT-' + marker.slice(0, 8), categoryName: 'Lock Cat' } });
       const model = await tx.assetModel.create({ data: { categoryId: category.id, modelCode: 'LMOD-' + marker.slice(0, 8), modelName: 'Lock Model' } });
       const location = await tx.location.create({ data: { locationCode: 'LLOC-' + marker.slice(0, 8), locationName: 'Lock Loc' } });
       const asset = await tx.asset.create({ data: { assetCode: 'LASS-' + marker.slice(0, 8), assetName: 'Lock Asset', modelId: model.id, createdBy: user.id, locationId: location.id } });
-      return { user, role, permission, membership, edge, grant, category, model, location, asset };
+      return { user, role, createdRole, permission, membership, edge, createdEdge, grant, category, model, location, asset };
     });
     // 1. Read-only batch loadAll must NOT hold FOR SHARE locks blocking updates.
     await first.$transaction(async tx => {
@@ -153,9 +173,9 @@ test('RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays no
       await tx.assetCategory.delete({ where: { id: rows.category.id } });
       await tx.location.delete({ where: { id: rows.location.id } });
       await tx.permissionScopeGrant.delete({ where: { id: rows.grant.id } });
-      await tx.rolePermission.delete({ where: { id: rows.edge.id } });
+      if (rows.createdEdge) await tx.rolePermission.delete({ where: { id: rows.edge.id } });
       await tx.userRole.delete({ where: { id: rows.membership.id } });
-      await tx.role.delete({ where: { id: rows.role.id } });
+      if (rows.createdRole) await tx.role.delete({ where: { id: rows.role.id } });
       await tx.user.delete({ where: { id: rows.user.id } });
     });
     await Promise.all([first.$disconnect(), second.$disconnect()]);

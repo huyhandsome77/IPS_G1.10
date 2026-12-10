@@ -1,0 +1,33 @@
+
+> ips_g1.10@0.1.0 test:authorization:nonowner
+> node scripts/test-authorization-http.mjs --nonowner
+
+PASS | NONOWNER-RLS-01: Runtime role is NOSUPERUSER/NOINHERIT/NOBYPASSRLS, non-owner, and blocked from mutating RBAC tables
+PASS | HTTP-01: Missing Bearer token returns 401 + WWW-Authenticate + no-store
+PASS | HTTP-02: Legacy x-user-id header without Bearer returns 401
+PASS | HTTP-03: Tampered/forged JWT signature returns 401 AUTH_INVALID_TOKEN
+PASS | HTTP-04: Inactive internal user returns 401 AUTH_REQUIRED
+PASS | HTTP-05: Unmapped Supabase auth user returns 401 AUTH_REQUIRED
+PASS | HTTP-06: Pure ADMIN /api/auth/me returns permissions=[] despite stale DB grants
+PASS | HTTP-07: NVQLTS /api/auth/me never advertises blocked actions
+PASS | HTTP-08: Dual ADMIN(ALL) + ASSET_MANAGER(Dept B) /api/auth/me exposes ONLY Dept B
+PASS | HTTP-09: Pure ADMIN denied 403 across GET /api/assets, /categories, /models, /allocations
+PASS | HTTP-10: NPT broad ALL grant stripped; NPT reads ONLY own asset and gets 404 on out-of-scope ID & code
+PASS | HTTP-11: POST /api/assets allows NVQLTS (201) and denies NVKT/NPT/NQL/ADMIN (403)
+PASS | HTTP-12: POST /api/assets rejects disallowed direct ownership/lifecycle fields (400 DISALLOWED_FIELD)
+PASS | HTTP-13: PATCH /api/assets/{id} blocked fail-closed (403 FORBIDDEN) even with stale DB grant (B02)
+PASS | HTTP-14: DELETE /api/assets/{id} blocked fail-closed (403 FORBIDDEN) even with stale DB grant
+PASS | HTTP-15: GET /api/categories and /api/models allow 4 business roles (200); POST blocked (403, B03)
+PASS | HTTP-16: GET /api/allocations/options fails closed 403 AUTHORIZATION_NOT_CONFIGURED (B05)
+PASS | HTTP-17: GET /api/assets/eligible-for-allocation allows NVQLTS and denies NVKT/NPT/NQL/ADMIN
+PASS | HTTP-18: Dual ADMIN(ALL) + ASSET_MANAGER(Dept B) sees ONLY Dept B in eligible-for-allocation
+PASS | HTTP-19: PERSONAL ticket visibility redacts source, department, nested asset, reason and item note
+PASS | HTTP-20: Anti-inference ?departmentId returns total=0 on BOTH /api/allocations and /api/handovers for PERSONAL
+PASS | HTTP-21: FULL ticket visibility returned for NVQLTS(ALL) with full source/dest and nested asset
+PASS | HTTP-22: Unrelated NQL(Dept A only) cannot view warehouse->Dept A ticket (404, not FULL and not PERSONAL)
+PASS | HTTP-23: Substitute receipt by NVQLTS(ALL) -> 403 RECEIPT_FORBIDDEN; ADMIN -> 403 FORBIDDEN
+PASS | HTTP-24: Designated NPT confirms receipt (200 COMPLETED) and repeat receipt returns 409
+PASS | HTTP-25: Allocation history returns allocationEvents=[] for PERSONAL and full events for FULL
+PASS | HTTP-26: Non-NVQLTS roles cannot create allocations (403); NVQLTS create+NOT_RECEIVED leaves asset unchanged
+
+SUMMARY (NON-OWNER HTTP + RLS): 27 PASS, 0 FAIL

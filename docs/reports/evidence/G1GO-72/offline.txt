@@ -1,0 +1,2378 @@
+
+> ips_g1.10@0.1.0 test:offline
+> node scripts/test-allocation-offline.mjs
+
+TAP version 13
+# Subtest: requires explicit DIRECT_URL; never falls back to runtime DATABASE_URL
+ok 1 - requires explicit DIRECT_URL; never falls back to runtime DATABASE_URL
+  ---
+  duration_ms: 3.57
+  type: 'test'
+  ...
+# Subtest: missing DB_MIGRATION_TARGET fails closed
+ok 2 - missing DB_MIGRATION_TARGET fails closed
+  ---
+  duration_ms: 0.2976
+  type: 'test'
+  ...
+# Subtest: missing DB_MIGRATION_ALLOWED_HOST fails closed
+ok 3 - missing DB_MIGRATION_ALLOWED_HOST fails closed
+  ---
+  duration_ms: 0.1212
+  type: 'test'
+  ...
+# Subtest: missing DB_MIGRATION_ALLOWED_PORT fails closed
+ok 4 - missing DB_MIGRATION_ALLOWED_PORT fails closed
+  ---
+  duration_ms: 0.0976
+  type: 'test'
+  ...
+# Subtest: missing DB_MIGRATION_ALLOWED_DB_NAME fails closed
+ok 5 - missing DB_MIGRATION_ALLOWED_DB_NAME fails closed
+  ---
+  duration_ms: 0.4337
+  type: 'test'
+  ...
+# Subtest: missing DB_MIGRATION_ALLOWED_DB_USER fails closed
+ok 6 - missing DB_MIGRATION_ALLOWED_DB_USER fails closed
+  ---
+  duration_ms: 0.1541
+  type: 'test'
+  ...
+# Subtest: target flag does not accept production even with matching endpoint values
+ok 7 - target flag does not accept production even with matching endpoint values
+  ---
+  duration_ms: 0.3515
+  type: 'test'
+  ...
+# Subtest: rejects mismatched host; no automatic endpoint rewriting
+ok 8 - rejects mismatched host; no automatic endpoint rewriting
+  ---
+  duration_ms: 0.3678
+  type: 'test'
+  ...
+# Subtest: rejects mismatched database; no automatic endpoint rewriting
+ok 9 - rejects mismatched database; no automatic endpoint rewriting
+  ---
+  duration_ms: 0.6315
+  type: 'test'
+  ...
+# Subtest: rejects mismatched port; no automatic endpoint rewriting
+ok 10 - rejects mismatched port; no automatic endpoint rewriting
+  ---
+  duration_ms: 1.1077
+  type: 'test'
+  ...
+# Subtest: rejects mismatched Supabase project/user; no automatic endpoint rewriting
+ok 11 - rejects mismatched Supabase project/user; no automatic endpoint rewriting
+  ---
+  duration_ms: 0.4238
+  type: 'test'
+  ...
+# Subtest: rejects unsupported/duplicate URL parameter: host
+ok 12 - rejects unsupported/duplicate URL parameter: host
+  ---
+  duration_ms: 0.535
+  type: 'test'
+  ...
+# Subtest: rejects unsupported/duplicate URL parameter: options
+ok 13 - rejects unsupported/duplicate URL parameter: options
+  ---
+  duration_ms: 0.2671
+  type: 'test'
+  ...
+# Subtest: rejects unsupported/duplicate URL parameter: pgbouncer
+ok 14 - rejects unsupported/duplicate URL parameter: pgbouncer
+  ---
+  duration_ms: 0.2159
+  type: 'test'
+  ...
+# Subtest: rejects unsupported/duplicate URL parameter: schema
+ok 15 - rejects unsupported/duplicate URL parameter: schema
+  ---
+  duration_ms: 0.2197
+  type: 'test'
+  ...
+# Subtest: rejects non-public migration schema and invalid URL without leaking values
+ok 16 - rejects non-public migration schema and invalid URL without leaking values
+  ---
+  duration_ms: 0.6519
+  type: 'test'
+  ...
+# Subtest: initial baseline passes while users/departments/locations do not yet exist
+ok 17 - initial baseline passes while users/departments/locations do not yet exist
+  ---
+  duration_ms: 4.0369
+  type: 'test'
+  ...
+# Subtest: preflight stops for connected database differs
+ok 18 - preflight stops for connected database differs
+  ---
+  duration_ms: 0.6278
+  type: 'test'
+  ...
+# Subtest: preflight stops for transaction is not read-only
+ok 19 - preflight stops for transaction is not read-only
+  ---
+  duration_ms: 0.2896
+  type: 'test'
+  ...
+# Subtest: preflight stops for missing applied baseline
+ok 20 - preflight stops for missing applied baseline
+  ---
+  duration_ms: 0.4158
+  type: 'test'
+  ...
+# Subtest: preflight stops for checksum differs
+ok 21 - preflight stops for checksum differs
+  ---
+  duration_ms: 0.4631
+  type: 'test'
+  ...
+# Subtest: preflight stops for failed migration
+ok 22 - preflight stops for failed migration
+  ---
+  duration_ms: 0.3136
+  type: 'test'
+  ...
+# Subtest: preflight stops for rolled-back migration
+ok 23 - preflight stops for rolled-back migration
+  ---
+  duration_ms: 0.3187
+  type: 'test'
+  ...
+# Subtest: preflight stops for duplicate history record
+ok 24 - preflight stops for duplicate history record
+  ---
+  duration_ms: 0.3035
+  type: 'test'
+  ...
+# Subtest: preflight stops for unknown migration
+ok 25 - preflight stops for unknown migration
+  ---
+  duration_ms: 0.2839
+  type: 'test'
+  ...
+# Subtest: preflight stops for partially deployed FR-01
+ok 26 - preflight stops for partially deployed FR-01
+  ---
+  duration_ms: 0.3826
+  type: 'test'
+  ...
+# Subtest: preflight stops for conflicting users relation
+ok 27 - preflight stops for conflicting users relation
+  ---
+  duration_ms: 0.7121
+  type: 'test'
+  ...
+# Subtest: preflight stops for forced RLS can hide rows from the migration owner
+ok 28 - preflight stops for forced RLS can hide rows from the migration owner
+  ---
+  duration_ms: 0.3402
+  type: 'test'
+  ...
+# Subtest: preflight stops for unexpected ID type
+ok 29 - preflight stops for unexpected ID type
+  ---
+  duration_ms: 0.5188
+  type: 'test'
+  ...
+# Subtest: preflight stops for unexpected default
+ok 30 - preflight stops for unexpected default
+  ---
+  duration_ms: 0.3973
+  type: 'test'
+  ...
+# Subtest: preflight stops for serial uniqueness lost
+ok 31 - preflight stops for serial uniqueness lost
+  ---
+  duration_ms: 0.5757
+  type: 'test'
+  ...
+# Subtest: preflight stops for unexpected primary key
+ok 32 - preflight stops for unexpected primary key
+  ---
+  duration_ms: 0.3951
+  type: 'test'
+  ...
+# Subtest: preflight stops for enum differs
+ok 33 - preflight stops for enum differs
+  ---
+  duration_ms: 0.4641
+  type: 'test'
+  ...
+# Subtest: preflight stops for external FK
+ok 34 - preflight stops for external FK
+  ---
+  duration_ms: 0.4134
+  type: 'test'
+  ...
+# Subtest: preflight stops for legacy Asset has data
+ok 35 - preflight stops for legacy Asset has data
+  ---
+  duration_ms: 0.5377
+  type: 'test'
+  ...
+# Subtest: preflight stops for missing public CREATE
+ok 36 - preflight stops for missing public CREATE
+  ---
+  duration_ms: 1.7234
+  type: 'test'
+  ...
+# Subtest: preflight stops for Auth UUID type differs
+ok 37 - preflight stops for Auth UUID type differs
+  ---
+  duration_ms: 0.5466
+  type: 'test'
+  ...
+# Subtest: preflight stops for Auth primary key missing
+ok 38 - preflight stops for Auth primary key missing
+  ---
+  duration_ms: 1.5853
+  type: 'test'
+  ...
+# Subtest: preflight stops for Auth USAGE missing
+ok 39 - preflight stops for Auth USAGE missing
+  ---
+  duration_ms: 0.6292
+  type: 'test'
+  ...
+# Subtest: preflight stops for Auth REFERENCES missing
+ok 40 - preflight stops for Auth REFERENCES missing
+  ---
+  duration_ms: 0.4788
+  type: 'test'
+  ...
+# Subtest: read-only wrapper establishes READ ONLY before queries and always disconnects
+ok 41 - read-only wrapper establishes READ ONLY before queries and always disconnects
+  ---
+  duration_ms: 2.0926
+  type: 'test'
+  ...
+# Subtest: connection errors are sanitized and the mocked client is closed
+ok 42 - connection errors are sanitized and the mocked client is closed
+  ---
+  duration_ms: 0.7598
+  type: 'test'
+  ...
+# Subtest: preflight rejection never spawns the migration command
+ok 43 - preflight rejection never spawns the migration command
+  ---
+  duration_ms: 12.8065
+  type: 'test'
+  ...
+# Subtest: missing confirmation fails before even opening the mocked database
+ok 44 - missing confirmation fails before even opening the mocked database
+  ---
+  duration_ms: 0.2657
+  type: 'test'
+  ...
+# Subtest: file checksum recheck prevents spawn after a changed local plan
+ok 45 - file checksum recheck prevents spawn after a changed local plan
+  ---
+  duration_ms: 14.8707
+  type: 'test'
+  ...
+# Subtest: mocked Sprint 3 success pins child URLs, preserves parent config and hides connection output
+ok 46 - mocked Sprint 3 success pins child URLs, preserves parent config and hides connection output
+  ---
+  duration_ms: 42.7326
+  type: 'test'
+  ...
+# Subtest: nonzero mocked deployment is returned without reset, resolve or retry
+ok 47 - nonzero mocked deployment is returned without reset, resolve or retry
+  ---
+  duration_ms: 11.7632
+  type: 'test'
+  ...
+# Subtest: redacts decoded and encoded passwords and database URLs
+ok 48 - redacts decoded and encoded passwords and database URLs
+  ---
+  duration_ms: 0.5155
+  type: 'test'
+  ...
+# Subtest: five local migrations are accepted and four completed FR-01 records leave only G1GO-43 pending
+ok 49 - five local migrations are accepted and four completed FR-01 records leave only G1GO-43 pending
+  ---
+  duration_ms: 7.5685
+  type: 'test'
+  ...
+# Subtest: verified Sprint 2 metadata flows through the read-only wrapper to exactly one mocked deployment
+ok 50 - verified Sprint 2 metadata flows through the read-only wrapper to exactly one mocked deployment
+  ---
+  duration_ms: 30.2276
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses wrong database before spawning Prisma
+ok 51 - Sprint 3 refuses wrong database before spawning Prisma
+  ---
+  duration_ms: 64.3039
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses not read-only before spawning Prisma
+ok 52 - Sprint 3 refuses not read-only before spawning Prisma
+  ---
+  duration_ms: 6.6576
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses empty history before spawning Prisma
+ok 53 - Sprint 3 refuses empty history before spawning Prisma
+  ---
+  duration_ms: 6.4735
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses legacy-only history before spawning Prisma
+ok 54 - Sprint 3 refuses legacy-only history before spawning Prisma
+  ---
+  duration_ms: 6.5072
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses one missing FR-01 migration before spawning Prisma
+ok 55 - Sprint 3 refuses one missing FR-01 migration before spawning Prisma
+  ---
+  duration_ms: 113.2827
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses changed historical checksum before spawning Prisma
+ok 56 - Sprint 3 refuses changed historical checksum before spawning Prisma
+  ---
+  duration_ms: 4.7279
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses failed migration before spawning Prisma
+ok 57 - Sprint 3 refuses failed migration before spawning Prisma
+  ---
+  duration_ms: 5.8099
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses rolled-back migration before spawning Prisma
+ok 58 - Sprint 3 refuses rolled-back migration before spawning Prisma
+  ---
+  duration_ms: 6.329
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses duplicate ledger record before spawning Prisma
+ok 59 - Sprint 3 refuses duplicate ledger record before spawning Prisma
+  ---
+  duration_ms: 6.1612
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses unknown applied migration before spawning Prisma
+ok 60 - Sprint 3 refuses unknown applied migration before spawning Prisma
+  ---
+  duration_ms: 30.6871
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses G1GO-43 already applied before spawning Prisma
+ok 61 - Sprint 3 refuses G1GO-43 already applied before spawning Prisma
+  ---
+  duration_ms: 5.5244
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses G1GO-43 failed before spawning Prisma
+ok 62 - Sprint 3 refuses G1GO-43 failed before spawning Prisma
+  ---
+  duration_ms: 5.7536
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses legacy Asset remains before spawning Prisma
+ok 63 - Sprint 3 refuses legacy Asset remains before spawning Prisma
+  ---
+  duration_ms: 8.2681
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses missing referenced table before spawning Prisma
+ok 64 - Sprint 3 refuses missing referenced table before spawning Prisma
+  ---
+  duration_ms: 5.3805
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses view instead of table before spawning Prisma
+ok 65 - Sprint 3 refuses view instead of table before spawning Prisma
+  ---
+  duration_ms: 5.1671
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses partitioned reference before spawning Prisma
+ok 66 - Sprint 3 refuses partitioned reference before spawning Prisma
+  ---
+  duration_ms: 31.2263
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses unlogged table before spawning Prisma
+ok 67 - Sprint 3 refuses unlogged table before spawning Prisma
+  ---
+  duration_ms: 10.0586
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses hidden migration ledger before spawning Prisma
+ok 68 - Sprint 3 refuses hidden migration ledger before spawning Prisma
+  ---
+  duration_ms: 7.0064
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses forced RLS ledger before spawning Prisma
+ok 69 - Sprint 3 refuses forced RLS ledger before spawning Prisma
+  ---
+  duration_ms: 8.8519
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses transactions exists before spawning Prisma
+ok 70 - Sprint 3 refuses transactions exists before spawning Prisma
+  ---
+  duration_ms: 5.0538
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses items exists before spawning Prisma
+ok 71 - Sprint 3 refuses items exists before spawning Prisma
+  ---
+  duration_ms: 6.7367
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses both Sprint 3 tables exist before spawning Prisma
+ok 72 - Sprint 3 refuses both Sprint 3 tables exist before spawning Prisma
+  ---
+  duration_ms: 29.8633
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses orphan sequence name before spawning Prisma
+ok 73 - Sprint 3 refuses orphan sequence name before spawning Prisma
+  ---
+  duration_ms: 7.1615
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses conflicting index name before spawning Prisma
+ok 74 - Sprint 3 refuses conflicting index name before spawning Prisma
+  ---
+  duration_ms: 6.9529
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses missing ID column before spawning Prisma
+ok 75 - Sprint 3 refuses missing ID column before spawning Prisma
+  ---
+  duration_ms: 6.2454
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses UUID primary key before spawning Prisma
+ok 76 - Sprint 3 refuses UUID primary key before spawning Prisma
+  ---
+  duration_ms: 5.515
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses domain instead of native BIGINT before spawning Prisma
+ok 77 - Sprint 3 refuses domain instead of native BIGINT before spawning Prisma
+  ---
+  duration_ms: 7.7687
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses nullable ID before spawning Prisma
+ok 78 - Sprint 3 refuses nullable ID before spawning Prisma
+  ---
+  duration_ms: 15.2409
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses missing identity before spawning Prisma
+ok 79 - Sprint 3 refuses missing identity before spawning Prisma
+  ---
+  duration_ms: 7.9113
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses invalid/deferrable/composite PK before spawning Prisma
+ok 80 - Sprint 3 refuses invalid/deferrable/composite PK before spawning Prisma
+  ---
+  duration_ms: 9.6907
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses missing REFERENCES before spawning Prisma
+ok 81 - Sprint 3 refuses missing REFERENCES before spawning Prisma
+  ---
+  duration_ms: 10.499
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses missing public CREATE before spawning Prisma
+ok 82 - Sprint 3 refuses missing public CREATE before spawning Prisma
+  ---
+  duration_ms: 13.4343
+  type: 'test'
+  ...
+# Subtest: Sprint 3 refuses missing ledger INSERT before spawning Prisma
+ok 83 - Sprint 3 refuses missing ledger INSERT before spawning Prisma
+  ---
+  duration_ms: 14.128
+  type: 'test'
+  ...
+# Subtest: rejects an unapproved pending list: undefined
+ok 84 - rejects an unapproved pending list: undefined
+  ---
+  duration_ms: 8.9971
+  type: 'test'
+  ...
+# Subtest: rejects an unapproved pending list: []
+ok 85 - rejects an unapproved pending list: []
+  ---
+  duration_ms: 8.9064
+  type: 'test'
+  ...
+# Subtest: rejects an unapproved pending list: ["20261119060000_add_asset_profile_fr01","20261120000000_refine_asset_profile_constraints","20261120010000_link_users_supabase_auth","20261202000000_add_asset_allocation_handover"]
+ok 86 - rejects an unapproved pending list: ["20261119060000_add_asset_profile_fr01","20261120000000_refine_asset_profile_constraints","20261120010000_link_users_supabase_auth","20261202000000_add_asset_allocation_handover"]
+  ---
+  duration_ms: 12.5995
+  type: 'test'
+  ...
+# Subtest: rejects an unapproved pending list: ["20261120010000_link_users_supabase_auth","20261202000000_add_asset_allocation_handover"]
+ok 87 - rejects an unapproved pending list: ["20261120010000_link_users_supabase_auth","20261202000000_add_asset_allocation_handover"]
+  ---
+  duration_ms: 25.6398
+  type: 'test'
+  ...
+# Subtest: rejects an unapproved pending list: ["unexpected"]
+ok 88 - rejects an unapproved pending list: ["unexpected"]
+  ---
+  duration_ms: 12.044
+  type: 'test'
+  ...
+# Subtest: rejects a matching allowlisted Transaction pooler port
+ok 89 - rejects a matching allowlisted Transaction pooler port
+  ---
+  duration_ms: 0.2951
+  type: 'test'
+  ...
+# Subtest: accepts the approved Supabase Session pooler and leaves input config unchanged
+ok 90 - accepts the approved Supabase Session pooler and leaves input config unchanged
+  ---
+  duration_ms: 0.2829
+  type: 'test'
+  ...
+# Subtest: checksums detect a locally edited applied migration without touching repository history
+ok 91 - checksums detect a locally edited applied migration without touching repository history
+  ---
+  duration_ms: 268.6439
+  type: 'test'
+  ...
+# Subtest: Docs serves exactly the current YAML with no-store, content negotiation and fingerprint
+ok 92 - Docs serves exactly the current YAML with no-store, content negotiation and fingerprint
+  ---
+  duration_ms: 53.764
+  type: 'test'
+  ...
+# Subtest: Docs HTML loads spec-driven navigation and versioned UI assets without a parallel endpoint catalog
+ok 93 - Docs HTML loads spec-driven navigation and versioned UI assets without a parallel endpoint catalog
+  ---
+  duration_ms: 6.0168
+  type: 'test'
+  ...
+# Subtest: Docs bootstrap parses, uses the HTML spec URL and keeps identity and examples behavior
+ok 94 - Docs bootstrap parses, uses the HTML spec URL and keeps identity and examples behavior
+  ---
+  duration_ms: 4.9931
+  type: 'test'
+  ...
+# Subtest: Docs searches Vietnamese names, method and path, and orders only implemented groups by workflow
+ok 95 - Docs searches Vietnamese names, method and path, and orders only implemented groups by workflow
+  ---
+  duration_ms: 1.5948
+  type: 'test'
+  ...
+# Subtest: Docs field tables derive references, nullability, defaults and conditional rules from real schemas
+ok 96 - Docs field tables derive references, nullability, defaults and conditional rules from real schemas
+  ---
+  duration_ms: 1.9594
+  type: 'test'
+  ...
+# Subtest: Integration workflow references actual operations and uses the same transaction throughout
+ok 97 - Integration workflow references actual operations and uses the same transaction throughout
+  ---
+  duration_ms: 0.5783
+  type: 'test'
+  ...
+# Subtest: OpenAPI has unique explicit operation IDs, four Sprint 3 tags and no 3.0 nullable keywords
+ok 98 - OpenAPI has unique explicit operation IDs, four Sprint 3 tags and no 3.0 nullable keywords
+  ---
+  duration_ms: 2.4837
+  type: 'test'
+  ...
+# Subtest: Named business examples cover draft/submit, warnings, receipts, conflicts, history and combined search
+ok 99 - Named business examples cover draft/submit, warnings, receipts, conflicts, history and combined search
+  ---
+  duration_ms: 0.2632
+  type: 'test'
+  ...
+# Subtest: Business examples also satisfy current Zod requests and independent public DTO contracts
+ok 100 - Business examples also satisfy current Zod requests and independent public DTO contracts
+  ---
+  duration_ms: 27.6937
+  type: 'test'
+  ...
+# Subtest: eligible: missing authentication returns 401 before service/validation
+ok 101 - eligible: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 30.0111
+  type: 'test'
+  ...
+# Subtest: eligible: unauthorized returns 403 before parsing client fields
+ok 102 - eligible: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 1.704
+  type: 'test'
+  ...
+# Subtest: create: missing authentication returns 401 before service/validation
+ok 103 - create: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 1.4397
+  type: 'test'
+  ...
+# Subtest: create: unauthorized returns 403 before parsing client fields
+ok 104 - create: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 1.3984
+  type: 'test'
+  ...
+# Subtest: list: missing authentication returns 401 before service/validation
+ok 105 - list: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 1.9849
+  type: 'test'
+  ...
+# Subtest: list: unauthorized returns 403 before parsing client fields
+ok 106 - list: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 1.4783
+  type: 'test'
+  ...
+# Subtest: detail: missing authentication returns 401 before service/validation
+ok 107 - detail: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 1.714
+  type: 'test'
+  ...
+# Subtest: detail: unauthorized returns 403 before parsing client fields
+ok 108 - detail: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 1.2708
+  type: 'test'
+  ...
+# Subtest: patch: missing authentication returns 401 before service/validation
+ok 109 - patch: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 5.1041
+  type: 'test'
+  ...
+# Subtest: patch: unauthorized returns 403 before parsing client fields
+ok 110 - patch: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 2.0389
+  type: 'test'
+  ...
+# Subtest: handoverCreate: missing authentication returns 401 before service/validation
+ok 111 - handoverCreate: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 1.4131
+  type: 'test'
+  ...
+# Subtest: handoverCreate: unauthorized returns 403 before parsing client fields
+ok 112 - handoverCreate: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 1.0681
+  type: 'test'
+  ...
+# Subtest: handoverList: missing authentication returns 401 before service/validation
+ok 113 - handoverList: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 1.058
+  type: 'test'
+  ...
+# Subtest: handoverList: unauthorized returns 403 before parsing client fields
+ok 114 - handoverList: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 0.928
+  type: 'test'
+  ...
+# Subtest: handoverDetail: missing authentication returns 401 before service/validation
+ok 115 - handoverDetail: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 0.862
+  type: 'test'
+  ...
+# Subtest: handoverDetail: unauthorized returns 403 before parsing client fields
+ok 116 - handoverDetail: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 1.0024
+  type: 'test'
+  ...
+# Subtest: receipt: missing authentication returns 401 before service/validation
+ok 117 - receipt: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 1.0179
+  type: 'test'
+  ...
+# Subtest: receipt: unauthorized returns 403 before parsing client fields
+ok 118 - receipt: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 0.8988
+  type: 'test'
+  ...
+# Subtest: history: missing authentication returns 401 before service/validation
+ok 119 - history: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 0.9146
+  type: 'test'
+  ...
+# Subtest: history: unauthorized returns 403 before parsing client fields
+ok 120 - history: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 0.8009
+  type: 'test'
+  ...
+# Subtest: assetSearch: missing authentication returns 401 before service/validation
+ok 121 - assetSearch: missing authentication returns 401 before service/validation
+  ---
+  duration_ms: 1.5366
+  type: 'test'
+  ...
+# Subtest: assetSearch: unauthorized returns 403 before parsing client fields
+ok 122 - assetSearch: unauthorized returns 403 before parsing client fields
+  ---
+  duration_ms: 0.9958
+  type: 'test'
+  ...
+# Subtest: eligible: success envelope and service dispatch
+ok 123 - eligible: success envelope and service dispatch
+  ---
+  duration_ms: 26.3083
+  type: 'test'
+  ...
+# Subtest: list: success envelope and service dispatch
+ok 124 - list: success envelope and service dispatch
+  ---
+  duration_ms: 10.1221
+  type: 'test'
+  ...
+# Subtest: detail: success envelope and service dispatch
+ok 125 - detail: success envelope and service dispatch
+  ---
+  duration_ms: 2.8278
+  type: 'test'
+  ...
+# Subtest: create: success envelope and service dispatch
+ok 126 - create: success envelope and service dispatch
+  ---
+  duration_ms: 12.17
+  type: 'test'
+  ...
+# Subtest: patch: success envelope and service dispatch
+ok 127 - patch: success envelope and service dispatch
+  ---
+  duration_ms: 8.7884
+  type: 'test'
+  ...
+# Subtest: handoverCreate: success envelope and service dispatch
+ok 128 - handoverCreate: success envelope and service dispatch
+  ---
+  duration_ms: 11.1451
+  type: 'test'
+  ...
+# Subtest: handoverList: success envelope and service dispatch
+ok 129 - handoverList: success envelope and service dispatch
+  ---
+  duration_ms: 7.6703
+  type: 'test'
+  ...
+# Subtest: handoverDetail: success envelope and service dispatch
+ok 130 - handoverDetail: success envelope and service dispatch
+  ---
+  duration_ms: 5.6911
+  type: 'test'
+  ...
+# Subtest: receipt: success envelope and service dispatch
+ok 131 - receipt: success envelope and service dispatch
+  ---
+  duration_ms: 4.4257
+  type: 'test'
+  ...
+# Subtest: history: success envelope and service dispatch
+ok 132 - history: success envelope and service dispatch
+  ---
+  duration_ms: 6.2134
+  type: 'test'
+  ...
+# Subtest: assetSearch: success envelope and service dispatch
+ok 133 - assetSearch: success envelope and service dispatch
+  ---
+  duration_ms: 4.5347
+  type: 'test'
+  ...
+# Subtest: malformed JSON and immutable client fields return 400
+ok 134 - malformed JSON and immutable client fields return 400
+  ---
+  duration_ms: 3.0505
+  type: 'test'
+  ...
+# Subtest: invalid path IDs and duplicate/unknown query parameters return 400
+ok 135 - invalid path IDs and duplicate/unknown query parameters return 400
+  ---
+  duration_ms: 3.334
+  type: 'test'
+  ...
+# Subtest: history segment accepts a nonnumeric asset code without changing the public endpoint
+ok 136 - history segment accepts a nonnumeric asset code without changing the public endpoint
+  ---
+  duration_ms: 1.015
+  type: 'test'
+  ...
+# Subtest: missing refusal note has its documented business code
+ok 137 - missing refusal note has its documented business code
+  ---
+  duration_ms: 1.5464
+  type: 'test'
+  ...
+# Subtest: scoped not found and duplicate receipt retain HTTP status and code
+ok 138 - scoped not found and duplicate receipt retain HTTP status and code
+  ---
+  duration_ms: 1.9781
+  type: 'test'
+  ...
+# Subtest: unexpected database failures never expose SQL, secrets or stack traces
+ok 139 - unexpected database failures never expose SQL, secrets or stack traces
+  ---
+  duration_ms: 2.0694
+  type: 'test'
+  ...
+# Subtest: every real Sprint 3 route rejects the dev identity header in production
+ok 140 - every real Sprint 3 route rejects the dev identity header in production
+  ---
+  duration_ms: 39.6212
+  type: 'test'
+  ...
+# Subtest: RBAC PostgreSQL: real joins, loadAll/inactive dept, expiry/revoke/inactive user, composite FK, scope CHECK, nullable uniqueness and SEC-H02
+ok 141 - RBAC PostgreSQL: real joins, loadAll/inactive dept, expiry/revoke/inactive user, composite FK, scope CHECK, nullable uniqueness and SEC-H02 # SKIP Requires explicitly approved SECURITY_TEST_DATABASE_URL + SECURITY_ALLOW_DB_WRITES=true
+  ---
+  duration_ms: 1.6624
+  type: 'test'
+  ...
+# Subtest: RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays non-blocking, and revoked grant rolls back real service write
+ok 142 - RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays non-blocking, and revoked grant rolls back real service write # SKIP Requires an approved isolated PostgreSQL database and write opt-in
+  ---
+  duration_ms: 65.9486
+  type: 'test'
+  ...
+# Subtest: Auth login/refresh return only verified mapped identity and a noncached session
+ok 143 - Auth login/refresh return only verified mapped identity and a noncached session
+  ---
+  duration_ms: 27.6425
+  type: 'test'
+  ...
+# Subtest: Official SDK password/refresh wire requests use fresh session clients and camelCase response mapping
+ok 144 - Official SDK password/refresh wire requests use fresh session clients and camelCase response mapping
+  ---
+  duration_ms: 6.6677
+  type: 'test'
+  ...
+# Subtest: Auth refuses unmapped/inactive internal users rather than leaking provider session
+ok 145 - Auth refuses unmapped/inactive internal users rather than leaking provider session
+  ---
+  duration_ms: 2.4013
+  type: 'test'
+  ...
+# Subtest: Auth maps invalid credentials safely
+ok 146 - Auth maps invalid credentials safely
+  ---
+  duration_ms: 2.5743
+  type: 'test'
+  ...
+# Subtest: Auth maps rate limited safely
+ok 147 - Auth maps rate limited safely
+  ---
+  duration_ms: 2.2637
+  type: 'test'
+  ...
+# Subtest: Auth maps provider unavailable safely
+ok 148 - Auth maps provider unavailable safely
+  ---
+  duration_ms: 1.6911
+  type: 'test'
+  ...
+# Subtest: Auth strict validation, malformed JSON and oversized payload never reach provider
+ok 149 - Auth strict validation, malformed JSON and oversized payload never reach provider
+  ---
+  duration_ms: 6.6136
+  type: 'test'
+  ...
+# Subtest: Logout uses the current JWT and local scope; me returns permission-specific grants without ADMIN bypass
+ok 150 - Logout uses the current JWT and local scope; me returns permission-specific grants without ADMIN bypass
+  ---
+  duration_ms: 4.7047
+  type: 'test'
+  ...
+# Subtest: Database grant adapter uses its supplied client, exact parameters, all effective edges and shared locks
+ok 151 - Database grant adapter uses its supplied client, exact parameters, all effective edges and shared locks
+  ---
+  duration_ms: 1.2508
+  type: 'test'
+  ...
+# Subtest: Missing permission tables and connectivity failures deny without leaking SQL
+ok 152 - Missing permission tables and connectivity failures deny without leaking SQL
+  ---
+  duration_ms: 1.9754
+  type: 'test'
+  ...
+# Subtest: Persisted scope grants retain exact permission separation and SELF read restrictions
+ok 153 - Persisted scope grants retain exact permission separation and SELF read restrictions
+  ---
+  duration_ms: 1.0678
+  type: 'test'
+  ...
+# Subtest: Profile creation requires ALL and profile mutations revalidate action scope after the row lock
+ok 154 - Profile creation requires ALL and profile mutations revalidate action scope after the row lock
+  ---
+  duration_ms: 1.938
+  type: 'test'
+  ...
+# Subtest: Profile delete refuses pending transactions before changing the asset/history
+ok 155 - Profile delete refuses pending transactions before changing the asset/history
+  ---
+  duration_ms: 0.6588
+  type: 'test'
+  ...
+# Subtest: Security deploy history requires all five baseline checksums and no conflicting RBAC tables
+ok 156 - Security deploy history requires all five baseline checksums and no conflicting RBAC tables
+  ---
+  duration_ms: 37.3716
+  type: 'test'
+  ...
+# Subtest: Provisioning accepts only explicit valid scopes, enforces role contract and rejects blocked/ADMIN grants
+ok 157 - Provisioning accepts only explicit valid scopes, enforces role contract and rejects blocked/ADMIN grants
+  ---
+  duration_ms: 1.6136
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-01: Pure ADMIN with stale ALL grants is denied on FR-01, catalogs, FR-02, and /me returns []
+ok 158 - PG-AUTHZ-01: Pure ADMIN with stale ALL grants is denied on FR-01, catalogs, FR-02, and /me returns [] # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 9.5867
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-02: Dual-role ADMIN(stale ALL) + ASSET_MANAGER(Dept B) keeps ONLY Dept B across asset.read and eligible-for-allocation
+ok 159 - PG-AUTHZ-02: Dual-role ADMIN(stale ALL) + ASSET_MANAGER(Dept B) keeps ONLY Dept B across asset.read and eligible-for-allocation # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 5.6561
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-03: NQL broad read (Dept A) + NVQLTS manage (Dept B) preserves independent per-permission scopes
+ok 160 - PG-AUTHZ-03: NQL broad read (Dept A) + NVQLTS manage (Dept B) preserves independent per-permission scopes # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 0.1653
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-04: Eligible-for-allocation allows NVQLTS in scope and denies NVKT, NPT, NQL, ADMIN
+ok 161 - PG-AUTHZ-04: Eligible-for-allocation allows NVQLTS in scope and denies NVKT, NPT, NQL, ADMIN # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 0.2291
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-05: Blocked permissions fail closed even with active PostgreSQL grants; inactive user denied
+ok 162 - PG-AUTHZ-05: Blocked permissions fail closed even with active PostgreSQL grants; inactive user denied # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 0.2305
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-06: Misconfigured NPT broad grant is stripped; NPT reads ONLY own assigned asset
+ok 163 - PG-AUTHZ-06: Misconfigured NPT broad grant is stripped; NPT reads ONLY own assigned asset # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 0.2314
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-07: FULL vs PERSONAL visibility, anti-inference ?departmentId, and 4-role receipt on real PostgreSQL
+ok 164 - PG-AUTHZ-07: FULL vs PERSONAL visibility, anti-inference ?departmentId, and 4-role receipt on real PostgreSQL # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 0.1858
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-08: Source+Destination scope & historical ticket write protection on real PostgreSQL
+ok 165 - PG-AUTHZ-08: Source+Destination scope & historical ticket write protection on real PostgreSQL # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 17.3304
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-09: Read-only inventory script inspects live PostgreSQL and reports ADMIN, NPT broad, blocked & alias findings
+ok 166 - PG-AUTHZ-09: Read-only inventory script inspects live PostgreSQL and reports ADMIN, NPT broad, blocked & alias findings # SKIP Requires explicitly approved isolated local PostgreSQL test database
+  ---
+  duration_ms: 1.0621
+  type: 'test'
+  ...
+# Subtest: G1GO72-01: Permission contract resolves canonical roles + ASSET_MANAGER alias and denies ADMIN/unknown roles
+ok 167 - G1GO72-01: Permission contract resolves canonical roles + ASSET_MANAGER alias and denies ADMIN/unknown roles
+  ---
+  duration_ms: 2.1363
+  type: 'test'
+  ...
+# Subtest: G1GO72-02: Pure ADMIN with stale ALL grants is denied everywhere and /api/auth/me returns permissions=[]
+ok 168 - G1GO72-02: Pure ADMIN with stale ALL grants is denied everywhere and /api/auth/me returns permissions=[]
+  ---
+  duration_ms: 13.646
+  type: 'test'
+  ...
+# Subtest: G1GO72-03: Dual-role ADMIN(stale ALL) + NVQLTS(Dept B) strips ADMIN stale grant and keeps only Dept B
+ok 169 - G1GO72-03: Dual-role ADMIN(stale ALL) + NVQLTS(Dept B) strips ADMIN stale grant and keeps only Dept B
+  ---
+  duration_ms: 1.8829
+  type: 'test'
+  ...
+# Subtest: G1GO72-04: Dual-role NQL(read Dept A) + NVQLTS(manage Dept B) keeps per-permission scopes strictly independent
+ok 170 - G1GO72-04: Dual-role NQL(read Dept A) + NVQLTS(manage Dept B) keeps per-permission scopes strictly independent
+  ---
+  duration_ms: 0.5787
+  type: 'test'
+  ...
+# Subtest: G1GO72-05: Misconfigured broad grant on NPT is dropped while valid SELF grant survives
+ok 171 - G1GO72-05: Misconfigured broad grant on NPT is dropped while valid SELF grant survives
+  ---
+  duration_ms: 0.3703
+  type: 'test'
+  ...
+# Subtest: G1GO72-06: databaseGrantSource drops ADMIN/unknown/blocked rows directly at SQL adapter layer
+ok 172 - G1GO72-06: databaseGrantSource drops ADMIN/unknown/blocked rows directly at SQL adapter layer
+  ---
+  duration_ms: 0.3156
+  type: 'test'
+  ...
+# Subtest: G1GO72-07: Blocked FR-01 and catalog writes deny even when policy source has stale ALL grants
+ok 173 - G1GO72-07: Blocked FR-01 and catalog writes deny even when policy source has stale ALL grants
+  ---
+  duration_ms: 0.8016
+  type: 'test'
+  ...
+# Subtest: G1GO72-08: GET /api/allocations/options fails closed with 401 unauthenticated and 403 without leaking directory
+ok 174 - G1GO72-08: GET /api/allocations/options fails closed with 401 unauthenticated and 403 without leaking directory
+  ---
+  duration_ms: 3.1019
+  type: 'test'
+  ...
+# Subtest: G1GO72-09: GET /api/assets/eligible-for-allocation enforces NVQLTS + asset.allocation.create across all 5 roles & dual-role
+ok 175 - G1GO72-09: GET /api/assets/eligible-for-allocation enforces NVQLTS + asset.allocation.create across all 5 roles & dual-role
+  ---
+  duration_ms: 12.4659
+  type: 'test'
+  ...
+# Subtest: G1GO72-10: Management writes require BOTH source and destination scope AND current asset scope after lock
+ok 176 - G1GO72-10: Management writes require BOTH source and destination scope AND current asset scope after lock
+  ---
+  duration_ms: 6.7935
+  type: 'test'
+  ...
+# Subtest: G1GO72-11: DEPARTMENT_TREE covering parent 10 and child 11 allows cross-subtree FULL and denies outside Dept 20
+ok 177 - G1GO72-11: DEPARTMENT_TREE covering parent 10 and child 11 allows cross-subtree FULL and denies outside Dept 20
+  ---
+  duration_ms: 1.6381
+  type: 'test'
+  ...
+# Subtest: G1GO72-12: PERSONAL view redacts source/dest/dept/nested asset/notes/events and blocks ?departmentId inference on allocations AND handovers
+ok 178 - G1GO72-12: PERSONAL view redacts source/dest/dept/nested asset/notes/events and blocks ?departmentId inference on allocations AND handovers
+  ---
+  duration_ms: 5.268
+  type: 'test'
+  ...
+# Subtest: G1GO72-13: FULL ticket omits nested current asset profile when caller lacks asset.read covering the asset (batch check, no N+1)
+ok 179 - G1GO72-13: FULL ticket omits nested current asset profile when caller lacks asset.read covering the asset (batch check, no N+1)
+  ---
+  duration_ms: 0.9606
+  type: 'test'
+  ...
+# Subtest: G1GO72-14: All 4 business roles confirm receipt when designated recipient; ADMIN & wrong recipient denied
+ok 180 - G1GO72-14: All 4 business roles confirm receipt when designated recipient; ADMIN & wrong recipient denied
+  ---
+  duration_ms: 4.7107
+  type: 'test'
+  ...
+# Subtest: G1GO72-15: FR-03 movement permissions remain RESERVED_NOT_ENABLED and enforce noSubstituteReceipt statically
+ok 181 - G1GO72-15: FR-03 movement permissions remain RESERVED_NOT_ENABLED and enforce noSubstituteReceipt statically
+  ---
+  duration_ms: 0.31
+  type: 'test'
+  ...
+# Subtest: G1GO72-16: Read-only authorization inventory detects stale, ADMIN, blocked, reserved, broad NPT, and alias findings
+ok 182 - G1GO72-16: Read-only authorization inventory detects stale, ADMIN, blocked, reserved, broad NPT, and alias findings
+  ---
+  duration_ms: 0.8954
+  type: 'test'
+  ...
+# Subtest: G1GO72-17: Backend-Authorization Postman collection validates scripts, empty secrets and fail-closed write guard
+ok 183 - G1GO72-17: Backend-Authorization Postman collection validates scripts, empty secrets and fail-closed write guard
+  ---
+  duration_ms: 4.9838
+  type: 'test'
+  ...
+# Subtest: G1GO72-18: validateProvision enforces contract ceilings for all 5 roles and ASSET_MANAGER alias
+ok 184 - G1GO72-18: validateProvision enforces contract ceilings for all 5 roles and ASSET_MANAGER alias
+  ---
+  duration_ms: 0.8384
+  type: 'test'
+  ...
+# Subtest: FB-01: PATCH must revalidate the resulting transaction against its action scope
+ok 185 - FB-01: PATCH must revalidate the resulting transaction against its action scope
+  ---
+  duration_ms: 23.3128
+  type: 'test'
+  ...
+# Subtest: FB-01: sending a DRAFT cannot move the handover outside the create-handover scope
+ok 186 - FB-01: sending a DRAFT cannot move the handover outside the create-handover scope
+  ---
+  duration_ms: 2.5072
+  type: 'test'
+  ...
+# Subtest: FB-01: direct SUBMIT must satisfy the resulting handover scope as well as allocation scope
+ok 187 - FB-01: direct SUBMIT must satisfy the resulting handover scope as well as allocation scope
+  ---
+  duration_ms: 3.9184
+  type: 'test'
+  ...
+# Subtest: receipt RECEIVED followed by RECEIVED preserves the first result and metadata
+ok 188 - receipt RECEIVED followed by RECEIVED preserves the first result and metadata
+  ---
+  duration_ms: 5.7468
+  type: 'test'
+  ...
+# Subtest: receipt RECEIVED followed by NOT_RECEIVED preserves the first result and metadata
+ok 189 - receipt RECEIVED followed by NOT_RECEIVED preserves the first result and metadata
+  ---
+  duration_ms: 2.2038
+  type: 'test'
+  ...
+# Subtest: receipt NOT_RECEIVED followed by RECEIVED preserves the first result and metadata
+ok 190 - receipt NOT_RECEIVED followed by RECEIVED preserves the first result and metadata
+  ---
+  duration_ms: 1.4447
+  type: 'test'
+  ...
+# Subtest: receipt NOT_RECEIVED followed by NOT_RECEIVED preserves the first result and metadata
+ok 191 - receipt NOT_RECEIVED followed by NOT_RECEIVED preserves the first result and metadata
+  ---
+  duration_ms: 8.975
+  type: 'test'
+  ...
+# Subtest: INDIVIDUAL never infers recipient department and keeps creator/deliverer distinct
+ok 192 - INDIVIDUAL never infers recipient department and keeps creator/deliverer distinct
+  ---
+  duration_ms: 17.7436
+  type: 'test'
+  ...
+# Subtest: handover visibility excludes unsent DRAFT/CANCELLED and non-ALLOCATION headers
+ok 193 - handover visibility excludes unsent DRAFT/CANCELLED and non-ALLOCATION headers
+  ---
+  duration_ms: 4.3105
+  type: 'test'
+  ...
+# Subtest: history keeps matching half-open date bounds and order in both list and count
+ok 194 - history keeps matching half-open date bounds and order in both list and count
+  ---
+  duration_ms: 3.2006
+  type: 'test'
+  ...
+# Subtest: FB-02: trusted controller harness uses its injected DB for real service preauthorization and workflows
+ok 195 - FB-02: trusted controller harness uses its injected DB for real service preauthorization and workflows
+  ---
+  duration_ms: 83.013
+  type: 'test'
+  ...
+# Subtest: FB-03: OpenAPI 3.1 examples validate without the OpenAPI 3.0 nullable extension
+ok 196 - FB-03: OpenAPI 3.1 examples validate without the OpenAPI 3.0 nullable extension
+  ---
+  duration_ms: 979.7133
+  type: 'test'
+  ...
+# Subtest: OpenAPI local references resolve, component schemas compile and asset operations require Bearer
+ok 197 - OpenAPI local references resolve, component schemas compile and asset operations require Bearer
+  ---
+  duration_ms: 135.9884
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: SUBMIT creates one PENDING item and leaves asset unchanged
+ok 198 - PostgreSQL: SUBMIT creates one PENDING item and leaves asset unchanged # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 51.3639
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: multiple DRAFTs do not reserve asset; submit reuses header/code
+ok 199 - PostgreSQL: multiple DRAFTs do not reserve asset; submit reuses header/code # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 10.9188
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: RECEIVED updates usage, preserves condition and writes exactly one history
+ok 200 - PostgreSQL: RECEIVED updates usage, preserves condition and writes exactly one history # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.1294
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: NOT_RECEIVED stores reason, releases reservation, allows a new allocation
+ok 201 - PostgreSQL: NOT_RECEIVED stores reason, releases reservation, allows a new allocation # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.1054
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: outsider cannot confirm; repeat receipt cannot duplicate history
+ok 202 - PostgreSQL: outsider cannot confirm; repeat receipt cannot duplicate history # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.2812
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: history uses historical source and attaches events without duplicate rows
+ok 203 - PostgreSQL: history uses historical source and attaches events without duplicate rows # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 1.4014
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: two independent clients SUBMIT same asset
+ok 204 - PostgreSQL concurrency: two independent clients SUBMIT same asset # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.2706
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: two drafts become PENDING simultaneously
+ok 205 - PostgreSQL concurrency: two drafts become PENDING simultaneously # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.4885
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: duplicate RECEIVED yields one completion and one ALLOCATED
+ok 206 - PostgreSQL concurrency: duplicate RECEIVED yields one completion and one ALLOCATED # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 14.1565
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: RECEIVED races NOT_RECEIVED; only one result persists
+ok 207 - PostgreSQL concurrency: RECEIVED races NOT_RECEIVED; only one result persists # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 1.0382
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: asset.update failure leaves all four tables unchanged
+ok 208 - PostgreSQL rollback: asset.update failure leaves all four tables unchanged # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.1083
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: assetHistory.create failure leaves all four tables unchanged
+ok 209 - PostgreSQL rollback: assetHistory.create failure leaves all four tables unchanged # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.0728
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: assetTransactionItem.update failure leaves all four tables unchanged
+ok 210 - PostgreSQL rollback: assetTransactionItem.update failure leaves all four tables unchanged # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.0916
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: assetTransaction.update failure leaves all four tables unchanged
+ok 211 - PostgreSQL rollback: assetTransaction.update failure leaves all four tables unchanged # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.067
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: DEPARTMENT allocation requires valid representative and persists department
+ok 212 - PostgreSQL: DEPARTMENT allocation requires valid representative and persists department # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.2181
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: invalid representative and denied permission leave database unchanged
+ok 213 - PostgreSQL: invalid representative and denied permission leave database unchanged # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.0956
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: inactive recipient, handover user, department and location rejected
+ok 214 - PostgreSQL: inactive recipient, handover user, department and location rejected # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.079
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: pending TRANSFER conflicts with allocation
+ok 215 - PostgreSQL: pending TRANSFER conflicts with allocation # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.081
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: pending RECOVERY conflicts with allocation
+ok 216 - PostgreSQL: pending RECOVERY conflicts with allocation # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.1245
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: stale source and malformed multi-item receipt rejected without partial writes
+ok 217 - PostgreSQL: stale source and malformed multi-item receipt rejected without partial writes # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.0951
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: assignmentStartedAt selects scoped matching effective history
+ok 218 - PostgreSQL: assignmentStartedAt selects scoped matching effective history # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.073
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: scoped list/count/detail/write exclude private asset and transaction
+ok 219 - PostgreSQL: scoped list/count/detail/write exclude private asset and transaction # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.0873
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: real history CHECK violation rolls back all four tables
+ok 220 - PostgreSQL rollback: real history CHECK violation rolls back all four tables # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.1698
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: NOT_RECEIVED wins against RECEIVED with no usage/history change
+ok 221 - PostgreSQL concurrency: NOT_RECEIVED wins against RECEIVED with no usage/history change # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.091
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: Sprint 2 PATCH locks before RECEIVED
+ok 222 - PostgreSQL concurrency: Sprint 2 PATCH locks before RECEIVED # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.0941
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: Sprint 2 DELETE locks before RECEIVED
+ok 223 - PostgreSQL concurrency: Sprint 2 DELETE locks before RECEIVED # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.0722
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: RECEIVED wins before Sprint 2 DELETE
+ok 224 - PostgreSQL concurrency: RECEIVED wins before Sprint 2 DELETE # SKIP BLOCKED: no explicitly authorized isolated PostgreSQL test database
+  ---
+  duration_ms: 0.093
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: CANCEL vs RECEIVED
+ok 225 - PostgreSQL concurrency: CANCEL vs RECEIVED # SKIP BLOCKED: API-11 disabled until cancellation permission and audit exist
+  ---
+  duration_ms: 0.1252
+  type: 'test'
+  ...
+# Subtest: Postman covers exactly ten implemented Sprint 3 endpoints with valid scripts and declared variables
+ok 226 - Postman covers exactly ten implemented Sprint 3 endpoints with valid scripts and declared variables
+  ---
+  duration_ms: 13.7768
+  type: 'test'
+  ...
+# Subtest: Postman bodies, path IDs and query examples agree with runtime Zod validation
+ok 227 - Postman bodies, path IDs and query examples agree with runtime Zod validation
+  ---
+  duration_ms: 13.5531
+  type: 'test'
+  ...
+# Subtest: Every Postman write is blocked by default and each isolation control fails closed
+ok 228 - Every Postman write is blocked by default and each isolation control fails closed
+  ---
+  duration_ms: 41.398
+  type: 'test'
+  ...
+# Subtest: Postman skips missing fixtures before request and rejects reused asset fixtures before SUBMIT
+ok 229 - Postman skips missing fixtures before request and rejects reused asset fixtures before SUBMIT
+  ---
+  duration_ms: 4.6984
+  type: 'test'
+  ...
+# Subtest: Saved response examples satisfy schemas and assertions; wrong state never persists IDs
+ok 230 - Saved response examples satisfy schemas and assertions; wrong state never persists IDs
+  ---
+  duration_ms: 386.7311
+  type: 'test'
+  ...
+# Subtest: Business assertions reject auth blockers, empty filter proof, duplicate history and condition overwrites
+ok 231 - Business assertions reject auth blockers, empty filter proof, duplicate history and condition overwrites
+  ---
+  duration_ms: 5.1763
+  type: 'test'
+  ...
+# Subtest: Asset Management inherits Bearer auth, excludes legacy identity headers, includes 401 test and keeps Docs public
+ok 232 - Asset Management inherits Bearer auth, excludes legacy identity headers, includes 401 test and keeps Docs public
+  ---
+  duration_ms: 3.1536
+  type: 'test'
+  ...
+# Subtest: Asset Management skips blocked creates and missing identity, while public Docs and 401 no-auth test remain runnable
+ok 233 - Asset Management skips blocked creates and missing identity, while public Docs and 401 no-auth test remain runnable
+  ---
+  duration_ms: 11.318
+  type: 'test'
+  ...
+# Subtest: Auth Postman routes, Bearer auth and credential variables match the runtime contract in both environments
+ok 234 - Auth Postman routes, Bearer auth and credential variables match the runtime contract in both environments
+  ---
+  duration_ms: 21.0819
+  type: 'test'
+  ...
+# Subtest: deterministic legacy/search dispatch: (empty)
+ok 235 - deterministic legacy/search dispatch: (empty)
+  ---
+  duration_ms: 2.4109
+  type: 'test'
+  ...
+# Subtest: deterministic legacy/search dispatch: assetCode=TS101
+ok 236 - deterministic legacy/search dispatch: assetCode=TS101
+  ---
+  duration_ms: 11.2613
+  type: 'test'
+  ...
+# Subtest: deterministic legacy/search dispatch: page=1&assetCode=TS101
+ok 237 - deterministic legacy/search dispatch: page=1&assetCode=TS101
+  ---
+  duration_ms: 0.1996
+  type: 'test'
+  ...
+# Subtest: deterministic legacy/search dispatch: assetCode=TS101&page=1
+ok 238 - deterministic legacy/search dispatch: assetCode=TS101&page=1
+  ---
+  duration_ms: 0.2388
+  type: 'test'
+  ...
+# Subtest: deterministic legacy/search dispatch: limit=20
+ok 239 - deterministic legacy/search dispatch: limit=20
+  ---
+  duration_ms: 0.1829
+  type: 'test'
+  ...
+# Subtest: deterministic legacy/search dispatch: unknown=x
+ok 240 - deterministic legacy/search dispatch: unknown=x
+  ---
+  duration_ms: 0.2014
+  type: 'test'
+  ...
+# Subtest: deterministic legacy/search dispatch: assetCode=A&assetCode=B
+ok 241 - deterministic legacy/search dispatch: assetCode=A&assetCode=B
+  ---
+  duration_ms: 0.2977
+  type: 'test'
+  ...
+# Subtest: exact assetCode AND filters: {"departmentId":"3"}
+ok 242 - exact assetCode AND filters: {"departmentId":"3"}
+  ---
+  duration_ms: 11.0452
+  type: 'test'
+  ...
+# Subtest: exact assetCode AND filters: {"locationId":"8"}
+ok 243 - exact assetCode AND filters: {"locationId":"8"}
+  ---
+  duration_ms: 1.1814
+  type: 'test'
+  ...
+# Subtest: exact assetCode AND filters: {"custodianId":"15"}
+ok 244 - exact assetCode AND filters: {"custodianId":"15"}
+  ---
+  duration_ms: 1.2889
+  type: 'test'
+  ...
+# Subtest: exact assetCode AND filters: {"allocationStatus":"ALLOCATED"}
+ok 245 - exact assetCode AND filters: {"allocationStatus":"ALLOCATED"}
+  ---
+  duration_ms: 1.0772
+  type: 'test'
+  ...
+# Subtest: exact assetCode AND filters: {"page":"1","limit":"20"}
+ok 246 - exact assetCode AND filters: {"page":"1","limit":"20"}
+  ---
+  duration_ms: 0.8421
+  type: 'test'
+  ...
+# Subtest: exact assetCode AND filters: {"departmentId":"3","locationId":"8","custodianId":"15","allocationStatus":"ALLOCATED","search":"lap"}
+ok 247 - exact assetCode AND filters: {"departmentId":"3","locationId":"8","custodianId":"15","allocationStatus":"ALLOCATED","search":"lap"}
+  ---
+  duration_ms: 0.8323
+  type: 'test'
+  ...
+# Subtest: filtered assetCode is exact, no matches returns empty paginated data
+ok 248 - filtered assetCode is exact, no matches returns empty paginated data
+  ---
+  duration_ms: 1.499
+  type: 'test'
+  ...
+# Subtest: scope filters list/count before pagination; denied asset never appears
+ok 249 - scope filters list/count before pagination; denied asset never appears
+  ---
+  duration_ms: 1.2998
+  type: 'test'
+  ...
+# Subtest: filtered search API accepts code plus filters and rejects invalid/duplicate query strictly
+ok 250 - filtered search API accepts code plus filters and rejects invalid/duplicate query strictly
+  ---
+  duration_ms: 15.2128
+  type: 'test'
+  ...
+# Subtest: assignmentStartedAt chooses latest matching completed received receipt, stable date/id order
+ok 251 - assignmentStartedAt chooses latest matching completed received receipt, stable date/id order
+  ---
+  duration_ms: 1.5161
+  type: 'test'
+  ...
+# Subtest: API filtered search returns the effective receipt timestamp and a full paginated DTO
+ok 252 - API filtered search returns the effective receipt timestamp and a full paginated DTO
+  ---
+  duration_ms: 1.9683
+  type: 'test'
+  ...
+# Subtest: assignmentStartedAt ignores former responsibility {"toCustodianId":"99"}
+ok 253 - assignmentStartedAt ignores former responsibility {"toCustodianId":"99"}
+  ---
+  duration_ms: 0.5406
+  type: 'test'
+  ...
+# Subtest: assignmentStartedAt ignores former responsibility {"toDepartmentId":"4"}
+ok 254 - assignmentStartedAt ignores former responsibility {"toDepartmentId":"4"}
+  ---
+  duration_ms: 0.3558
+  type: 'test'
+  ...
+# Subtest: assignmentStartedAt ignores former responsibility {"toLocationId":"9"}
+ok 255 - assignmentStartedAt ignores former responsibility {"toLocationId":"9"}
+  ---
+  duration_ms: 0.2693
+  type: 'test'
+  ...
+# Subtest: unassigned/missing/hidden history returns null and cannot leak transaction timestamp
+ok 256 - unassigned/missing/hidden history returns null and cannot leak transaction timestamp
+  ---
+  duration_ms: 0.6779
+  type: 'test'
+  ...
+# Subtest: assignment timestamp is loaded once for a whole page, not once per asset
+ok 257 - assignment timestamp is loaded once for a whole page, not once per asset
+  ---
+  duration_ms: 0.4999
+  type: 'test'
+  ...
+# Subtest: response contracts fail on wrong history shape, missing field, numeric bigint or invalid timestamps
+ok 258 - response contracts fail on wrong history shape, missing field, numeric bigint or invalid timestamps
+  ---
+  duration_ms: 6.8038
+  type: 'test'
+  ...
+# Subtest: predicate-aware fixture denies transaction detail/list/count and asset writes outside scope
+ok 259 - predicate-aware fixture denies transaction detail/list/count and asset writes outside scope
+  ---
+  duration_ms: 3.0985
+  type: 'test'
+  ...
+# Subtest: policy denies permission/representative/handover authority before writes
+ok 260 - policy denies permission/representative/handover authority before writes
+  ---
+  duration_ms: 1.4195
+  type: 'test'
+  ...
+# Subtest: Prisma P1001 uses correct class/code and sanitized HTTP status in controller and auth wrapper
+ok 261 - Prisma P1001 uses correct class/code and sanitized HTTP status in controller and auth wrapper
+  ---
+  duration_ms: 5.5544
+  type: 'test'
+  ...
+# Subtest: Prisma P1002 uses correct class/code and sanitized HTTP status in controller and auth wrapper
+ok 262 - Prisma P1002 uses correct class/code and sanitized HTTP status in controller and auth wrapper
+  ---
+  duration_ms: 1.8766
+  type: 'test'
+  ...
+# Subtest: Prisma P2024 uses correct class/code and sanitized HTTP status in controller and auth wrapper
+ok 263 - Prisma P2024 uses correct class/code and sanitized HTTP status in controller and auth wrapper
+  ---
+  duration_ms: 1.3658
+  type: 'test'
+  ...
+# Subtest: Prisma unknown uses correct class/code and sanitized HTTP status in controller and auth wrapper
+ok 264 - Prisma unknown uses correct class/code and sanitized HTTP status in controller and auth wrapper
+  ---
+  duration_ms: 1.5101
+  type: 'test'
+  ...
+# Subtest: Prisma unknown initialization uses correct class/code and sanitized HTTP status in controller and auth wrapper
+ok 265 - Prisma unknown initialization uses correct class/code and sanitized HTTP status in controller and auth wrapper
+  ---
+  duration_ms: 1.5651
+  type: 'test'
+  ...
+# Subtest: Bearer auth rejects missing mapping, inactive mapping and malformed identity transport
+ok 266 - Bearer auth rejects missing mapping, inactive mapping and malformed identity transport
+  ---
+  duration_ms: 1.2282
+  type: 'test'
+  ...
+# Subtest: REG-H02-01: Unrelated SELF deliverer is denied on unassigned warehouse asset with zero mutations
+ok 267 - REG-H02-01: Unrelated SELF deliverer is denied on unassigned warehouse asset with zero mutations
+  ---
+  duration_ms: 17.4828
+  type: 'test'
+  ...
+# Subtest: REG-H02-02: Actor with SELF deliver permission cannot self-designate on unassigned warehouse asset
+ok 268 - REG-H02-02: Actor with SELF deliver permission cannot self-designate on unassigned warehouse asset
+  ---
+  duration_ms: 1.6829
+  type: 'test'
+  ...
+# Subtest: REG-H02-03: Persisted current custodian with SELF deliver is allowed only on their own asset
+ok 269 - REG-H02-03: Persisted current custodian with SELF deliver is allowed only on their own asset
+  ---
+  duration_ms: 0.4606
+  type: 'test'
+  ...
+# Subtest: REG-H02-04: Deliverer with DEPARTMENT / DEPARTMENT_TREE / ALL scope covers source or destination dept, rejects cross-dept
+ok 270 - REG-H02-04: Deliverer with DEPARTMENT / DEPARTMENT_TREE / ALL scope covers source or destination dept, rejects cross-dept
+  ---
+  duration_ms: 1.0333
+  type: 'test'
+  ...
+# Subtest: REG-H02-05: Multiple role grants union cleanly; inactive user, revoked grant, and soft-deleted asset deny without mutations
+ok 271 - REG-H02-05: Multiple role grants union cleanly; inactive user, revoked grant, and soft-deleted asset deny without mutations
+  ---
+  duration_ms: 0.5001
+  type: 'test'
+  ...
+# Subtest: REG-H02-06: Submit handover and draft patch revalidate handover authority inside transaction before mutation
+ok 272 - REG-H02-06: Submit handover and draft patch revalidate handover authority inside transaction before mutation
+  ---
+  duration_ms: 8.2306
+  type: 'test'
+  ...
+# Subtest: REG-M01-01: Mode A works with asset.read only while Mode B requires BOTH asset.read and asset.allocation.read
+ok 273 - REG-M01-01: Mode A works with asset.read only while Mode B requires BOTH asset.read and asset.allocation.read
+  ---
+  duration_ms: 7.6147
+  type: 'test'
+  ...
+# Subtest: REG-M01-02: Mode B hides out-of-scope PENDING transaction in filter/list/count/mapper while create still enforces pending eligibility invariant
+ok 274 - REG-M01-02: Mode B hides out-of-scope PENDING transaction in filter/list/count/mapper while create still enforces pending eligibility invariant
+  ---
+  duration_ms: 2.2423
+  type: 'test'
+  ...
+# Subtest: REG-M02-01: databaseGrantSource.loadAll uses single read-only query while load() retains FOR SHARE
+ok 275 - REG-M02-01: databaseGrantSource.loadAll uses single read-only query while load() retains FOR SHARE
+  ---
+  duration_ms: 0.8392
+  type: 'test'
+  ...
+# Subtest: REG-M02-02: /api/auth/me uses 1 batch grant query, filters inactive departments without expanding to ALL
+ok 276 - REG-M02-02: /api/auth/me uses 1 batch grant query, filters inactive departments without expanding to ALL
+  ---
+  duration_ms: 1.8313
+  type: 'test'
+  ...
+# Subtest: REG-M02-03: /api/auth/me fails closed on malformed grants, missing department row, or department cycle
+ok 277 - REG-M02-03: /api/auth/me fails closed on malformed grants, missing department row, or department cycle
+  ---
+  duration_ms: 0.5758
+  type: 'test'
+  ...
+# Subtest: REG-M03-01: Shared response helpers emit no-store, Pragma, safe Vary, and WWW-Authenticate on 401
+ok 278 - REG-M03-01: Shared response helpers emit no-store, Pragma, safe Vary, and WWW-Authenticate on 401
+  ---
+  duration_ms: 2.1275
+  type: 'test'
+  ...
+# Subtest: REG-M03-02: Real protected routes emit security headers on 401 without breaking public /api/docs
+ok 279 - REG-M03-02: Real protected routes emit security headers on 401 without breaking public /api/docs
+  ---
+  duration_ms: 133.782
+  type: 'test'
+  ...
+# Subtest: REG-M04-01: Login & refresh revoke newly minted local session if internal user mapping/active check fails
+ok 280 - REG-M04-01: Login & refresh revoke newly minted local session if internal user mapping/active check fails
+  ---
+  duration_ms: 3.5101
+  type: 'test'
+  ...
+# Subtest: REG-M04-02: Failed compensation signOut never masks original auth error and never logs tokens
+ok 281 - REG-M04-02: Failed compensation signOut never masks original auth error and never logs tokens
+  ---
+  duration_ms: 1.1783
+  type: 'test'
+  ...
+# Subtest: REG-M05-01: AssetService rejects missing, null, plain {}, forged, wrong-permission, mutated-scope, and cross-actor authorization at runtime
+ok 282 - REG-M05-01: AssetService rejects missing, null, plain {}, forged, wrong-permission, mutated-scope, and cross-actor authorization at runtime
+  ---
+  duration_ms: 2.1161
+  type: 'test'
+  ...
+# Subtest: REG-M05-02: AssetRepository rejects missing, forged, create-for-read, and cross-actor authorization at runtime before DB access
+ok 283 - REG-M05-02: AssetRepository rejects missing, forged, create-for-read, and cross-actor authorization at runtime before DB access
+  ---
+  duration_ms: 1.0992
+  type: 'test'
+  ...
+# Subtest: REG-M05-03: CategoryService and ModelService reject missing, forged, or mismatched CatalogAuthorization at runtime
+ok 284 - REG-M05-03: CategoryService and ModelService reject missing, forged, or mismatched CatalogAuthorization at runtime
+  ---
+  duration_ms: 0.885
+  type: 'test'
+  ...
+# Subtest: REG-M05-04: Explicit verified ALL scope vs valid SCOPED with empty results work cleanly through AssetReadController
+ok 285 - REG-M05-04: Explicit verified ALL scope vs valid SCOPED with empty results work cleanly through AssetReadController
+  ---
+  duration_ms: 1.2846
+  type: 'test'
+  ...
+# Subtest: REG-L01-01: validateProvision normalizes uppercase/mixed-case UUIDs to lowercase and keeps idempotency
+ok 286 - REG-L01-01: validateProvision normalizes uppercase/mixed-case UUIDs to lowercase and keeps idempotency
+  ---
+  duration_ms: 1.0166
+  type: 'test'
+  ...
+# Subtest: REG-L02-01: /api/docs includes verified SHA-384 SRI, crossorigin, strict CSP and no unsafe-eval
+ok 287 - REG-L02-01: /api/docs includes verified SHA-384 SRI, crossorigin, strict CSP and no unsafe-eval
+  ---
+  duration_ms: 2.274
+  type: 'test'
+  ...
+# Subtest: REG-L03-01: readBoundedJsonBody enforces byte limits, malformed/empty JSON, invalid Content-Length, and unsupported media types
+ok 288 - REG-L03-01: readBoundedJsonBody enforces byte limits, malformed/empty JSON, invalid Content-Length, and unsupported media types
+  ---
+  duration_ms: 2.0517
+  type: 'test'
+  ...
+# Subtest: REG-L03-02: Controllers enforce payload byte limits (413) and reject unsupported media type (415)
+ok 289 - REG-L03-02: Controllers enforce payload byte limits (413) and reject unsupported media type (415)
+  ---
+  duration_ms: 1.3839
+  type: 'test'
+  ...
+# Subtest: REG-L03-03: No route handler exposes String(error) in development mode
+ok 290 - REG-L03-03: No route handler exposes String(error) in development mode
+  ---
+  duration_ms: 0.8996
+  type: 'test'
+  ...
+# Subtest: official SDK validates a locally signed JWT against test JWKS, then checks current user
+ok 291 - official SDK validates a locally signed JWT against test JWKS, then checks current user
+  ---
+  duration_ms: 40.3945
+  type: 'test'
+  ...
+# Subtest: verified JWT with invalid expired is rejected
+ok 292 - verified JWT with invalid expired is rejected
+  ---
+  duration_ms: 5.1531
+  type: 'test'
+  ...
+# Subtest: verified JWT with invalid issuer is rejected
+ok 293 - verified JWT with invalid issuer is rejected
+  ---
+  duration_ms: 2.9661
+  type: 'test'
+  ...
+# Subtest: verified JWT with invalid audience is rejected
+ok 294 - verified JWT with invalid audience is rejected
+  ---
+  duration_ms: 2.3056
+  type: 'test'
+  ...
+# Subtest: verified JWT with invalid future nbf is rejected
+ok 295 - verified JWT with invalid future nbf is rejected
+  ---
+  duration_ms: 2.5871
+  type: 'test'
+  ...
+# Subtest: official SDK rejects invalid signature, not just a decoded payload
+ok 296 - official SDK rejects invalid signature, not just a decoded payload
+  ---
+  duration_ms: 2.3974
+  type: 'test'
+  ...
+# Subtest: mismatched or currently banned Auth user rejected after JWT verification
+ok 297 - mismatched or currently banned Auth user rejected after JWT verification
+  ---
+  duration_ms: 6.3774
+  type: 'test'
+  ...
+# Subtest: official SDK account lookup rejects deleted user and classifies provider outage
+ok 298 - official SDK account lookup rejects deleted user and classifies provider outage
+  ---
+  duration_ms: 13.0518
+  type: 'test'
+  ...
+# Subtest: missing Supabase configuration fails closed without a network call
+ok 299 - missing Supabase configuration fails closed without a network call
+  ---
+  duration_ms: 1.0192
+  type: 'test'
+  ...
+# Subtest: internal user mapping uses verified sub, ignores x-user-id and never creates a user
+ok 300 - internal user mapping uses verified sub, ignores x-user-id and never creates a user
+  ---
+  duration_ms: 15.8247
+  type: 'test'
+  ...
+# Subtest: verified user mapping missing denied
+ok 301 - verified user mapping missing denied
+  ---
+  duration_ms: 3.1595
+  type: 'test'
+  ...
+# Subtest: verified user mapping inactive denied
+ok 302 - verified user mapping inactive denied
+  ---
+  duration_ms: 4.4904
+  type: 'test'
+  ...
+# Subtest: no runtime identity header bypass in production OR development
+ok 303 - no runtime identity header bypass in production OR development
+  ---
+  duration_ms: 1.7733
+  type: 'test'
+  ...
+# Subtest: scope ALL compiles per-permission predicates
+ok 304 - scope ALL compiles per-permission predicates
+  ---
+  duration_ms: 5.1841
+  type: 'test'
+  ...
+# Subtest: scope DEPARTMENT compiles per-permission predicates
+ok 305 - scope DEPARTMENT compiles per-permission predicates
+  ---
+  duration_ms: 0.6623
+  type: 'test'
+  ...
+# Subtest: scope SELF compiles per-permission predicates
+ok 306 - scope SELF compiles per-permission predicates
+  ---
+  duration_ms: 0.2878
+  type: 'test'
+  ...
+# Subtest: department tree expands active descendants; cycles and invalid grants fail closed
+ok 307 - department tree expands active descendants; cycles and invalid grants fail closed
+  ---
+  duration_ms: 0.8976
+  type: 'test'
+  ...
+# Subtest: union grants stay attached to the requested permission; missing permission/scope never means ALL
+ok 308 - union grants stay attached to the requested permission; missing permission/scope never means ALL
+  ---
+  duration_ms: 1.4955
+  type: 'test'
+  ...
+# Subtest: Mode B intersects asset.read AND allocation.read scope before list/count
+ok 309 - Mode B intersects asset.read AND allocation.read scope before list/count
+  ---
+  duration_ms: 4.373
+  type: 'test'
+  ...
+# Subtest: SELF recipient can see and receive the designated PENDING warehouse asset without warehouse listing
+ok 310 - SELF recipient can see and receive the designated PENDING warehouse asset without warehouse listing
+  ---
+  duration_ms: 9.0608
+  type: 'test'
+  ...
+# Subtest: deliverer/ADMIN label never permits substitute receipt
+ok 311 - deliverer/ADMIN label never permits substitute receipt
+  ---
+  duration_ms: 0.7128
+  type: 'test'
+  ...
+# Subtest: representative needs explicit represent AND receive grants, membership alone is insufficient
+ok 312 - representative needs explicit represent AND receive grants, membership alone is insufficient
+  ---
+  duration_ms: 1.1631
+  type: 'test'
+  ...
+# Subtest: different designated deliverer requires deliver permission and transaction scope
+ok 313 - different designated deliverer requires deliver permission and transaction scope
+  ---
+  duration_ms: 1.8141
+  type: 'test'
+  ...
+# Subtest: all real legacy GET modes deny anonymous/x-user-id requests before data access
+ok 314 - all real legacy GET modes deny anonymous/x-user-id requests before data access
+  ---
+  duration_ms: 85.224
+  type: 'test'
+  ...
+# Subtest: legacy authorized list/code/numeric ID preserve shapes and cannot escape SELF scope
+ok 315 - legacy authorized list/code/numeric ID preserve shapes and cannot escape SELF scope
+  ---
+  duration_ms: 4.5894
+  type: 'test'
+  ...
+# Subtest: legacy profile writes stay denied until their own permission mapping is approved
+ok 316 - legacy profile writes stay denied until their own permission mapping is approved
+  ---
+  duration_ms: 0.8038
+  type: 'test'
+  ...
+# Subtest: real policy rejects create outside asset scope and revoked grant on write without mutations
+ok 317 - real policy rejects create outside asset scope and revoked grant on write without mutations
+  ---
+  duration_ms: 0.9985
+  type: 'test'
+  ...
+# Subtest: target department and designated deliverer can see PENDING without gaining warehouse asset scope
+ok 318 - target department and designated deliverer can see PENDING without gaining warehouse asset scope
+  ---
+  duration_ms: 4.805
+  type: 'test'
+  ...
+# Subtest: direct SUBMIT locks asset first, snapshots source, adds one item, leaves asset and history alone
+ok 319 - direct SUBMIT locks asset first, snapshots source, adds one item, leaves asset and history alone
+  ---
+  duration_ms: 37.4968
+  type: 'test'
+  ...
+# Subtest: DRAFT creation does not reserve or mutate asset
+ok 320 - DRAFT creation does not reserve or mutate asset
+  ---
+  duration_ms: 1.6468
+  type: 'test'
+  ...
+# Subtest: SUBMIT requires handover permission in addition to allocation create
+ok 321 - SUBMIT requires handover permission in addition to allocation create
+  ---
+  duration_ms: 1.4815
+  type: 'test'
+  ...
+# Subtest: SUBMIT must also satisfy the handover asset scope, not only the permission
+ok 322 - SUBMIT must also satisfy the handover asset scope, not only the permission
+  ---
+  duration_ms: 0.8708
+  type: 'test'
+  ...
+# Subtest: create verifies transaction scope before returning a newly created allocation
+ok 323 - create verifies transaction scope before returning a newly created allocation
+  ---
+  duration_ms: 0.8801
+  type: 'test'
+  ...
+# Subtest: pending conflict prevents a second submission
+ok 324 - pending conflict prevents a second submission
+  ---
+  duration_ms: 0.7079
+  type: 'test'
+  ...
+# Subtest: handover reuses ID and code, refreshes source and follows header -> asset lock order
+ok 325 - handover reuses ID and code, refreshes source and follows header -> asset lock order
+  ---
+  duration_ms: 2.7799
+  type: 'test'
+  ...
+# Subtest: handover duplicate is a conflict with no writes
+ok 326 - handover duplicate is a conflict with no writes
+  ---
+  duration_ms: 0.6633
+  type: 'test'
+  ...
+# Subtest: patch merges before validation and never replaces asset or source
+ok 327 - patch merges before validation and never replaces asset or source
+  ---
+  duration_ms: 2.2081
+  type: 'test'
+  ...
+# Subtest: patch cannot turn department allocation into incomplete destination
+ok 328 - patch cannot turn department allocation into incomplete destination
+  ---
+  duration_ms: 1.9225
+  type: 'test'
+  ...
+# Subtest: RECEIVED atomically records one allocation, preserves stored condition and uses one timestamp
+ok 329 - RECEIVED atomically records one allocation, preserves stored condition and uses one timestamp
+  ---
+  duration_ms: 3.0204
+  type: 'test'
+  ...
+# Subtest: NOT_RECEIVED can reject a now ineligible asset without changing it or writing history
+ok 330 - NOT_RECEIVED can reject a now ineligible asset without changing it or writing history
+  ---
+  duration_ms: 1.2943
+  type: 'test'
+  ...
+# Subtest: invalid receipt is rejected before writes even when service is called directly
+ok 331 - invalid receipt is rejected before writes even when service is called directly
+  ---
+  duration_ms: 0.5455
+  type: 'test'
+  ...
+# Subtest: non-designated actor cannot respond, even if policy grants the receive permission
+ok 332 - non-designated actor cannot respond, even if policy grants the receive permission
+  ---
+  duration_ms: 0.9487
+  type: 'test'
+  ...
+# Subtest: stale source and eligibility are rechecked before receipt writes
+ok 333 - stale source and eligibility are rechecked before receipt writes
+  ---
+  duration_ms: 0.6718
+  type: 'test'
+  ...
+# Subtest: receipt rejects malformed multi-item transactions before updating anything
+ok 334 - receipt rejects malformed multi-item transactions before updating anything
+  ---
+  duration_ms: 0.5137
+  type: 'test'
+  ...
+# Subtest: receipt excludes its own transaction in pending-conflict query
+ok 335 - receipt excludes its own transaction in pending-conflict query
+  ---
+  duration_ms: 1.3056
+  type: 'test'
+  ...
+# Subtest: missing asset and missing scope fail closed
+ok 336 - missing asset and missing scope fail closed
+  ---
+  duration_ms: 0.8966
+  type: 'test'
+  ...
+# Subtest: inactive actor fails authorization
+ok 337 - inactive actor fails authorization
+  ---
+  duration_ms: 0.3094
+  type: 'test'
+  ...
+# Subtest: invalid recipient, location, department and membership fail without writes
+ok 338 - invalid recipient, location, department and membership fail without writes
+  ---
+  duration_ms: 2.4111
+  type: 'test'
+  ...
+# Subtest: write failure escapes interactive transaction rather than committing partial business state (mock boundary only)
+ok 339 - write failure escapes interactive transaction rather than committing partial business state (mock boundary only)
+  ---
+  duration_ms: 1.0486
+  type: 'test'
+  ...
+# Subtest: eligible list and count share asset.allocation.create scope and filters before pagination
+ok 340 - eligible list and count share asset.allocation.create scope and filters before pagination
+  ---
+  duration_ms: 2.3974
+  type: 'test'
+  ...
+# Subtest: transaction lists apply header AND asset scopes, half-open dates and stable ordering
+ok 341 - transaction lists apply header AND asset scopes, half-open dates and stable ordering
+  ---
+  duration_ms: 2.6512
+  type: 'test'
+  ...
+# Subtest: history joins ALLOCATED events onto one transaction, retaining historical source
+ok 342 - history joins ALLOCATED events onto one transaction, retaining historical source
+  ---
+  duration_ms: 1.9286
+  type: 'test'
+  ...
+# Subtest: FR-09 search filters PostgreSQL query and preserves Sprint 2 DTO fields
+ok 343 - FR-09 search filters PostgreSQL query and preserves Sprint 2 DTO fields
+  ---
+  duration_ms: 2.1824
+  type: 'test'
+  ...
+# Subtest: legacy GET /assets without query keeps the Sprint 2 array envelope
+ok 344 - legacy GET /assets without query keeps the Sprint 2 array envelope
+  ---
+  duration_ms: 14.138
+  type: 'test'
+  ...
+# Subtest: legacy code lookup still dispatches to Sprint 2 exact lookup
+ok 345 - legacy code lookup still dispatches to Sprint 2 exact lookup
+  ---
+  duration_ms: 0.8527
+  type: 'test'
+  ...
+# Subtest: existing create/update validation and response DTO remain compatible
+ok 346 - existing create/update validation and response DTO remain compatible
+  ---
+  duration_ms: 4.1974
+  type: 'test'
+  ...
+# Subtest: Sprint 2 DELETE rechecks assigned state under asset lock before writing
+ok 347 - Sprint 2 DELETE rechecks assigned state under asset lock before writing
+  ---
+  duration_ms: 1.4374
+  type: 'test'
+  ...
+# Subtest: Sprint 2 PATCH rechecks soft delete under lock
+ok 348 - Sprint 2 PATCH rechecks soft delete under lock
+  ---
+  duration_ms: 0.6129
+  type: 'test'
+  ...
+# Subtest: readiness never uses application DATABASE_URL or opens a client without both guards
+ok 349 - readiness never uses application DATABASE_URL or opens a client without both guards
+  ---
+  duration_ms: 4.7147
+  type: 'test'
+  ...
+# Subtest: readiness rejects shared targets, wrong database and connection overrides before SQL
+ok 350 - readiness rejects shared targets, wrong database and connection overrides before SQL
+  ---
+  duration_ms: 1.1757
+  type: 'test'
+  ...
+# Subtest: readiness metadata harness uses READ ONLY on three clients and all six checksums including RBAC
+ok 351 - readiness metadata harness uses READ ONLY on three clients and all six checksums including RBAC
+  ---
+  duration_ms: 8.222
+  type: 'test'
+  ...
+# Subtest: readiness wrong version fails closed without mutations
+ok 352 - readiness wrong version fails closed without mutations
+  ---
+  duration_ms: 0.5909
+  type: 'test'
+  ...
+# Subtest: readiness read write transaction fails closed without mutations
+ok 353 - readiness read write transaction fails closed without mutations
+  ---
+  duration_ms: 0.7187
+  type: 'test'
+  ...
+# Subtest: readiness missing chain fails closed without mutations
+ok 354 - readiness missing chain fails closed without mutations
+  ---
+  duration_ms: 0.4757
+  type: 'test'
+  ...
+# Subtest: readiness legacy 5-migration chain missing RBAC fails closed without mutations
+ok 355 - readiness legacy 5-migration chain missing RBAC fails closed without mutations
+  ---
+  duration_ms: 0.4897
+  type: 'test'
+  ...
+# Subtest: readiness missing RBAC tables fails closed without mutations
+ok 356 - readiness missing RBAC tables fails closed without mutations
+  ---
+  duration_ms: 3.7753
+  type: 'test'
+  ...
+# Subtest: readiness RBAC RLS disabled fails closed without mutations
+ok 357 - readiness RBAC RLS disabled fails closed without mutations
+  ---
+  duration_ms: 3.8409
+  type: 'test'
+  ...
+# Subtest: readiness RBAC composite FK missing fails closed without mutations
+ok 358 - readiness RBAC composite FK missing fails closed without mutations
+  ---
+  duration_ms: 4.2638
+  type: 'test'
+  ...
+# Subtest: readiness missing auth FK fails closed without mutations
+ok 359 - readiness missing auth FK fails closed without mutations
+  ---
+  duration_ms: 4.546
+  type: 'test'
+  ...
+# Subtest: readiness reused connection PID fails closed without mutations
+ok 360 - readiness reused connection PID fails closed without mutations
+  ---
+  duration_ms: 4.8899
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "0" without throwing during safeParse
+ok 361 - BIGINT rejects "0" without throwing during safeParse
+  ---
+  duration_ms: 1.7609
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "-1" without throwing during safeParse
+ok 362 - BIGINT rejects "-1" without throwing during safeParse
+  ---
+  duration_ms: 0.1881
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "01" without throwing during safeParse
+ok 363 - BIGINT rejects "01" without throwing during safeParse
+  ---
+  duration_ms: 0.1189
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "1.2" without throwing during safeParse
+ok 364 - BIGINT rejects "1.2" without throwing during safeParse
+  ---
+  duration_ms: 0.1985
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "1e3" without throwing during safeParse
+ok 365 - BIGINT rejects "1e3" without throwing during safeParse
+  ---
+  duration_ms: 0.0989
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects " 1" without throwing during safeParse
+ok 366 - BIGINT rejects " 1" without throwing during safeParse
+  ---
+  duration_ms: 0.0682
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "abc" without throwing during safeParse
+ok 367 - BIGINT rejects "abc" without throwing during safeParse
+  ---
+  duration_ms: 0.1204
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "9223372036854775808" without throwing during safeParse
+ok 368 - BIGINT rejects "9223372036854775808" without throwing during safeParse
+  ---
+  duration_ms: 0.0676
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999" without throwing during safeParse
+ok 369 - BIGINT rejects "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999" without throwing during safeParse
+  ---
+  duration_ms: 0.5323
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects "" without throwing during safeParse
+ok 370 - BIGINT rejects "" without throwing during safeParse
+  ---
+  duration_ms: 0.3648
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects 1 without throwing during safeParse
+ok 371 - BIGINT rejects 1 without throwing during safeParse
+  ---
+  duration_ms: 0.1625
+  type: 'test'
+  ...
+# Subtest: BIGINT rejects null without throwing during safeParse
+ok 372 - BIGINT rejects null without throwing during safeParse
+  ---
+  duration_ms: 0.0686
+  type: 'test'
+  ...
+# Subtest: BIGINT preserves precision above Number.MAX_SAFE_INTEGER and at PostgreSQL maximum
+ok 373 - BIGINT preserves precision above Number.MAX_SAFE_INTEGER and at PostgreSQL maximum
+  ---
+  duration_ms: 0.1948
+  type: 'test'
+  ...
+# Subtest: SUBMIT is default and requires handover metadata
+ok 374 - SUBMIT is default and requires handover metadata
+  ---
+  duration_ms: 2.1957
+  type: 'test'
+  ...
+# Subtest: DRAFT requires recipient/location but does not require handover metadata
+ok 375 - DRAFT requires recipient/location but does not require handover metadata
+  ---
+  duration_ms: 0.3368
+  type: 'test'
+  ...
+# Subtest: DEPARTMENT requires explicit department, INDIVIDUAL does not infer it
+ok 376 - DEPARTMENT requires explicit department, INDIVIDUAL does not infer it
+  ---
+  duration_ms: 0.307
+  type: 'test'
+  ...
+# Subtest: client cannot write actor, source, status or receipt timestamps
+ok 377 - client cannot write actor, source, status or receipt timestamps
+  ---
+  duration_ms: 0.6755
+  type: 'test'
+  ...
+# Subtest: draft PATCH rejects asset changes, empty patch and unknown fields
+ok 378 - draft PATCH rejects asset changes, empty patch and unknown fields
+  ---
+  duration_ms: 3.9581
+  type: 'test'
+  ...
+# Subtest: timestamps require a timezone and calendar validity
+ok 379 - timestamps require a timezone and calendar validity
+  ---
+  duration_ms: 0.3399
+  type: 'test'
+  ...
+# Subtest: receipt requires observed condition for RECEIVED, permits observed BROKEN
+ok 380 - receipt requires observed condition for RECEIVED, permits observed BROKEN
+  ---
+  duration_ms: 0.15
+  type: 'test'
+  ...
+# Subtest: NOT_RECEIVED requires trimmed reason and permits unobserved condition
+ok 381 - NOT_RECEIVED requires trimmed reason and permits unobserved condition
+  ---
+  duration_ms: 0.2314
+  type: 'test'
+  ...
+# Subtest: query defaults and pagination bounds
+ok 382 - query defaults and pagination bounds
+  ---
+  duration_ms: 0.9027
+  type: 'test'
+  ...
+# Subtest: date range must be increasing
+ok 383 - date range must be increasing
+  ---
+  duration_ms: 0.5342
+  type: 'test'
+  ...
+# Subtest: eligibility rejects ASSET_NOT_ELIGIBLE
+ok 384 - eligibility rejects ASSET_NOT_ELIGIBLE
+  ---
+  duration_ms: 0.4725
+  type: 'test'
+  ...
+# Subtest: eligibility rejects ASSET_NOT_ELIGIBLE
+ok 385 - eligibility rejects ASSET_NOT_ELIGIBLE
+  ---
+  duration_ms: 0.0855
+  type: 'test'
+  ...
+# Subtest: eligibility rejects ASSET_ALREADY_ALLOCATED
+ok 386 - eligibility rejects ASSET_ALREADY_ALLOCATED
+  ---
+  duration_ms: 0.1194
+  type: 'test'
+  ...
+# Subtest: eligibility rejects ASSET_CONDITION_BLOCKED
+ok 387 - eligibility rejects ASSET_CONDITION_BLOCKED
+  ---
+  duration_ms: 0.0756
+  type: 'test'
+  ...
+# Subtest: pending conflict includes allocation, transfer and recovery, excludes current transaction
+ok 388 - pending conflict includes allocation, transfer and recovery, excludes current transaction
+  ---
+  duration_ms: 0.3952
+  type: 'test'
+  ...
+# Subtest: GOOD, DEGRADED and UNKNOWN are eligible; warnings on latter two
+ok 389 - GOOD, DEGRADED and UNKNOWN are eligible; warnings on latter two
+  ---
+  duration_ms: 0.2148
+  type: 'test'
+  ...
+# Subtest: state guards reject duplicate receipt and immutable terminal transactions
+ok 390 - state guards reject duplicate receipt and immutable terminal transactions
+  ---
+  duration_ms: 0.3191
+  type: 'test'
+  ...
+# Subtest: source snapshot must match all three IDs
+ok 391 - source snapshot must match all three IDs
+  ---
+  duration_ms: 0.2602
+  type: 'test'
+  ...
+# Subtest: allocation status precedence and SQL filter derivation
+ok 392 - allocation status precedence and SQL filter derivation
+  ---
+  duration_ms: 0.1602
+  type: 'test'
+  ...
+# Subtest: mapper preserves historical IDs and serializes nested BIGINT/time without credential leaks
+ok 393 - mapper preserves historical IDs and serializes nested BIGINT/time without credential leaks
+  ---
+  duration_ms: 4.6176
+  type: 'test'
+  ...
+# Subtest: default policy denies every permission and destination/handover authority
+ok 394 - default policy denies every permission and destination/handover authority
+  ---
+  duration_ms: 0.7478
+  type: 'test'
+  ...
+1..394
+# tests 394
+# suites 0
+# pass 355
+# fail 0
+# cancelled 0
+# skipped 39
+# todo 0
+# duration_ms 3108.8931

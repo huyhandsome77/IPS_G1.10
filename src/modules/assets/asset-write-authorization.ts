@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../app/api/_lib/prisma";
 import { AppError, NotFoundError } from "../../lib/errors";
-import type { SecurityDb } from "../../lib/security/grants";
+import { isPermissionEnabled, type SecurityDb } from "../../lib/security/grants";
 import { allocationPolicy, type AllocationPolicy } from "../asset-allocation/allocation.policy";
 
 export type ProfilePermission = "asset.create" | "asset.update" | "asset.delete";
@@ -128,7 +128,13 @@ export async function requireAssetProfileWriteAuthorization(actorId?: bigint, pe
   db: SecurityDb = prisma, policy: AllocationPolicy = allocationPolicy): Promise<ProfileWriteAuthorization> {
   if (actorId === undefined || typeof actorId !== "bigint" || actorId <= BigInt(0) || permission === undefined)
     throw new AppError("An explicit actor and profile permission are required.", 403, "AUTHORIZATION_NOT_CONFIGURED");
+  if (policy === allocationPolicy && !isPermissionEnabled(permission)) {
+    throw new AppError("Permission is disabled by authorization policy.", 403, "FORBIDDEN");
+  }
   const revalidate = async (client: SecurityDb, assetId?: bigint) => {
+    if (policy === allocationPolicy && !isPermissionEnabled(permission)) {
+      throw new AppError("Permission is disabled by authorization policy.", 403, "FORBIDDEN");
+    }
     const access = await policy.authorize(client, actorId, permission);
     if (!access || !isPlainScopeObject(access.assets))
       throw new AppError("Asset data scope is required.", 403, "AUTHORIZATION_NOT_CONFIGURED");

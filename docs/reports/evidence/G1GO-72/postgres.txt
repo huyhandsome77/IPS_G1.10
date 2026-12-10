@@ -1,0 +1,373 @@
+=== COMMAND: npm run test:postgres ===
+
+> ips_g1.10@0.1.0 test:postgres
+> node --test tests/allocation/postgres.test.mjs tests/allocation/auth-rbac-postgres.test.mjs
+
+TAP version 13
+# Subtest: RBAC PostgreSQL: real joins, loadAll/inactive dept, expiry/revoke/inactive user, composite FK, scope CHECK, nullable uniqueness and SEC-H02
+ok 1 - RBAC PostgreSQL: real joins, loadAll/inactive dept, expiry/revoke/inactive user, composite FK, scope CHECK, nullable uniqueness and SEC-H02
+  ---
+  duration_ms: 230.6399
+  type: 'test'
+  ...
+# Subtest: RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays non-blocking, and revoked grant rolls back real service write
+ok 2 - RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays non-blocking, and revoked grant rolls back real service write
+  ---
+  duration_ms: 399.4864
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: SUBMIT creates one PENDING item and leaves asset unchanged
+ok 3 - PostgreSQL: SUBMIT creates one PENDING item and leaves asset unchanged
+  ---
+  duration_ms: 184.3473
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: multiple DRAFTs do not reserve asset; submit reuses header/code
+ok 4 - PostgreSQL: multiple DRAFTs do not reserve asset; submit reuses header/code
+  ---
+  duration_ms: 201.093
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: RECEIVED updates usage, preserves condition and writes exactly one history
+ok 5 - PostgreSQL: RECEIVED updates usage, preserves condition and writes exactly one history
+  ---
+  duration_ms: 136.6692
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: NOT_RECEIVED stores reason, releases reservation, allows a new allocation
+ok 6 - PostgreSQL: NOT_RECEIVED stores reason, releases reservation, allows a new allocation
+  ---
+  duration_ms: 177.3378
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: outsider cannot confirm; repeat receipt cannot duplicate history
+ok 7 - PostgreSQL: outsider cannot confirm; repeat receipt cannot duplicate history
+  ---
+  duration_ms: 169.4915
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: history uses historical source and attaches events without duplicate rows
+ok 8 - PostgreSQL: history uses historical source and attaches events without duplicate rows
+  ---
+  duration_ms: 127.3066
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: two independent clients SUBMIT same asset
+ok 9 - PostgreSQL concurrency: two independent clients SUBMIT same asset
+  ---
+  duration_ms: 101.3224
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: two drafts become PENDING simultaneously
+ok 10 - PostgreSQL concurrency: two drafts become PENDING simultaneously
+  ---
+  duration_ms: 203.4325
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: duplicate RECEIVED yields one completion and one ALLOCATED
+ok 11 - PostgreSQL concurrency: duplicate RECEIVED yields one completion and one ALLOCATED
+  ---
+  duration_ms: 165.0508
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: RECEIVED races NOT_RECEIVED; only one result persists
+ok 12 - PostgreSQL concurrency: RECEIVED races NOT_RECEIVED; only one result persists
+  ---
+  duration_ms: 165.6176
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: asset.update failure leaves all four tables unchanged
+ok 13 - PostgreSQL rollback: asset.update failure leaves all four tables unchanged
+  ---
+  duration_ms: 82.1674
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: assetHistory.create failure leaves all four tables unchanged
+ok 14 - PostgreSQL rollback: assetHistory.create failure leaves all four tables unchanged
+  ---
+  duration_ms: 88.9207
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: assetTransactionItem.update failure leaves all four tables unchanged
+ok 15 - PostgreSQL rollback: assetTransactionItem.update failure leaves all four tables unchanged
+  ---
+  duration_ms: 101.4269
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: assetTransaction.update failure leaves all four tables unchanged
+ok 16 - PostgreSQL rollback: assetTransaction.update failure leaves all four tables unchanged
+  ---
+  duration_ms: 101.5645
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: DEPARTMENT allocation requires valid representative and persists department
+ok 17 - PostgreSQL: DEPARTMENT allocation requires valid representative and persists department
+  ---
+  duration_ms: 129.7601
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: invalid representative and denied permission leave database unchanged
+ok 18 - PostgreSQL: invalid representative and denied permission leave database unchanged
+  ---
+  duration_ms: 81.3958
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: inactive recipient, handover user, department and location rejected
+ok 19 - PostgreSQL: inactive recipient, handover user, department and location rejected
+  ---
+  duration_ms: 95.5705
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: pending TRANSFER conflicts with allocation
+ok 20 - PostgreSQL: pending TRANSFER conflicts with allocation
+  ---
+  duration_ms: 25.5715
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: pending RECOVERY conflicts with allocation
+ok 21 - PostgreSQL: pending RECOVERY conflicts with allocation
+  ---
+  duration_ms: 25.1688
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: stale source and malformed multi-item receipt rejected without partial writes
+ok 22 - PostgreSQL: stale source and malformed multi-item receipt rejected without partial writes
+  ---
+  duration_ms: 130.9297
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: assignmentStartedAt selects scoped matching effective history
+ok 23 - PostgreSQL: assignmentStartedAt selects scoped matching effective history
+  ---
+  duration_ms: 188.5057
+  type: 'test'
+  ...
+# Subtest: PostgreSQL: scoped list/count/detail/write exclude private asset and transaction
+ok 24 - PostgreSQL: scoped list/count/detail/write exclude private asset and transaction
+  ---
+  duration_ms: 439.4696
+  type: 'test'
+  ...
+# Subtest: PostgreSQL rollback: real history CHECK violation rolls back all four tables
+ok 25 - PostgreSQL rollback: real history CHECK violation rolls back all four tables
+  ---
+  duration_ms: 94.9236
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: NOT_RECEIVED wins against RECEIVED with no usage/history change
+ok 26 - PostgreSQL concurrency: NOT_RECEIVED wins against RECEIVED with no usage/history change
+  ---
+  duration_ms: 139.8507
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: Sprint 2 PATCH locks before RECEIVED
+ok 27 - PostgreSQL concurrency: Sprint 2 PATCH locks before RECEIVED
+  ---
+  duration_ms: 125.7053
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: Sprint 2 DELETE locks before RECEIVED
+ok 28 - PostgreSQL concurrency: Sprint 2 DELETE locks before RECEIVED
+  ---
+  duration_ms: 147.651
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: RECEIVED wins before Sprint 2 DELETE
+ok 29 - PostgreSQL concurrency: RECEIVED wins before Sprint 2 DELETE
+  ---
+  duration_ms: 162.3043
+  type: 'test'
+  ...
+# Subtest: PostgreSQL concurrency: CANCEL vs RECEIVED
+ok 30 - PostgreSQL concurrency: CANCEL vs RECEIVED # SKIP BLOCKED: API-11 disabled until cancellation permission and audit exist
+  ---
+  duration_ms: 0.1507
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 4586.1075
+
+=== COMMAND: npm run test:authorization ===
+
+> ips_g1.10@0.1.0 test:authorization
+> node --test tests/allocation/backend-authorization.test.mjs tests/allocation/backend-authorization-postgres.test.mjs
+
+TAP version 13
+# Subtest: PG-AUTHZ-01: Pure ADMIN with stale ALL grants is denied on FR-01, catalogs, FR-02, and /me returns []
+ok 1 - PG-AUTHZ-01: Pure ADMIN with stale ALL grants is denied on FR-01, catalogs, FR-02, and /me returns []
+  ---
+  duration_ms: 1014.0237
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-02: Dual-role ADMIN(stale ALL) + ASSET_MANAGER(Dept B) keeps ONLY Dept B across asset.read and eligible-for-allocation
+ok 2 - PG-AUTHZ-02: Dual-role ADMIN(stale ALL) + ASSET_MANAGER(Dept B) keeps ONLY Dept B across asset.read and eligible-for-allocation
+  ---
+  duration_ms: 50.9554
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-03: NQL broad read (Dept A) + NVQLTS manage (Dept B) preserves independent per-permission scopes
+ok 3 - PG-AUTHZ-03: NQL broad read (Dept A) + NVQLTS manage (Dept B) preserves independent per-permission scopes
+  ---
+  duration_ms: 42.3553
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-04: Eligible-for-allocation allows NVQLTS in scope and denies NVKT, NPT, NQL, ADMIN
+ok 4 - PG-AUTHZ-04: Eligible-for-allocation allows NVQLTS in scope and denies NVKT, NPT, NQL, ADMIN
+  ---
+  duration_ms: 35.1904
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-05: Blocked permissions fail closed even with active PostgreSQL grants; inactive user denied
+ok 5 - PG-AUTHZ-05: Blocked permissions fail closed even with active PostgreSQL grants; inactive user denied
+  ---
+  duration_ms: 36.7103
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-06: Misconfigured NPT broad grant is stripped; NPT reads ONLY own assigned asset
+ok 6 - PG-AUTHZ-06: Misconfigured NPT broad grant is stripped; NPT reads ONLY own assigned asset
+  ---
+  duration_ms: 20.3582
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-07: FULL vs PERSONAL visibility, anti-inference ?departmentId, and 4-role receipt on real PostgreSQL
+ok 7 - PG-AUTHZ-07: FULL vs PERSONAL visibility, anti-inference ?departmentId, and 4-role receipt on real PostgreSQL
+  ---
+  duration_ms: 748.2365
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-08: Source+Destination scope & historical ticket write protection on real PostgreSQL
+ok 8 - PG-AUTHZ-08: Source+Destination scope & historical ticket write protection on real PostgreSQL
+  ---
+  duration_ms: 95.1782
+  type: 'test'
+  ...
+# Subtest: PG-AUTHZ-09: Read-only inventory script inspects live PostgreSQL and reports ADMIN, NPT broad, blocked & alias findings
+ok 9 - PG-AUTHZ-09: Read-only inventory script inspects live PostgreSQL and reports ADMIN, NPT broad, blocked & alias findings
+  ---
+  duration_ms: 32.8385
+  type: 'test'
+  ...
+# Subtest: G1GO72-01: Permission contract resolves canonical roles + ASSET_MANAGER alias and denies ADMIN/unknown roles
+ok 10 - G1GO72-01: Permission contract resolves canonical roles + ASSET_MANAGER alias and denies ADMIN/unknown roles
+  ---
+  duration_ms: 1.3566
+  type: 'test'
+  ...
+# Subtest: G1GO72-02: Pure ADMIN with stale ALL grants is denied everywhere and /api/auth/me returns permissions=[]
+ok 11 - G1GO72-02: Pure ADMIN with stale ALL grants is denied everywhere and /api/auth/me returns permissions=[]
+  ---
+  duration_ms: 9.8293
+  type: 'test'
+  ...
+# Subtest: G1GO72-03: Dual-role ADMIN(stale ALL) + NVQLTS(Dept B) strips ADMIN stale grant and keeps only Dept B
+ok 12 - G1GO72-03: Dual-role ADMIN(stale ALL) + NVQLTS(Dept B) strips ADMIN stale grant and keeps only Dept B
+  ---
+  duration_ms: 1.0087
+  type: 'test'
+  ...
+# Subtest: G1GO72-04: Dual-role NQL(read Dept A) + NVQLTS(manage Dept B) keeps per-permission scopes strictly independent
+ok 13 - G1GO72-04: Dual-role NQL(read Dept A) + NVQLTS(manage Dept B) keeps per-permission scopes strictly independent
+  ---
+  duration_ms: 0.3873
+  type: 'test'
+  ...
+# Subtest: G1GO72-05: Misconfigured broad grant on NPT is dropped while valid SELF grant survives
+ok 14 - G1GO72-05: Misconfigured broad grant on NPT is dropped while valid SELF grant survives
+  ---
+  duration_ms: 0.2419
+  type: 'test'
+  ...
+# Subtest: G1GO72-06: databaseGrantSource drops ADMIN/unknown/blocked rows directly at SQL adapter layer
+ok 15 - G1GO72-06: databaseGrantSource drops ADMIN/unknown/blocked rows directly at SQL adapter layer
+  ---
+  duration_ms: 0.2312
+  type: 'test'
+  ...
+# Subtest: G1GO72-07: Blocked FR-01 and catalog writes deny even when policy source has stale ALL grants
+ok 16 - G1GO72-07: Blocked FR-01 and catalog writes deny even when policy source has stale ALL grants
+  ---
+  duration_ms: 0.7359
+  type: 'test'
+  ...
+# Subtest: G1GO72-08: GET /api/allocations/options fails closed with 401 unauthenticated and 403 without leaking directory
+ok 17 - G1GO72-08: GET /api/allocations/options fails closed with 401 unauthenticated and 403 without leaking directory
+  ---
+  duration_ms: 2.7154
+  type: 'test'
+  ...
+# Subtest: G1GO72-09: GET /api/assets/eligible-for-allocation enforces NVQLTS + asset.allocation.create across all 5 roles & dual-role
+ok 18 - G1GO72-09: GET /api/assets/eligible-for-allocation enforces NVQLTS + asset.allocation.create across all 5 roles & dual-role
+  ---
+  duration_ms: 7.3508
+  type: 'test'
+  ...
+# Subtest: G1GO72-10: Management writes require BOTH source and destination scope AND current asset scope after lock
+ok 19 - G1GO72-10: Management writes require BOTH source and destination scope AND current asset scope after lock
+  ---
+  duration_ms: 4.3166
+  type: 'test'
+  ...
+# Subtest: G1GO72-11: DEPARTMENT_TREE covering parent 10 and child 11 allows cross-subtree FULL and denies outside Dept 20
+ok 20 - G1GO72-11: DEPARTMENT_TREE covering parent 10 and child 11 allows cross-subtree FULL and denies outside Dept 20
+  ---
+  duration_ms: 0.9648
+  type: 'test'
+  ...
+# Subtest: G1GO72-12: PERSONAL view redacts source/dest/dept/nested asset/notes/events and blocks ?departmentId inference on allocations AND handovers
+ok 21 - G1GO72-12: PERSONAL view redacts source/dest/dept/nested asset/notes/events and blocks ?departmentId inference on allocations AND handovers
+  ---
+  duration_ms: 3.7313
+  type: 'test'
+  ...
+# Subtest: G1GO72-13: FULL ticket omits nested current asset profile when caller lacks asset.read covering the asset (batch check, no N+1)
+ok 22 - G1GO72-13: FULL ticket omits nested current asset profile when caller lacks asset.read covering the asset (batch check, no N+1)
+  ---
+  duration_ms: 0.8728
+  type: 'test'
+  ...
+# Subtest: G1GO72-14: All 4 business roles confirm receipt when designated recipient; ADMIN & wrong recipient denied
+ok 23 - G1GO72-14: All 4 business roles confirm receipt when designated recipient; ADMIN & wrong recipient denied
+  ---
+  duration_ms: 6.6174
+  type: 'test'
+  ...
+# Subtest: G1GO72-15: FR-03 movement permissions remain RESERVED_NOT_ENABLED and enforce noSubstituteReceipt statically
+ok 24 - G1GO72-15: FR-03 movement permissions remain RESERVED_NOT_ENABLED and enforce noSubstituteReceipt statically
+  ---
+  duration_ms: 0.3185
+  type: 'test'
+  ...
+# Subtest: G1GO72-16: Read-only authorization inventory detects stale, ADMIN, blocked, reserved, broad NPT, and alias findings
+ok 25 - G1GO72-16: Read-only authorization inventory detects stale, ADMIN, blocked, reserved, broad NPT, and alias findings
+  ---
+  duration_ms: 1.0117
+  type: 'test'
+  ...
+# Subtest: G1GO72-17: Backend-Authorization Postman collection validates scripts, empty secrets and fail-closed write guard
+ok 26 - G1GO72-17: Backend-Authorization Postman collection validates scripts, empty secrets and fail-closed write guard
+  ---
+  duration_ms: 3.3724
+  type: 'test'
+  ...
+# Subtest: G1GO72-18: validateProvision enforces contract ceilings for all 5 roles and ASSET_MANAGER alias
+ok 27 - G1GO72-18: validateProvision enforces contract ceilings for all 5 roles and ASSET_MANAGER alias
+  ---
+  duration_ms: 0.554
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2925.2605
