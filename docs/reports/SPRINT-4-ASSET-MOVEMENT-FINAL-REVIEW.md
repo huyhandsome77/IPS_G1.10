@@ -2,6 +2,8 @@
 
 Ngày review: **12/12/2026 (Asia/Bangkok)**. Branch: `feat/asset-movement-api`. Baseline sau `git fetch --prune origin`: `origin/main` = `139dbc15722e322ee1a27acccb84554425c7cb41` (đã chứa PR #13 Migration #7 và PR #14 Backend Authorization). Thiết kế đối chiếu: `Thiet_ke_API_Quan_ly_bien_dong_thiet_bi_Sprint4_v1.1.docx`.
 
+Trạng thái database dùng chung và hướng dẫn migration mới nhất: [Supabase Deployment Readiness](SPRINT-4-SUPABASE-DEPLOYMENT-READINESS.md). Tài liệu tích hợp: [Frontend Handover](../api/SPRINT-4-FRONTEND-HANDOVER.md). Báo cáo code review này ghi kết quả kiểm thử cô lập của đợt giao mã nguồn `adf167d`, không phải xác nhận database chung đã ở Migration #8.
+
 ## 1. Kết luận review
 
 Review trực tiếp diff và source của migration, schema, authorization, module movement, FR-02 compatibility, route handlers, test runners, OpenAPI và Postman. Đã đọc hướng dẫn Route Handlers của Next.js 16.4.6 cài trong `node_modules/next/dist/docs/` trước khi sửa code. Không đưa implementation Authentication chưa merge vào nhánh này.
@@ -91,15 +93,15 @@ Các nhóm permission activation, authorization và workflow được gộp cùn
 | --- | --- | --- |
 | `1decc8d` | feat(db): extend asset movement audit and location scopes | 5 file database/migration verification |
 | `b4fc8e5` | feat(api): implement asset movement workflows and scoped authorization | 48 file backend/security/tests |
-| Commit chứa báo cáo này, xem `git log -1` sau bàn giao | docs(api): document sprint 4 asset movement APIs | 13 file tài liệu/API contract |
+| `adf167d` | docs(api): document sprint 4 asset movement APIs | 13 file tài liệu/API contract của đợt giao mã nguồn ban đầu |
 
-Tổng **66 file, 14.121 insertions, 821 deletions** so với origin/main: 53 file implementation/database/test và 13 file docs/Postman (gồm 1 DOCX v1.1). Git diff summary được đối chiếu ở staged diff trước commit; hash commit tài liệu chứa chính báo cáo này được trả trong hội thoại để tránh tự tham chiếu hash.
+Đợt giao mã nguồn tại `adf167d`: **66 file, 14.121 insertions, 821 deletions** so với baseline origin/main nêu trên: 53 file implementation/database/test và 13 file docs/Postman (gồm 1 DOCX v1.1). Các cập nhật readiness/handover và dọn tài liệu sau đó là commit tài liệu riêng, không làm thay đổi kết quả kiểm thử source của đợt này.
 
 Remote branch: `origin/feat/asset-movement-api` ([GitHub branch](https://github.com/huyhandsome77/IPS_G1.10/tree/feat/asset-movement-api)). Lệnh push được phê duyệt: `git push -u origin feat/asset-movement-api`; không force push.
 
-Các DOCX v0.2, v0.3, v1.0 và 6 review trung gian chưa tracked được giữ nguyên tại chỗ, không đưa vào PR. Không xóa tài liệu đã có trên main. Giữ v1.1, hai implementation reports, database schema/ERD, location scope, OpenAPI/API guide, Postman và coverage matrix.
+Các DOCX v0.2, v0.3, v1.0 và 6 review trung gian chưa tracked đã chuyển khỏi `docs/` sang `archive/sprint4-docs-history/` local ignored, giữ nguyên SHA-256; không đưa vào PR. Không xóa tài liệu đã có trên main. Giữ v1.1, hai implementation reports, database schema/ERD, location scope, OpenAPI/API guide, Postman và coverage matrix.
 
-PR title: `feat(api): implement asset movement management`; base `main`; compare `feat/asset-movement-api`. Nội dung đã chuẩn bị tại [SPRINT-4-ASSET-MOVEMENT-PR.md](./SPRINT-4-ASSET-MOVEMENT-PR.md). Trạng thái yêu cầu: **Draft / DO NOT MERGE trước sign-off**.
+PR title: `feat(api): implement asset movement management`; base `main`; compare `feat/asset-movement-api`. Nội dung và trạng thái PR được duy trì tại [Draft PR #15](https://github.com/huyhandsome77/IPS_G1.10/pull/15); bản Markdown PR description trùng lặp đã được bỏ khỏi docs, bản sao giữ trong archive local. Trạng thái yêu cầu: **Draft / DO NOT MERGE trước sign-off**.
 
 ## 6. Hướng dẫn triển khai Migration #8
 

@@ -1,11 +1,11 @@
 # BÁO CÁO TRIỂN KHAI BACKEND — SPRINT 4 ASSET MOVEMENT (22 APIS + MIGRATION #8 + LOCATION DATA SCOPE)
 
-> Báo cáo triển khai ban đầu. Kết quả kiểm thử, findings, tổ chức commit và trạng thái bàn giao cuối cùng được cập nhật tại [SPRINT-4-ASSET-MOVEMENT-FINAL-REVIEW.md](./SPRINT-4-ASSET-MOVEMENT-FINAL-REVIEW.md). Không dùng số liệu bên dưới thay cho final regression trên source sau sửa lỗi. Các bản DOCX v0.2/v0.3/v1.0 và review trung gian chưa tracked được giữ nguyên tại máy, không đưa vào PR; bản thiết kế đưa vào PR là v1.1.
+> Báo cáo kiến trúc và phạm vi implementation. Kết quả kiểm thử source cuối tại [Final Review](SPRINT-4-ASSET-MOVEMENT-FINAL-REVIEW.md), trạng thái database thực tế tại [Supabase Deployment Readiness](SPRINT-4-SUPABASE-DEPLOYMENT-READINESS.md), hướng dẫn tích hợp tại [Frontend Handover](../api/SPRINT-4-FRONTEND-HANDOVER.md). Chỉ giữ thiết kế v1.1 trong Git; các bản cũ và review trung gian được archive local ignored.
 
 - **Branch:** `feat/asset-movement-api` (dựa trực tiếp trên `origin/main` commit `139dbc1` — đã gồm Migration #7 PR #13 và G1GO-72 PR #14; không trộn các thay đổi chưa merge của `feat/auth-account-management`).
 - **Base PR:** `main` | **Tiêu đề PR dự kiến:** `feat(api): implement asset movement management`
 - **Tài liệu thiết kế đối chiếu:** `docs/reports/Thiet_ke_API_Quan_ly_bien_dong_thiet_bi_Sprint4_v1.1.docx` (ghi nhận `USER_APPROVED`; không tự ghi `BA_APPROVED` / `FE_APPROVED` khi chưa có văn bản xác nhận riêng).
-- **Trạng thái Git:** Chưa commit, chưa push, chưa merge — sẵn sàng để người dùng review và phê duyệt thực hiện chuỗi 10 commit.
+- **Trạng thái Git:** Đã commit/push tại `1decc8d`, `b4fc8e5`, `adf167d`; [Draft PR #15](https://github.com/huyhandsome77/IPS_G1.10/pull/15). Không merge; BA/FE sign-off và deployment approval vẫn chờ xác nhận.
 
 ---
 
@@ -25,7 +25,7 @@
 ### 1.2. Kiến trúc Module `src/modules/asset-movement/` & 22 API Endpoints
 - `movement.types.ts`: Kiểu nghiệp vụ, `MovementPolicy`, `MovementBusinessState`.
 - `movement.schema.ts`: 14 strict Zod schemas (`create`/`patch`/`deliver`/`cancel`/`reconcile`/`location-change`/`list`/`history`/`options`), cấm mass assignment, cấm `allocationType` trên FR-03, cấm đổi `assetId` trên `PATCH`, từ chối `RETIREMENT` trên lịch sử thống nhất.
-- `movement.rules.ts`: State Machine 5 trạng thái (`AWAITING_HANDOVER`, `AWAITING_RECEIPT`, `AWAITING_RECONCILIATION`, `COMPLETED`, `CANCELLED`), kiểm tra `BROKEN`/`DEGRADED`/`UNKNOWN`, kiểm tra xung đột `PENDING` toàn cục, ánh xạ lỗi Prisma 6.19.3 (`P2002 target: null` / `P2010 23505` -> `409 ASSET_PENDING_TRANSACTION`).
+- `movement.rules.ts`: State Machine 5 trạng thái (`AWAITING_HANDOVER`, `AWAITING_RECEIPT`, `AWAITING_RECONCILIATION`, `COMPLETED`, `CANCELLED`), kiểm tra `BROKEN`/`DEGRADED`/`UNKNOWN`, kiểm tra xung đột `PENDING` toàn cục, ánh xạ lỗi Prisma 6.19.3 phân biệt pending trigger và unique constraint khác; raw 23505 thiếu thông tin trả TRANSACTION_CONFLICT.
 - `movement.mapper.ts`: Ticket DTO thống nhất (`visibility: FULL | PERSONAL`, `businessState`, `items[]`, `inspection`, `reconciliation`, `cancellation`, `events[]`, `namesAreCurrent`), bảng Redaction chuẩn Design v1.1 Mục 8.2.
 - `movement.policy.ts`: `RbacMovementPolicy` xác thực quyền, kiểm tra người giao hợp lệ (`DEC-BA-04`), người nhận (`DEC-BA-03`, chỉ `NVQLTS` cho `RECOVERY`), tự xác minh 3 điều kiện hủy ngoại lệ trong DB (`DEC-BA-05`), kiểm tra nguồn/đích cho `LOCATION_CHANGE` (`DEC-BA-06`, `DEC-BA-07`).
 - `movement.repository.ts`: Row locking (`FOR UPDATE`), batch queries, truy vấn options tối giản không lộ PII (`email`, `phone`, `username`, `authUserId`).
@@ -66,37 +66,17 @@
 
 ---
 
-## 3. Kết quả kiểm thử thực tế trên PostgreSQL 17 cô lập (12/12 PASS, 0 FAIL)
+## 3. Bằng chứng kiểm thử và tài liệu hiện hành
 
-| STT | Hạng mục kiểm thử | Lệnh thực thi | Kết quả thực tế |
-| :---: | :--- | :--- | :--- |
-| 0 | Build & Static Quality | `prisma validate`, `typecheck`, `lint`, `npm run build` | **PASS** (0 errors, 0 warnings; build đủ 18 route Sprint 4) |
-| 1 | Migration #7 + Upgrade 6→8 + Trigger contention | `node --test tests/movement/migration.test.mjs` | **7 PASS, 0 FAIL, 0 SKIP** |
-| 2 | Migration #8 (Fresh 8, 7→8, Abort bad `location_type`, Non-owner RLS) | `node --test tests/movement/migration-extension.test.mjs` | **10 PASS, 0 FAIL, 0 SKIP** |
-| 3 | Deploy chuỗi 8 migrations trên DB sạch cô lập | `npx prisma migrate deploy` | **PASS** (8/8 applied) |
-| 4 | Offline Unit + OpenAPI + Docs + Postman + Contract | `npm run test:offline` | **369 PASS, 0 FAIL, 44 SKIP** *(44 test PG cô lập được skip ở chế độ offline)* |
-| 5 | Sprint 3 Allocation & Auth/RBAC PostgreSQL 17 | `npm run test:postgres` | **29 PASS, 0 FAIL, 1 SKIP** |
-| 6 | G1GO-72 + Location Scope PostgreSQL 17 | `npm run test:authorization` | **39 PASS, 0 FAIL, 0 SKIP** |
-| 7 | Sprint 4 Movement Unit + PG17 + Concurrency + Rollback | `npm run test:movement` | **15 PASS, 0 FAIL, 0 SKIP** |
-| 8 | G1GO-72 Live Next.js Production HTTP | `npm run test:authorization:http` | **26 PASS, 0 FAIL** |
-| 9 | G1GO-72 Live HTTP + Non-Owner RLS (`ips_runtime` + `ips_no_policy`) | `npm run test:authorization:nonowner` | **27 PASS, 0 FAIL** |
-| 10 | Sprint 4 All 22 APIs Live Next.js Production HTTP | `npm run test:movement:http` | **6 PASS, 0 FAIL** |
-| 11 | Sprint 4 All 22 APIs Live HTTP + Non-Owner RLS (`ips_runtime` + `ips_no_policy`) | `npm run test:movement:nonowner` | **7 PASS, 0 FAIL** |
-| 12 | Schema Drift Check | `npx prisma migrate status` | **PASS** (`8 migrations found`, `Database schema is up to date!`) |
+Final regression trên PostgreSQL cô lập: validate/generate/typecheck/lint/build PASS; offline 369 PASS/44 intentional SKIP; PostgreSQL 29 PASS/1 intentional SKIP; migration 18 PASS; movement 20 PASS; authorization 39 PASS; movement HTTP 6/7 suite owner/non-owner, 22/22 operation có positive và negative; authorization HTTP 26/27 PASS. Xem final review để đối chiếu phạm vi, skip breakdown và catalog comparison; không dùng migrate status như bằng chứng zero drift.
 
----
+Trên Supabase chung, kiểm tra READ ONLY hiện xác nhận Migration #7, chỉ #8 pending. Đây là môi trường khác với database cô lập dùng regression; không tự suy ra schema chung đã có #8.
 
-## 4. Kế hoạch tổ chức 10 Commit chuẩn bị sẵn (chờ phê duyệt commit/push)
+## 4. Nơi duy trì thông tin bàn giao
 
-| STT | Commit Message | Các file thuộc commit |
-| :---: | :--- | :--- |
-| 1 | `feat(db): extend asset movement audit and location scopes` | `prisma/migrations/20261212000000_extend_movement_audit_and_location_scope/`, `prisma/schema.prisma`, `prisma/deployment-safety.mjs`, `tests/movement/migration.test.mjs`, `tests/movement/migration-extension.test.mjs` |
-| 2 | `feat(auth): integrate FR03 movement permissions` | `src/lib/security/permission-contract.json`, `src/lib/security/grants.ts`, `src/lib/security/database-grants.ts`, `src/lib/security/movement-contract.ts`, `src/modules/asset-allocation/allocation.policy.ts`, `src/modules/asset-allocation/allocation.mapper.ts`, `scripts/security-provision.mjs`, `scripts/authorization-inventory.mjs` |
-| 3 | `feat(api): implement shared asset movement module` | `src/modules/asset-movement/movement.types.ts`, `src/modules/asset-movement/movement.schema.ts`, `src/modules/asset-movement/movement.rules.ts`, `src/modules/asset-movement/movement.mapper.ts`, `src/modules/asset-movement/movement.policy.ts`, `src/modules/asset-movement/movement.repository.ts`, `src/modules/asset-movement/movement.service.ts`, `src/modules/asset-movement/movement.controller.ts`, `src/modules/asset-allocation/allocation.service.ts`, `src/modules/assets/asset.repository.ts` |
-| 4 | `feat(api): implement asset transfer workflows` | `src/app/api/assets/eligible-for-transfer/route.ts`, `src/app/api/transfers/route.ts`, `src/app/api/transfers/[id]/route.ts`, `src/app/api/transfers/[id]/deliver/route.ts`, `src/app/api/transfers/[id]/cancel/route.ts`, `src/app/api/transfers/[id]/receipt/route.ts` |
-| 5 | `feat(api): implement asset recovery workflows` | `src/app/api/assets/eligible-for-recovery/route.ts`, `src/app/api/recoveries/route.ts`, `src/app/api/recoveries/[id]/route.ts`, `src/app/api/recoveries/[id]/deliver/route.ts`, `src/app/api/recoveries/[id]/cancel/route.ts`, `src/app/api/recoveries/[id]/receipt/route.ts` |
-| 6 | `feat(api): implement asset reconciliation workflows` | `src/app/api/movements/[id]/reconcile/route.ts`, `src/app/api/movements/options/route.ts` |
-| 7 | `feat(api): implement asset location changes` | `src/app/api/assets/[id]/location-change/route.ts` |
-| 8 | `feat(api): implement asset movement history` | `src/app/api/assets/[id]/transfer-history/route.ts`, `src/app/api/assets/[id]/recovery-history/route.ts`, `src/app/api/assets/[id]/movement-history/route.ts` |
-| 9 | `test(api): add sprint 4 movement integration tests` | `package.json`, `scripts/test-allocation-offline.mjs`, `scripts/test-movement-http.mjs`, `tests/allocation/api-docs.test.mjs`, `tests/allocation/auth-rbac.test.mjs`, `tests/allocation/backend-authorization.test.mjs`, `tests/allocation/fixture.cjs`, `tests/allocation/location-scope.test.mjs`, `tests/allocation/location-scope-postgres.test.mjs`, `tests/allocation/openapi.test.mjs`, `tests/movement/movement.unit.test.mjs`, `tests/movement/movement-postgres.test.mjs` |
-| 10 | `docs(api): document sprint 4 asset movement APIs` | `docs/api/openapi.yaml`, `docs/api/API-GUIDE.md`, `docs/api/BACKEND-AUTHORIZATION.md`, `docs/database/DATABASE-ERD-AND-SCHEMA.md`, `docs/security/LOCATION-DATA-SCOPE.md`, `docs/reports/SPRINT-4-DATABASE-EXTENSION-IMPLEMENTATION.md`, `docs/reports/SPRINT-4-ASSET-MOVEMENT-IMPLEMENTATION.md`, `docs/reports/Thiet_ke_API_Quan_ly_bien_dong_thiet_bi_Sprint4_v0.2.docx`, `docs/reports/Thiet_ke_API_Quan_ly_bien_dong_thiet_bi_Sprint4_v0.3.docx`, `docs/reports/Thiet_ke_API_Quan_ly_bien_dong_thiet_bi_Sprint4_v1.0.docx`, `docs/reports/Thiet_ke_API_Quan_ly_bien_dong_thiet_bi_Sprint4_v1.1.docx`, `docs/reviews/`, `postman/Asset-Movement-Sprint4-API.postman_collection.json`, `postman/Asset-Movement-Sprint4.postman_environment.json` |
+- [Final Review](SPRINT-4-ASSET-MOVEMENT-FINAL-REVIEW.md): findings đã sửa, source regression, checksum và 3 commit giao mã nguồn ban đầu.
+- [Supabase Deployment Readiness](SPRINT-4-SUPABASE-DEPLOYMENT-READINESS.md): target/migration thực tế, preflight, RLS/runtime, backup và thứ tự triển khai cần duyệt.
+- [Frontend Handover](../api/SPRINT-4-FRONTEND-HANDOVER.md): 22 API, contract, state machine, UI actions và checklist BA/FE.
+- [Coverage Matrix](../api/SPRINT-4-TEST-COVERAGE.md): mapping route/schema/guard/OpenAPI/Postman/test.
+
+Kế hoạch tách 10 commit cũ và danh sách DOCX/review trung gian đã được bỏ khỏi báo cáo để tránh nhầm với kết quả bàn giao thực tế. Không đưa các bản DOCX v0.2/v0.3/v1.0 hoặc archive local vào PR.
