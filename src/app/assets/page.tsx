@@ -21,6 +21,7 @@ import {
   fetchAssetCatalogs,
   fetchAssetsList,
 } from "@/lib/api/assets";
+import { hasPermission } from "@/lib/api/auth";
 import type {
   UICategoryOption,
   UILocationOption,
@@ -179,12 +180,14 @@ function AssetsPageContent() {
             </p>
           </div>
 
-          <Link
-            href="/assets/new"
-            className="inline-flex h-11 min-w-[190px] items-center justify-center rounded-lg bg-[#2563EB] px-5 text-sm font-medium text-white hover:bg-blue-700"
-          >
-            Ghi nhận tài sản
-          </Link>
+          {hasPermission("asset.create") && (
+            <Link
+              href="/assets/new"
+              className="inline-flex h-11 min-w-[190px] items-center justify-center rounded-lg bg-[#2563EB] px-5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              Ghi nhận tài sản
+            </Link>
+          )}
         </div>
 
         <AssetFilterBar

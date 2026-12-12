@@ -7,6 +7,8 @@ import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent, ty
 import {
   fetchCurrentUser,
   getStoredAuthSession,
+  hasAnyPermission,
+  isRouteAllowed,
   loginWithPassword,
   logoutSession,
   subscribeAuthSession,
@@ -31,6 +33,7 @@ type MenuItem = {
   icon: IconName;
   label: string;
   href: string;
+  requiredAnyPermissions?: readonly string[];
 };
 
 type MenuGroup = {
@@ -56,16 +59,33 @@ const groups: MenuGroup[] = [
         icon: "asset",
         label: "Hồ sơ tài sản",
         href: "/assets",
+        requiredAnyPermissions: ["asset.read"],
       },
       {
         icon: "handover",
         label: "Phân bổ và bàn giao",
         href: "/allocations",
+        requiredAnyPermissions: [
+          "asset.allocation.read",
+          "asset.allocation.create",
+          "asset.handover.read",
+          "asset.handover.receive",
+        ],
       },
       {
         icon: "transfer",
         label: "Luân chuyển tài sản",
         href: "/movements",
+        requiredAnyPermissions: [
+          "asset.transfer.read",
+          "asset.transfer.create",
+          "asset.transfer.receive",
+          "asset.recovery.read",
+          "asset.recovery.create",
+          "asset.recovery.receive",
+          "asset.relocation.create",
+          "asset.movement.history.read",
+        ],
       },
       {
         icon: "qr",
@@ -513,7 +533,21 @@ export default function AssetLayout({
               )}
 
               <div className="space-y-0.5">
-                {group.items.map((item) => {
+                {group.items
+                  .filter((item) => {
+                    if (
+                      !item.requiredAnyPermissions ||
+                      !session ||
+                      !Array.isArray(session.permissions)
+                    ) {
+                      return true;
+                    }
+                    return hasAnyPermission(
+                      item.requiredAnyPermissions,
+                      session.permissions
+                    );
+                  })
+                  .map((item) => {
                   const active =
                     (item.href === "/assets" &&
                       pathname.startsWith("/assets")) ||
@@ -711,6 +745,48 @@ export default function AssetLayout({
               </div>
             ) : !session ? (
               <LoginGate onSuccess={() => {}} />
+            ) : !Array.isArray(session.permissions) ? (
+              <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+                Đang tải quyền truy cập RBAC...
+              </div>
+            ) : !isRouteAllowed(pathname, session.permissions) ? (
+              <section
+                role="alert"
+                className="mx-auto mt-8 max-w-xl rounded-xl border border-red-200 bg-white p-8 text-center shadow-sm"
+              >
+                <p className="text-xs font-semibold uppercase tracking-wide text-red-600">
+                  HTTP 403 · Không đủ quyền truy cập
+                </p>
+                <h1 className="mt-2 text-xl font-bold text-[#0F172A]">
+                  Tài khoản không có quyền truy cập chức năng này
+                </h1>
+                <p className="mt-2 text-sm text-[#64748B]">
+                  Theo ma trận phân quyền RBAC của hệ thống (G1GO-76), tài khoản{" "}
+                  <strong>{session.user.fullName}</strong> chưa được cấp quyền
+                  thực hiện thao tác hoặc xem lộ trình{" "}
+                  <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
+                    {pathname}
+                  </code>
+                  .
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-3">
+                  {session.permissions.includes("asset.read") && (
+                    <Link
+                      href="/assets"
+                      className="rounded-md bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                    >
+                      Về Hồ sơ tài sản
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-medium text-[#334155] hover:bg-slate-50"
+                  >
+                    Đổi tài khoản
+                  </button>
+                </div>
+              </section>
             ) : (
               <Fragment key={session.user.id}>{children}</Fragment>
             )}

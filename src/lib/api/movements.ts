@@ -5,7 +5,11 @@
  * Bao phủ đầy đủ 22 API theo docs/api/SPRINT-4-FRONTEND-HANDOVER.md
  */
 
-import { authorizedFetch, getStoredAuthSession } from "@/lib/api/auth";
+import {
+  authorizedFetch,
+  getStoredAuthSession,
+  hasPermission as hasAuthPermission,
+} from "@/lib/api/auth";
 import { toIsoDateTimeWithOffset } from "@/lib/api/allocations";
 import type { ConditionStatus, LifecycleStatus } from "@/types/asset";
 
@@ -249,9 +253,7 @@ export class MovementApiClientError extends Error {
 }
 
 export function hasPermission(permission: string): boolean {
-  const perms = getStoredAuthSession()?.permissions;
-  if (!perms || perms.length === 0) return true; // Cho phép UI hiển thị nếu /api/auth/me chưa load xong; server luôn là quyết định cuối
-  return perms.includes(permission);
+  return hasAuthPermission(permission);
 }
 
 export function getCurrentUserId(): string | null {
