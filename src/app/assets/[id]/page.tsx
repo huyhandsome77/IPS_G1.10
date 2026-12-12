@@ -236,7 +236,7 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
                   : "border-transparent text-[#64748B] hover:text-[#2563EB]"
               }`}
             >
-              Lịch sử phân bổ / bàn giao
+              Lịch sử phân bổ &amp; biến động
             </Link>
           </nav>
         )}

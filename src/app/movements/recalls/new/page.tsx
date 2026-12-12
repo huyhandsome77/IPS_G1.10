@@ -1,28 +1,22 @@
-
 "use client";
 
-import {
-  Suspense,
-  useEffect,
-  useState,
-  type FormEvent,
-} from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import AssetLayout from "@/components/assets/AssetLayout";
 import DateTimePicker from "@/components/DateTimePicker";
-
-import { fetchAssetsList } from "@/lib/api/assets";
+import { fetchAssetDetailById } from "@/lib/api/assets";
+import {
+  createRecoveryApi,
+  fetchMovementOptions,
+  type ApiOptionLocation,
+  type ApiOptionUser,
+} from "@/lib/api/movements";
 import type { UIAsset } from "@/types/asset";
 
-import {
-  recallStaff,
-  recallWarehouses,
-  saveRecallPreview,
-} from "@/components/movements/recallMockData";
-
 const fieldClass =
-  "h-9 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-[13px] text-[#334155] outline-none focus:border-[#2563EB]";
+  "h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#334155] outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-blue-100";
 
 const conditionLabels: Record<string, string> = {
   UNKNOWN: "Chưa đánh giá",
@@ -38,140 +32,98 @@ const conditionColors: Record<string, string> = {
   BROKEN: "bg-red-100 text-red-700",
 };
 
-const SELECTED_ASSET_KEY = "fr03_selected_recall_asset";
-
 function CreateRecallContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const assetId = searchParams.get("assetId");
+  const assetId = searchParams.get("assetId") || "";
 
   const [asset, setAsset] = useState<UIAsset | null>(null);
+  const [receivers, setReceivers] = useState<ApiOptionUser[]>([]);
+  const [warehouses, setWarehouses] = useState<ApiOptionLocation[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const [receiverId, setReceiverId] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
   const [plannedAt, setPlannedAt] = useState("");
   const [reason, setReason] = useState("");
-
+  const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     let mounted = true;
 
-    setLoading(true);
-    setAsset(null);
-    setLoadError("");
-
-    setReceiverId("");
-    setWarehouseId("");
-    setPlannedAt("");
-    setReason("");
-
-    setErrors({});
-    setNotice("");
-
-    async function loadSelectedAsset() {
+    async function load() {
       if (!assetId) {
-        if (!mounted) return;
-
-        setLoadError("Không tìm thấy tài sản được chọn.");
+        setLoadError("Chưa chọn tài sản cần thu hồi.");
         setLoading(false);
         return;
       }
 
-      let selectedAsset: UIAsset | undefined;
+      setLoading(true);
+      setLoadError("");
 
       try {
-        const storedAsset = sessionStorage.getItem(
-          SELECTED_ASSET_KEY
-        );
+        const [detail, recvOpts, whOpts] = await Promise.all([
+          fetchAssetDetailById(assetId),
+          fetchMovementOptions<ApiOptionUser>("RECOVERY", "receivers", {
+            limit: 50,
+          }),
+          fetchMovementOptions<ApiOptionLocation>("RECOVERY", "warehouses", {
+            limit: 50,
+          }),
+        ]);
 
-        if (storedAsset) {
-          const parsedAsset = JSON.parse(storedAsset) as UIAsset;
+        if (!mounted) return;
 
-          if (String(parsedAsset.id) === assetId) {
-            selectedAsset = parsedAsset;
-          }
-        }
-      } catch {
-        selectedAsset = undefined;
-      }
-
-      if (!selectedAsset) {
-        try {
-          const assets = await fetchAssetsList();
-
-          selectedAsset = assets.find(
-            (item) => String(item.id) === assetId
-          );
-        } catch (error) {
-          if (!mounted) return;
-
-          setLoadError(
-            error instanceof Error
-              ? error.message
-              : "Không thể tải danh sách tài sản."
-          );
-
-          setLoading(false);
+        if (!detail) {
+          setLoadError("Không tìm thấy hồ sơ tài sản.");
           return;
         }
-      }
 
-      if (!mounted) return;
-
-      if (!selectedAsset) {
+        setAsset(detail);
+        setReceivers(recvOpts);
+        setWarehouses(whOpts);
+        if (whOpts.length === 1) {
+          setWarehouseId(whOpts[0].id);
+        }
+      } catch (err) {
+        if (!mounted) return;
         setLoadError(
-          `Không tìm thấy hồ sơ tài sản có ID ${assetId}.`
+          err instanceof Error
+            ? err.message
+            : "Không thể tải thông tin tài sản và danh mục kho thu hồi."
         );
-
-        setLoading(false);
-        return;
+      } finally {
+        if (mounted) setLoading(false);
       }
-
-      setAsset(selectedAsset);
-      setLoading(false);
     }
 
-    void loadSelectedAsset();
-
+    void load();
     return () => {
       mounted = false;
     };
   }, [assetId]);
 
-  function handleBack() {
-    router.push("/movements");
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotice("");
-
-    if (!asset) return;
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!asset || isSaving) return;
 
     const nextErrors: Record<string, string> = {};
-
     if (!receiverId) {
-      nextErrors.receiverId =
-        "Vui lòng chọn nhân viên QLTS nhận lại.";
+      nextErrors.receiverId = "Vui lòng chọn nhân viên QLTS nhận lại.";
     }
-
     if (!warehouseId) {
-      nextErrors.warehouseId =
-        "Vui lòng chọn kho lưu giữ.";
+      nextErrors.warehouseId = "Vui lòng chọn kho lưu giữ.";
     }
-
     if (!plannedAt) {
-      nextErrors.plannedAt =
-        "Vui lòng chọn thời điểm dự kiến.";
+      nextErrors.plannedAt = "Vui lòng chọn thời điểm dự kiến thu hồi.";
     }
-
     if (!reason.trim()) {
-      nextErrors.reason =
-        "Vui lòng nhập lý do thu hồi.";
+      nextErrors.reason = "Vui lòng nhập lý do thu hồi.";
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -179,104 +131,101 @@ function CreateRecallContent() {
       return;
     }
 
+    setErrors({});
+    setSubmitError("");
+    setIsSaving(true);
+
     try {
-      const record = saveRecallPreview({
-        asset,
-        receiverId,
-        warehouseId,
-        plannedAt,
+      const created = await createRecoveryApi({
+        assetId: asset.id,
+        departmentId: null,
+        locationId: warehouseId,
+        expectedReceiverId: receiverId,
+        expectedHandoverAt: plannedAt,
         reason,
+        note: note.trim() || null,
       });
 
-      setErrors({});
-      sessionStorage.removeItem(SELECTED_ASSET_KEY);
-
-      router.push(`/movements/recalls/${record.id}`);
-    } catch (error) {
-      setNotice(
-        error instanceof Error
-          ? error.message
-          : "Không thể lưu phiếu thu hồi."
+      router.push(`/movements/recalls/${encodeURIComponent(created.id)}?created=1`);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Không thể tạo phiếu thu hồi."
       );
+      setIsSaving(false);
     }
   }
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-[28px] font-bold text-[#0F172A]">
-          Tạo phiếu thu hồi
-        </h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-[28px] font-bold text-[#0F172A]">
+            Tạo phiếu thu hồi tài sản
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B]">
+            Thu hồi thiết bị đang sử dụng về kho lưu giữ (cho phép thu hồi cả
+            thiết bị hư hỏng). Sau khi QLTS nhận lại, thiết bị sẽ về trạng thái
+            Chưa phân bổ (IN_STOCK).
+          </p>
+        </div>
 
-        <button
-          type="button"
-          onClick={handleBack}
-          className="h-9 min-w-24 rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50"
+        <Link
+          href="/movements"
+          className="inline-flex h-10 items-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
         >
-          Quay lại
-        </button>
+          ← Quay lại
+        </Link>
       </div>
 
-      {loading && (
-        <section className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          Đang tải thông tin tài sản...
-        </section>
-      )}
-
-      {!loading && loadError && (
-        <section className="rounded-lg border border-slate-200 bg-white p-8 text-center">
-          <p role="alert" className="text-sm text-red-600">
-            {loadError}
-          </p>
-
-          <button
-            type="button"
-            onClick={handleBack}
-            className="mt-4 rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700"
+      {loading ? (
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+          Đang tải thông tin tài sản và danh mục kho...
+        </div>
+      ) : loadError || !asset ? (
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center">
+          <p className="text-sm text-red-600">{loadError}</p>
+          <Link
+            href="/movements"
+            className="mt-4 inline-flex rounded-md bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
           >
-            Quay lại
-          </button>
-        </section>
-      )}
-
-      {!loading && !loadError && asset && (
+            Về danh sách biến động
+          </Link>
+        </div>
+      ) : (
         <>
-          <section className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-800">
-              Thông tin tài sản
+          <section className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+            <h2 className="border-b border-[#E2E8F0] pb-3 text-base font-semibold text-[#0F172A]">
+              Thông tin tài sản thu hồi
             </h2>
-
-            <div className="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <p className="text-xs text-slate-500">Mã tài sản</p>
-                <p className="mt-1 text-sm font-medium text-slate-900">
+                <p className="text-xs text-[#64748B]">Mã / Tên tài sản</p>
+                <p className="mt-1 text-sm font-semibold text-[#2563EB]">
                   {asset.asset_code}
                 </p>
+                <p className="text-xs text-[#334155]">{asset.asset_name}</p>
               </div>
-
               <div>
-                <p className="text-xs text-slate-500">Tên tài sản</p>
-                <p className="mt-1 text-sm font-medium text-slate-900">
-                  {asset.asset_name}
+                <p className="text-xs text-[#64748B]">Đơn vị / Phụ trách hiện tại</p>
+                <p className="mt-1 text-sm font-medium text-[#334155]">
+                  {asset.department_name || "—"}
+                </p>
+                <p className="text-xs text-[#64748B]">
+                  {asset.custodian_name || "—"}
                 </p>
               </div>
-
               <div>
-                <p className="text-xs text-slate-500">Loại thiết bị</p>
-                <p className="mt-1 text-sm font-medium text-slate-900">
-                  {asset.category_name}
+                <p className="text-xs text-[#64748B]">Vị trí hiện tại</p>
+                <p className="mt-1 text-sm font-medium text-[#334155]">
+                  {asset.location_name || "Chưa xác định"}
                 </p>
               </div>
-
               <div>
-                <p className="text-xs text-slate-500">
-                  Tình trạng kỹ thuật
-                </p>
-
+                <p className="text-xs text-[#64748B]">Tình trạng kỹ thuật</p>
                 <span
-                  className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs ${
+                  className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
                     conditionColors[asset.condition_status] ||
-                    conditionColors.UNKNOWN
+                    "bg-slate-100 text-slate-600"
                   }`}
                 >
                   {conditionLabels[asset.condition_status] ||
@@ -286,220 +235,141 @@ function CreateRecallContent() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-800">
-              Thông tin hiện tại
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-5 rounded-lg border border-[#E2E8F0] bg-white p-5"
+          >
+            <h2 className="border-b border-[#E2E8F0] pb-3 text-base font-semibold text-[#0F172A]">
+              Thông tin thu hồi về kho
             </h2>
 
-            <div className="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <p className="text-xs text-slate-500">
-                  Đơn vị hiện tại
-                </p>
-                <p className="mt-1 text-sm font-medium text-slate-900">
-                  {asset.department_name || "Chưa phân bổ"}
-                </p>
+                <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                  Nhân viên QLTS nhận lại <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={receiverId}
+                  onChange={(e) => setReceiverId(e.target.value)}
+                  disabled={isSaving}
+                  className={fieldClass}
+                >
+                  <option value="">-- Chọn QLTS nhận lại --</option>
+                  {receivers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.fullName}
+                    </option>
+                  ))}
+                </select>
+                {errors.receiverId && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {errors.receiverId}
+                  </p>
+                )}
               </div>
 
               <div>
-                <p className="text-xs text-slate-500">
-                  Người phụ trách
-                </p>
-                <p className="mt-1 text-sm font-medium text-slate-900">
-                  {asset.custodian_name ||
-                    "Chưa có người phụ trách"}
-                </p>
+                <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                  Kho lưu giữ (WAREHOUSE) <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={warehouseId}
+                  onChange={(e) => setWarehouseId(e.target.value)}
+                  disabled={isSaving}
+                  className={fieldClass}
+                >
+                  <option value="">-- Chọn kho lưu giữ --</option>
+                  {warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.locationName} ({w.locationCode})
+                    </option>
+                  ))}
+                </select>
+                {errors.warehouseId && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {errors.warehouseId}
+                  </p>
+                )}
               </div>
 
               <div>
-                <p className="text-xs text-slate-500">
-                  Vị trí hiện tại
-                </p>
-                <p className="mt-1 text-sm font-medium text-slate-900">
-                  {asset.location_name || "Chưa cập nhật"}
-                </p>
+                <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                  Thời điểm dự kiến thu hồi{" "}
+                  <span className="text-red-500">*</span>
+                </label>
+                <DateTimePicker
+                  id="recovery-planned-at"
+                  value={plannedAt}
+                  onChange={setPlannedAt}
+                  disabled={isSaving}
+                  error={errors.plannedAt}
+                />
+                {errors.plannedAt && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {errors.plannedAt}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                  Ghi chú bổ sung (tùy chọn)
+                </label>
+                <input
+                  type="text"
+                  maxLength={1000}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  disabled={isSaving}
+                  placeholder="Ghi chú kèm theo phiếu thu hồi..."
+                  className={fieldClass}
+                />
               </div>
             </div>
-          </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            <form onSubmit={handleSubmit}>
-              <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-800">
-                Thông tin thu hồi
-              </h2>
-
-              <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="recallReceiver"
-                    className="mb-1.5 block text-[13px] font-medium text-slate-700"
-                  >
-                    Người nhận lại{" "}
-                    <span className="text-red-500">*</span>
-                  </label>
-
-                  <select
-                    id="recallReceiver"
-                    value={receiverId}
-                    onChange={(event) => {
-                      setReceiverId(event.target.value);
-                      setErrors((previous) => ({
-                        ...previous,
-                        receiverId: "",
-                      }));
-                    }}
-                    className={`${fieldClass} ${
-                      errors.receiverId ? "border-red-500" : ""
-                    }`}
-                  >
-                    <option value="">Chọn nhân viên QLTS</option>
-
-                    {recallStaff.map((person) => (
-                      <option key={person.id} value={person.id}>
-                        {person.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  {errors.receiverId && (
-                    <p className="mt-1 text-xs text-red-500">
-                      {errors.receiverId}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="recallWarehouse"
-                    className="mb-1.5 block text-[13px] font-medium text-slate-700"
-                  >
-                    Kho lưu giữ{" "}
-                    <span className="text-red-500">*</span>
-                  </label>
-
-                  <select
-                    id="recallWarehouse"
-                    value={warehouseId}
-                    onChange={(event) => {
-                      setWarehouseId(event.target.value);
-                      setErrors((previous) => ({
-                        ...previous,
-                        warehouseId: "",
-                      }));
-                    }}
-                    className={`${fieldClass} ${
-                      errors.warehouseId ? "border-red-500" : ""
-                    }`}
-                  >
-                    <option value="">Chọn kho lưu giữ</option>
-
-                    {recallWarehouses.map((warehouse) => (
-                      <option
-                        key={warehouse.id}
-                        value={warehouse.id}
-                      >
-                        {warehouse.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  {errors.warehouseId && (
-                    <p className="mt-1 text-xs text-red-500">
-                      {errors.warehouseId}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-[13px] font-medium text-slate-700">
-                    Thời điểm dự kiến{" "}
-                    <span className="text-red-500">*</span>
-                  </label>
-
-                  <DateTimePicker
-                    id="recallPlannedAt"
-                    value={plannedAt}
-                    onChange={(value) => {
-                      setPlannedAt(value);
-                      setErrors((previous) => ({
-                        ...previous,
-                        plannedAt: "",
-                      }));
-                    }}
-                    error={errors.plannedAt}
-                  />
-
-                  {errors.plannedAt && (
-                    <p className="mt-1 text-xs text-red-500">
-                      {errors.plannedAt}
-                    </p>
-                  )}
-                </div>
-
-                <div className="md:col-span-2">
-                  <label
-                    htmlFor="recallReason"
-                    className="mb-1.5 block text-[13px] font-medium text-slate-700"
-                  >
-                    Lý do thu hồi{" "}
-                    <span className="text-red-500">*</span>
-                  </label>
-
-                  <textarea
-                    id="recallReason"
-                    value={reason}
-                    onChange={(event) => {
-                      setReason(event.target.value);
-                      setErrors((previous) => ({
-                        ...previous,
-                        reason: "",
-                      }));
-                    }}
-                    placeholder="Nhập lý do thu hồi..."
-                    rows={2}
-                    className={`w-full resize-y rounded-md border bg-white px-3 py-2 text-[13px] text-[#334155] outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-blue-100 ${
-                      errors.reason
-                        ? "border-red-500"
-                        : "border-[#CBD5E1]"
-                    }`}
-                  />
-
-                  {errors.reason && (
-                    <p className="mt-1 text-xs text-red-500">
-                      {errors.reason}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {notice && (
-                <div
-                  role="alert"
-                  className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-                >
-                  {notice}
-                </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                Lý do thu hồi <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                rows={3}
+                maxLength={1000}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                disabled={isSaving}
+                placeholder="Nhập lý do thu hồi tài sản về kho..."
+                className="w-full rounded-md border border-[#CBD5E1] bg-white p-3 text-sm text-[#334155] outline-none focus:border-[#2563EB]"
+              />
+              {errors.reason && (
+                <p className="mt-1 text-xs text-red-600">{errors.reason}</p>
               )}
+            </div>
 
-              <div className="mt-5 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="h-9 min-w-24 rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50"
-                >
-                  Hủy
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={!asset}
-                  className="h-9 rounded-md bg-[#2563EB] px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Lưu phiếu thu hồi
-                </button>
+            {submitError && (
+              <div
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+              >
+                {submitError}
               </div>
-            </form>
-          </section>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2">
+              <Link
+                href="/movements"
+                className="inline-flex h-10 items-center rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
+              >
+                Hủy
+              </Link>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="inline-flex h-10 items-center rounded-md bg-[#2563EB] px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {isSaving ? "Đang lưu..." : "Lưu phiếu thu hồi"}
+              </button>
+            </div>
+          </form>
         </>
       )}
     </div>
@@ -510,8 +380,8 @@ export default function CreateRecallPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-10 text-center text-sm text-slate-500">
-          Đang tải biểu mẫu thu hồi...
+        <div className="min-h-screen bg-[#F5F7FA] p-8 text-center text-sm text-[#64748B]">
+          Đang tải trang tạo phiếu thu hồi...
         </div>
       }
     >

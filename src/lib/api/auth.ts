@@ -11,6 +11,17 @@ export interface AuthUser {
   departmentId: string | null;
 }
 
+export interface AuthPermissionScope {
+  type: string;
+  departmentId: string | null;
+  locationId?: string | null;
+}
+
+export interface AuthPermissionEntry {
+  permission: string;
+  scopes: AuthPermissionScope[];
+}
+
 export interface AuthSession {
   accessToken: string;
   refreshToken: string;
@@ -19,6 +30,7 @@ export interface AuthSession {
   expiresAt: number | null;
   user: AuthUser;
   permissions?: string[];
+  permissionCatalog?: AuthPermissionEntry[];
 }
 
 interface AuthApiSuccess<T> {
@@ -197,6 +209,7 @@ export async function refreshAuthSession(): Promise<AuthSession | null> {
       const nextSession: AuthSession = {
         ...json.data,
         permissions: current.permissions,
+        permissionCatalog: current.permissionCatalog,
       };
       setStoredAuthSession(nextSession);
       return nextSession;
@@ -232,12 +245,135 @@ export async function logoutSession(): Promise<void> {
   clearStoredAuthSession();
 }
 
+function normalizePermissionPayload(
+  raw: unknown
+): { codes: string[]; catalog: AuthPermissionEntry[] } {
+  if (!Array.isArray(raw)) {
+    return { codes: [], catalog: [] };
+  }
+
+  const codes: string[] = [];
+  const catalog: AuthPermissionEntry[] = [];
+
+  for (const entry of raw) {
+    if (typeof entry === "string" && entry.trim()) {
+      codes.push(entry.trim());
+      catalog.push({ permission: entry.trim(), scopes: [] });
+    } else if (
+      entry &&
+      typeof entry === "object" &&
+      "permission" in entry &&
+      typeof (entry as { permission: unknown }).permission === "string"
+    ) {
+      const typed = entry as AuthPermissionEntry;
+      codes.push(typed.permission);
+      catalog.push({
+        permission: typed.permission,
+        scopes: Array.isArray(typed.scopes) ? typed.scopes : [],
+      });
+    }
+  }
+
+  return { codes, catalog };
+}
+
+/**
+ * Kiểm tra quyền RBAC fail-closed trên Frontend (dựa trên /api/auth/me)
+ */
+export function hasPermission(permission: string): boolean {
+  const perms = getStoredAuthSession()?.permissions;
+  return Array.isArray(perms) && perms.includes(permission);
+}
+
+export function hasAnyPermission(
+  required: readonly string[],
+  permissions?: readonly string[]
+): boolean {
+  const perms = permissions ?? getStoredAuthSession()?.permissions;
+  if (!Array.isArray(perms)) return false;
+  return required.some((code) => perms.includes(code));
+}
+
+export function isRouteAllowed(
+  pathname: string,
+  permissions: readonly string[]
+): boolean {
+  if (pathname === "/" || pathname === "") return true;
+
+  if (pathname === "/assets/new") {
+    return permissions.includes("asset.create");
+  }
+  if (pathname === "/assets" || pathname.startsWith("/assets/")) {
+    return permissions.includes("asset.read");
+  }
+  if (pathname === "/allocations/new") {
+    return permissions.includes("asset.allocation.create");
+  }
+  if (pathname === "/allocations" || pathname.startsWith("/allocations/")) {
+    return hasAnyPermission(
+      ["asset.allocation.read", "asset.allocation.create"],
+      permissions
+    );
+  }
+  if (pathname === "/handovers/new") {
+    return permissions.includes("asset.handover.create");
+  }
+  if (pathname === "/handovers/history") {
+    return hasAnyPermission(
+      ["asset.allocation.history.read", "asset.movement.history.read"],
+      permissions
+    );
+  }
+  if (pathname === "/handovers" || pathname.startsWith("/handovers/")) {
+    return hasAnyPermission(
+      ["asset.handover.read", "asset.handover.receive"],
+      permissions
+    );
+  }
+  if (pathname === "/movements/transfers/new") {
+    return permissions.includes("asset.transfer.create");
+  }
+  if (pathname.startsWith("/movements/transfers/")) {
+    return hasAnyPermission(
+      ["asset.transfer.read", "asset.transfer.receive"],
+      permissions
+    );
+  }
+  if (pathname === "/movements/recalls/new") {
+    return permissions.includes("asset.recovery.create");
+  }
+  if (pathname.startsWith("/movements/recalls/")) {
+    return hasAnyPermission(
+      ["asset.recovery.read", "asset.recovery.receive"],
+      permissions
+    );
+  }
+  if (pathname === "/movements" || pathname.startsWith("/movements/")) {
+    return hasAnyPermission(
+      [
+        "asset.transfer.read",
+        "asset.transfer.create",
+        "asset.transfer.receive",
+        "asset.recovery.read",
+        "asset.recovery.create",
+        "asset.recovery.receive",
+        "asset.relocation.create",
+        "asset.movement.history.read",
+      ],
+      permissions
+    );
+  }
+
+  return true;
+}
+
 /**
  * Kiểm tra thông tin tài khoản và quyền hiện tại qua GET /api/auth/me
  */
 export async function fetchCurrentUser(): Promise<{
   user: AuthUser;
   permissions: string[];
+  permissionCatalog: AuthPermissionEntry[];
 } | null> {
   const current = getStoredAuthSession();
   if (!current?.accessToken) return null;
@@ -252,23 +388,30 @@ export async function fetchCurrentUser(): Promise<{
   }
 
   const json = (await response.json().catch(() => null)) as
-    | AuthApiEnvelope<{ user: AuthUser; permissions: string[] }>
+    | AuthApiEnvelope<{ user: AuthUser; permissions: unknown }>
     | null;
 
   if (!json || !json.success) {
     return null;
   }
 
+  const { codes, catalog } = normalizePermissionPayload(json.data.permissions);
+
   const latest = getStoredAuthSession();
   if (latest) {
     setStoredAuthSession({
       ...latest,
       user: json.data.user,
-      permissions: json.data.permissions,
+      permissions: codes,
+      permissionCatalog: catalog,
     });
   }
 
-  return json.data;
+  return {
+    user: json.data.user,
+    permissions: codes,
+    permissionCatalog: catalog,
+  };
 }
 
 /**

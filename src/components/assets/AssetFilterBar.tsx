@@ -29,6 +29,8 @@ type AssetFilterBarProps = {
   onSearch?: () => void;
   catalogCategories?: UICategoryOption[];
   catalogLocations?: UILocationOption[];
+  catalogDepartments?: Array<{ id: string; name: string }>;
+  catalogCustodians?: Array<{ id: string; name: string }>;
 };
 
 export const emptyAssetFilters: AssetFilters = {
@@ -62,6 +64,8 @@ export default function AssetFilterBar({
   onSearch,
   catalogCategories,
   catalogLocations,
+  catalogDepartments,
+  catalogCustodians,
 }: AssetFilterBarProps) {
   const categories =
     catalogCategories && catalogCategories.length > 0
@@ -72,6 +76,9 @@ export default function AssetFilterBar({
     catalogLocations && catalogLocations.length > 0
       ? catalogLocations
       : defaultLocations;
+
+  const departmentOptions = catalogDepartments ?? departments;
+  const custodianOptions = catalogCustodians ?? custodians;
 
   // Chỉ cập nhật trường được chọn, giữ lại các bộ lọc khác
   function updateFilter(
@@ -218,7 +225,7 @@ export default function AssetFilterBar({
           >
             <option value="">Tất cả đơn vị</option>
 
-            {departments.map((department) => (
+            {departmentOptions.map((department) => (
               <option
                 key={department.id}
                 value={department.id}
@@ -252,7 +259,7 @@ export default function AssetFilterBar({
               Tất cả người phụ trách
             </option>
 
-            {custodians.map((custodian) => (
+            {custodianOptions.map((custodian) => (
               <option
                 key={custodian.id}
                 value={custodian.id}

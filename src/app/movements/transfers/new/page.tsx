@@ -1,24 +1,23 @@
-
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+
 import AssetLayout from "@/components/assets/AssetLayout";
 import DateTimePicker from "@/components/DateTimePicker";
-import { initialAssets } from "@/components/assets/mockData";
 import { fetchAssetDetailById } from "@/lib/api/assets";
+import {
+  createTransferApi,
+  fetchMovementOptions,
+  type ApiOptionDepartment,
+  type ApiOptionLocation,
+  type ApiOptionUser,
+} from "@/lib/api/movements";
 import type { UIAsset } from "@/types/asset";
 
-import {
-  transferDepartments,
-  transferPeople,
-  transferLocations,
-  saveTransferPreview,
-  type TransferMode,
-} from "@/components/movements/transferDetailMockData";
-
 const fieldClass =
-  "h-9 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-[13px] text-[#334155] outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-blue-100";
+  "h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#334155] outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-blue-100";
 
 const conditionLabels: Record<string, string> = {
   UNKNOWN: "Chưa đánh giá",
@@ -34,125 +33,112 @@ const conditionColors: Record<string, string> = {
   BROKEN: "bg-red-100 text-red-700",
 };
 
-export default function CreateTransferPage() {
+type TransferMode = "department" | "individual";
+
+function CreateTransferContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const assetId = searchParams.get("assetId") || "";
 
   const [asset, setAsset] = useState<UIAsset | null>(null);
+  const [departments, setDepartments] = useState<ApiOptionDepartment[]>([]);
+  const [receivers, setReceivers] = useState<ApiOptionUser[]>([]);
+  const [locations, setLocations] = useState<ApiOptionLocation[]>([]);
+
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const [mode, setMode] = useState<TransferMode>("department");
-
   const [departmentId, setDepartmentId] = useState("");
-  const [receiverId, setReceiverId] = useState("");
-  const [individualId, setIndividualId] = useState("");
+  const [custodianId, setCustodianId] = useState("");
   const [locationId, setLocationId] = useState("");
-
   const [plannedAt, setPlannedAt] = useState("");
   const [reason, setReason] = useState("");
-
+  const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let mounted = true;
 
-    async function loadAsset() {
-      const assetId = new URLSearchParams(
-        window.location.search
-      ).get("assetId");
-
+    async function load() {
       if (!assetId) {
-        if (mounted) {
-          setError("Không tìm thấy tài sản được chọn.");
-          setLoading(false);
-        }
+        setLoadError("Chưa chọn tài sản cần điều chuyển.");
+        setLoading(false);
         return;
       }
 
+      setLoading(true);
+      setLoadError("");
+
       try {
-        const result = await fetchAssetDetailById(assetId);
+        const [detail, deptOpts, recvOpts, locOpts] = await Promise.all([
+          fetchAssetDetailById(assetId),
+          fetchMovementOptions<ApiOptionDepartment>("TRANSFER", "departments", {
+            limit: 50,
+          }),
+          fetchMovementOptions<ApiOptionUser>("TRANSFER", "receivers", {
+            limit: 50,
+          }),
+          fetchMovementOptions<ApiOptionLocation>("TRANSFER", "locations", {
+            limit: 50,
+          }),
+        ]);
 
         if (!mounted) return;
 
-        if (result) {
-          setAsset(result);
+        if (!detail) {
+          setLoadError("Không tìm thấy hồ sơ tài sản.");
           return;
         }
 
-        const fallback = initialAssets.find(
-          (item) => item.id === assetId
-        );
-
-        if (fallback) {
-          setAsset(fallback);
-        } else {
-          setError("Không tìm thấy hồ sơ tài sản.");
+        setAsset(detail);
+        setDepartments(deptOpts);
+        setReceivers(recvOpts);
+        setLocations(locOpts);
+        if (detail.location_id !== null) {
+          setLocationId(String(detail.location_id));
         }
-      } catch {
+      } catch (err) {
         if (!mounted) return;
-
-        const fallback = initialAssets.find(
-          (item) => item.id === assetId
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : "Không thể tải thông tin tài sản và danh mục điều chuyển."
         );
-
-        if (fallback) {
-          setAsset(fallback);
-        } else {
-          setError("Không thể tải thông tin tài sản.");
-        }
       } finally {
         if (mounted) setLoading(false);
       }
     }
 
-    loadAsset();
-
+    void load();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [assetId]);
 
-  const filteredPeople = transferPeople.filter(
-    (person) => person.departmentId === departmentId
-  );
+  const filteredReceivers =
+    mode === "department" && departmentId
+      ? receivers.filter(
+          (u) => !u.departmentId || String(u.departmentId) === departmentId
+        )
+      : receivers;
 
-  function handleModeChange(value: TransferMode) {
-    setMode(value);
-    setDepartmentId("");
-    setReceiverId("");
-    setIndividualId("");
-    setErrors({});
-  }
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotice("");
-
-    if (!asset) return;
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!asset || isSaving) return;
 
     const nextErrors: Record<string, string> = {};
-
-    if (mode === "department") {
-      if (!departmentId) {
-        nextErrors.departmentId = "Vui lòng chọn đơn vị tiếp nhận.";
-      }
-
-      if (!receiverId) {
-        nextErrors.receiverId = "Vui lòng chọn người đại diện.";
-      }
-    } else if (!individualId) {
-      nextErrors.individualId = "Vui lòng chọn cá nhân tiếp nhận.";
+    if (mode === "department" && !departmentId) {
+      nextErrors.departmentId = "Vui lòng chọn đơn vị tiếp nhận.";
     }
-
+    if (!custodianId) {
+      nextErrors.custodianId = "Vui lòng chọn người phụ trách mới.";
+    }
     if (!locationId) {
       nextErrors.locationId = "Vui lòng chọn vị trí đích.";
     }
-
-    if (!plannedAt) {
-      nextErrors.plannedAt = "Vui lòng chọn thời điểm dự kiến.";
-    }
-
     if (!reason.trim()) {
       nextErrors.reason = "Vui lòng nhập lý do điều chuyển.";
     }
@@ -162,453 +148,329 @@ export default function CreateTransferPage() {
       return;
     }
 
+    setErrors({});
+    setSubmitError("");
+    setIsSaving(true);
+
     try {
-      const record = saveTransferPreview({
-        asset,
-        mode,
-        departmentId,
-        receiverId,
-        individualId,
+      const created = await createTransferApi({
+        assetId: asset.id,
+        departmentId: mode === "department" ? departmentId : null,
+        custodianId,
         locationId,
-        plannedAt,
+        expectedHandoverAt: plannedAt || null,
         reason,
+        note: note.trim() || null,
       });
 
-      router.push(`/movements/transfers/${record.id}`);
-    } catch (error) {
-        console.error("Lỗi lưu phiếu điều chuyển:", error);
-
-      setNotice(
-        error instanceof Error
-          ? error.message
-          : "Không thể lưu phiếu điều chuyển."
+      router.push(`/movements/transfers/${encodeURIComponent(created.id)}?created=1`);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Không thể tạo phiếu điều chuyển."
       );
+      setIsSaving(false);
     }
   }
 
-  function handleCancel() {
-    router.push("/movements");
-  }
-
   return (
-    <AssetLayout>
-      <div className="space-y-5">
-        <div className="flex items-center justify-between gap-4">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
           <h1 className="text-[28px] font-bold text-[#0F172A]">
-            Tạo phiếu điều chuyển
+            Tạo phiếu điều chuyển tài sản
           </h1>
-
-          <button
-            type="button"
-            onClick={handleCancel}
-            className="h-9 min-w-24 rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            Quay lại
-          </button>
+          <p className="mt-1 text-sm text-[#64748B]">
+            Lập phiếu điều chuyển (trạng thái Chờ bàn giao); trách nhiệm quản lý
+            chỉ thay đổi sau khi người nhận xác nhận tiếp nhận.
+          </p>
         </div>
 
-        {loading && (
-          <section className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-            Đang tải thông tin tài sản...
-          </section>
-        )}
-
-        {!loading && error && (
-          <section className="rounded-lg border border-slate-200 bg-white p-8 text-center">
-            <p role="alert" className="text-sm text-red-600">
-              {error}
-            </p>
-
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="mt-4 rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700"
-            >
-              Quay lại danh sách
-            </button>
-          </section>
-        )}
-
-        {!loading && !error && asset && (
-          <>
-            <section className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-              <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-800">
-                Thông tin tài sản
-              </h2>
-
-              <div className="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                  <p className="text-xs text-slate-500">Mã tài sản</p>
-                  <p className="mt-1 text-sm font-medium text-slate-900">
-                    {asset.asset_code}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-slate-500">Tên tài sản</p>
-                  <p className="mt-1 text-sm font-medium text-slate-900">
-                    {asset.asset_name}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-slate-500">Loại thiết bị</p>
-                  <p className="mt-1 text-sm font-medium text-slate-900">
-                    {asset.category_name}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-slate-500">
-                    Tình trạng kỹ thuật
-                  </p>
-                  <span
-                    className={`mt-1 inline-flex rounded-full px-3 py-1 text-xs ${
-                      conditionColors[asset.condition_status]
-                    }`}
-                  >
-                    {conditionLabels[asset.condition_status]}
-                  </span>
-                </div>
-              </div>
-            </section>
-
-            <section className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-              <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-800">
-                Thông tin hiện tại
-              </h2>
-
-              <div className="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-3">
-                <div>
-                  <p className="text-xs text-slate-500">Đơn vị hiện tại</p>
-                  <p className="mt-1 text-sm font-medium text-slate-900">
-                    {asset.department_name || "Chưa phân bổ"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-slate-500">Người phụ trách</p>
-                  <p className="mt-1 text-sm font-medium text-slate-900">
-                    {asset.custodian_name || "Chưa có người phụ trách"}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-slate-500">Vị trí hiện tại</p>
-                  <p className="mt-1 text-sm font-medium text-slate-900">
-                    {asset.location_name || "Chưa cập nhật"}
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-              <form onSubmit={handleSubmit}>
-                <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-800">
-                  Thông tin điều chuyển
-                </h2>
-
-                <div className="mt-3">
-                  <label className="block text-[13px] font-medium text-slate-700">
-                    Hình thức điều chuyển{" "}
-                    <span className="text-red-500">*</span>
-                  </label>
-
-                  <div className="mt-2 flex flex-wrap gap-6">
-                    {([
-                      ["department", "Cho đơn vị / phòng ban"],
-                      ["individual", "Cho cá nhân"],
-                    ] as const).map(([value, label]) => (
-                      <label
-                        key={value}
-                        className="flex cursor-pointer items-center gap-2"
-                      >
-                        <input
-                          type="radio"
-                          name="transferMode"
-                          value={value}
-                          checked={mode === value}
-                          onChange={() => handleModeChange(value)}
-                          className="h-4 w-4 accent-[#2563EB]"
-                        />
-
-                        <span
-                          className={`text-[13px] ${
-                            mode === value
-                              ? "font-medium text-[#2563EB]"
-                              : "text-slate-500"
-                          }`}
-                        >
-                          {label}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
-                  {mode === "department" ? (
-                    <>
-                      <div>
-                        <label
-                          htmlFor="department"
-                          className="mb-1.5 block text-[13px] font-medium text-slate-700"
-                        >
-                          Đơn vị tiếp nhận{" "}
-                          <span className="text-red-500">*</span>
-                        </label>
-
-                        <select
-                          id="department"
-                          value={departmentId}
-                          onChange={(event) => {
-                            setDepartmentId(event.target.value);
-                            setReceiverId("");
-                            setErrors((previous) => ({
-                              ...previous,
-                              departmentId: "",
-                              receiverId: "",
-                            }));
-                          }}
-                          className={`${fieldClass} ${
-                            errors.departmentId ? "border-red-500" : ""
-                          }`}
-                        >
-                          <option value="">Chọn đơn vị</option>
-                          {transferDepartments.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
-
-                        {errors.departmentId && (
-                          <p className="mt-1 text-xs text-red-500">
-                            {errors.departmentId}
-                          </p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="receiver"
-                          className="mb-1.5 block text-[13px] font-medium text-slate-700"
-                        >
-                          Người đại diện tiếp nhận{" "}
-                          <span className="text-red-500">*</span>
-                        </label>
-
-                        <select
-                          id="receiver"
-                          value={receiverId}
-                          onChange={(event) => {
-                            setReceiverId(event.target.value);
-                            setErrors((previous) => ({
-                              ...previous,
-                              receiverId: "",
-                            }));
-                          }}
-                          disabled={!departmentId}
-                          className={`${fieldClass} ${
-                            errors.receiverId ? "border-red-500" : ""
-                          } disabled:cursor-not-allowed disabled:bg-slate-50`}
-                        >
-                          <option value="">
-                            {departmentId
-                              ? "Chọn người đại diện"
-                              : "Chọn đơn vị trước"}
-                          </option>
-
-                          {filteredPeople.map((person) => (
-                            <option key={person.id} value={person.id}>
-                              {person.name}
-                            </option>
-                          ))}
-                        </select>
-
-                        {errors.receiverId && (
-                          <p className="mt-1 text-xs text-red-500">
-                            {errors.receiverId}
-                          </p>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <div>
-                      <label
-                        htmlFor="individual"
-                        className="mb-1.5 block text-[13px] font-medium text-slate-700"
-                      >
-                        Cá nhân tiếp nhận{" "}
-                        <span className="text-red-500">*</span>
-                      </label>
-
-                      <select
-                        id="individual"
-                        value={individualId}
-                        onChange={(event) => {
-                          setIndividualId(event.target.value);
-                          setErrors((previous) => ({
-                            ...previous,
-                            individualId: "",
-                          }));
-                        }}
-                        className={`${fieldClass} ${
-                          errors.individualId ? "border-red-500" : ""
-                        }`}
-                      >
-                        <option value="">Chọn cá nhân tiếp nhận</option>
-
-                        {transferPeople.map((person) => (
-                          <option key={person.id} value={person.id}>
-                            {person.name} - {person.departmentName}
-                          </option>
-                        ))}
-                      </select>
-
-                      {errors.individualId && (
-                        <p className="mt-1 text-xs text-red-500">
-                          {errors.individualId}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  <div>
-                    <label
-                      htmlFor="destinationLocation"
-                      className="mb-1.5 block text-[13px] font-medium text-slate-700"
-                    >
-                      Vị trí đích{" "}
-                      <span className="text-red-500">*</span>
-                    </label>
-
-                    <select
-                      id="destinationLocation"
-                      value={locationId}
-                      onChange={(event) => {
-                        setLocationId(event.target.value);
-                        setErrors((previous) => ({
-                          ...previous,
-                          locationId: "",
-                        }));
-                      }}
-                      className={`${fieldClass} ${
-                        errors.locationId ? "border-red-500" : ""
-                      }`}
-                    >
-                      <option value="">Chọn vị trí đích</option>
-
-                      {transferLocations.map((location) => (
-                        <option key={location.id} value={location.id}>
-                          {location.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    {errors.locationId && (
-                      <p className="mt-1 text-xs text-red-500">
-                        {errors.locationId}
-                      </p>
-                    )}
-
-                    <p className="mt-1 text-[11px] text-amber-600">
-                      Dữ liệu preview từ MockData.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-[13px] font-medium text-slate-700">
-                      Thời điểm dự kiến{" "}
-                      <span className="text-red-500">*</span>
-                    </label>
-
-                    <DateTimePicker
-                      id="plannedAt"
-                      value={plannedAt}
-                      onChange={(value) => {
-                        setPlannedAt(value);
-                        setErrors((previous) => ({
-                          ...previous,
-                          plannedAt: "",
-                        }));
-                      }}
-                      error={errors.plannedAt}
-                    />
-
-                    {errors.plannedAt && (
-                      <p className="mt-1 text-xs text-red-500">
-                        {errors.plannedAt}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <label
-                      htmlFor="reason"
-                      className="mb-1.5 block text-[13px] font-medium text-slate-700"
-                    >
-                      Lý do điều chuyển{" "}
-                      <span className="text-red-500">*</span>
-                    </label>
-
-                    <textarea
-                      id="reason"
-                      value={reason}
-                      onChange={(event) => {
-                        setReason(event.target.value);
-                        setErrors((previous) => ({
-                          ...previous,
-                          reason: "",
-                        }));
-                      }}
-                      placeholder="Nhập lý do điều chuyển..."
-                      rows={2}
-                      className={`w-full resize-y rounded-md border bg-white px-3 py-2 text-[13px] text-[#334155] outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-blue-100 ${
-                        errors.reason
-                          ? "border-red-500"
-                          : "border-[#CBD5E1]"
-                      }`}
-                    />
-
-                    {errors.reason && (
-                      <p className="mt-1 text-xs text-red-500">
-                        {errors.reason}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {notice && (
-                  <div
-                    role="alert"
-                    className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-                  >
-                    {notice}
-                  </div>
-                )}
-
-                <div className="mt-5 flex justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    className="h-9 min-w-24 rounded-md border border-slate-300 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50"
-                  >
-                    Hủy
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="h-9 rounded-md bg-[#2563EB] px-5 text-sm font-medium text-white hover:bg-blue-700"
-                  >
-                    Lưu phiếu điều chuyển
-                  </button>
-                </div>
-              </form>
-            </section>
-          </>
-        )}
+        <Link
+          href="/movements"
+          className="inline-flex h-10 items-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
+        >
+          ← Quay lại
+        </Link>
       </div>
-    </AssetLayout>
+
+      {loading ? (
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+          Đang tải thông tin tài sản và danh mục điều chuyển...
+        </div>
+      ) : loadError || !asset ? (
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center">
+          <p className="text-sm text-red-600">{loadError}</p>
+          <Link
+            href="/movements"
+            className="mt-4 inline-flex rounded-md bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            Về danh sách biến động
+          </Link>
+        </div>
+      ) : (
+        <>
+          <section className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+            <h2 className="border-b border-[#E2E8F0] pb-3 text-base font-semibold text-[#0F172A]">
+              Thông tin tài sản hiện tại (Bên nguồn)
+            </h2>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <p className="text-xs text-[#64748B]">Mã / Tên tài sản</p>
+                <p className="mt-1 text-sm font-semibold text-[#2563EB]">
+                  {asset.asset_code}
+                </p>
+                <p className="text-xs text-[#334155]">{asset.asset_name}</p>
+              </div>
+              <div>
+                <p className="text-xs text-[#64748B]">Đơn vị / Phụ trách hiện tại</p>
+                <p className="mt-1 text-sm font-medium text-[#334155]">
+                  {asset.department_name || "—"}
+                </p>
+                <p className="text-xs text-[#64748B]">
+                  {asset.custodian_name || "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#64748B]">Vị trí hiện tại</p>
+                <p className="mt-1 text-sm font-medium text-[#334155]">
+                  {asset.location_name || "Chưa xác định"}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-[#64748B]">Tình trạng kỹ thuật</p>
+                <span
+                  className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                    conditionColors[asset.condition_status] ||
+                    "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {conditionLabels[asset.condition_status] ||
+                    asset.condition_status}
+                </span>
+              </div>
+            </div>
+
+            {(asset.condition_status === "DEGRADED" ||
+              asset.condition_status === "UNKNOWN") && (
+              <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Lưu ý: Tài sản đang ở tình trạng{" "}
+                <strong>{conditionLabels[asset.condition_status]}</strong>. Ở
+                bước ghi nhận bàn giao (Deliver), hệ thống sẽ yêu cầu xác nhận
+                kết quả kiểm tra thực tế đủ điều kiện điều chuyển.
+              </div>
+            )}
+          </section>
+
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-5 rounded-lg border border-[#E2E8F0] bg-white p-5"
+          >
+            <h2 className="border-b border-[#E2E8F0] pb-3 text-base font-semibold text-[#0F172A]">
+              Thông tin đích điều chuyển
+            </h2>
+
+            <div className="flex flex-wrap gap-6">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-[#334155]">
+                <input
+                  type="radio"
+                  name="transferMode"
+                  checked={mode === "department"}
+                  onChange={() => {
+                    setMode("department");
+                    setErrors({});
+                  }}
+                  className="accent-[#2563EB]"
+                />
+                Giao cho đơn vị / phòng ban
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-[#334155]">
+                <input
+                  type="radio"
+                  name="transferMode"
+                  checked={mode === "individual"}
+                  onChange={() => {
+                    setMode("individual");
+                    setDepartmentId("");
+                    setErrors({});
+                  }}
+                  className="accent-[#2563EB]"
+                />
+                Giao trực tiếp cho cá nhân
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {mode === "department" && (
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                    Đơn vị tiếp nhận <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={departmentId}
+                    onChange={(e) => {
+                      setDepartmentId(e.target.value);
+                      setCustodianId("");
+                    }}
+                    disabled={isSaving}
+                    className={fieldClass}
+                  >
+                    <option value="">-- Chọn đơn vị --</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.departmentName} ({d.departmentCode})
+                      </option>
+                    ))}
+                  </select>
+                  {errors.departmentId && (
+                    <p className="mt-1 text-xs text-red-600">
+                      {errors.departmentId}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                  Người phụ trách / Người nhận chỉ định{" "}
+                  <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={custodianId}
+                  onChange={(e) => setCustodianId(e.target.value)}
+                  disabled={isSaving}
+                  className={fieldClass}
+                >
+                  <option value="">-- Chọn người nhận --</option>
+                  {filteredReceivers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.fullName}
+                    </option>
+                  ))}
+                </select>
+                {errors.custodianId && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {errors.custodianId}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                  Vị trí đích <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={locationId}
+                  onChange={(e) => setLocationId(e.target.value)}
+                  disabled={isSaving}
+                  className={fieldClass}
+                >
+                  <option value="">-- Chọn vị trí đích --</option>
+                  {locations.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.locationName} ({l.locationCode})
+                    </option>
+                  ))}
+                </select>
+                {errors.locationId && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {errors.locationId}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                  Thời điểm dự kiến bàn giao (tùy chọn khi nháp)
+                </label>
+                <DateTimePicker
+                  id="transfer-planned-at"
+                  value={plannedAt}
+                  onChange={setPlannedAt}
+                  disabled={isSaving}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                Lý do điều chuyển <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                rows={3}
+                maxLength={1000}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                disabled={isSaving}
+                placeholder="Nhập lý do điều chuyển thiết bị..."
+                className="w-full rounded-md border border-[#CBD5E1] bg-white p-3 text-sm text-[#334155] outline-none focus:border-[#2563EB]"
+              />
+              {errors.reason && (
+                <p className="mt-1 text-xs text-red-600">{errors.reason}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+                Ghi chú bổ sung (tùy chọn)
+              </label>
+              <input
+                type="text"
+                maxLength={1000}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                disabled={isSaving}
+                placeholder="Ghi chú kèm theo phiếu điều chuyển..."
+                className={fieldClass}
+              />
+            </div>
+
+            {submitError && (
+              <div
+                role="alert"
+                className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+              >
+                {submitError}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2">
+              <Link
+                href="/movements"
+                className="inline-flex h-10 items-center rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
+              >
+                Hủy
+              </Link>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="inline-flex h-10 items-center rounded-md bg-[#2563EB] px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {isSaving ? "Đang lưu..." : "Lưu phiếu điều chuyển"}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function CreateTransferPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F5F7FA] p-8 text-center text-sm text-[#64748B]">
+          Đang tải trang tạo phiếu điều chuyển...
+        </div>
+      }
+    >
+      <AssetLayout>
+        <CreateTransferContent />
+      </AssetLayout>
+    </Suspense>
   );
 }

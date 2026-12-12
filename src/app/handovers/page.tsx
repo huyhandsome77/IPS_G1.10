@@ -16,6 +16,7 @@ import {
 
 import { fetchAssetsList } from "@/lib/api/assets";
 import { fetchHandovers } from "@/lib/api/allocations";
+import { hasPermission } from "@/lib/api/auth";
 
 import type { UIAsset } from "@/types/asset";
 
@@ -124,13 +125,15 @@ function HandoversContent() {
               Chọn tài sản phân bổ
             </Link>
 
-            <Link
-              href="/handovers/new"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-blue-700"
-            >
-              <span aria-hidden="true">+</span>
-              Tạo phiếu bàn giao
-            </Link>
+            {hasPermission("asset.handover.create") && (
+              <Link
+                href="/handovers/new"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                <span aria-hidden="true">+</span>
+                Tạo phiếu bàn giao
+              </Link>
+            )}
           </div>
         </div>
 
