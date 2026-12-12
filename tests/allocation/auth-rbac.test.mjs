@@ -8,6 +8,8 @@ import { validateSecurityHistory, deploySecurity } from '../../prisma/migrate-se
 import { deployMigrations } from '../../prisma/migrate.mjs';
 import { validateProvision, CODES, provision } from '../../scripts/security-provision.mjs';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 const require = createRequire(import.meta.url);
 const { NextRequest } = require('next/server');
 const { AuthService } = require('../../src/modules/auth/auth.service.ts');
@@ -140,7 +142,11 @@ test('Profile delete refuses pending transactions before changing the asset/hist
   await assert.rejects(repository.softDeleteAssetWithHistory(101n, 15n, authorization), { code: 'ASSET_IN_USE' });
 });
 test('Security deploy history requires all five baseline checksums and no conflicting RBAC tables', async () => {
-  const plan = loadMigrationPlan(fileURLToPath(new URL('../../', import.meta.url)));
+  // Preserve verification of the historical RBAC chain. Its deployment wrappers
+  // must refuse the new Sprint 4 chain until separately reviewed for deployment.
+  const plan = { names: [...CURRENT_MIGRATIONS], checksums: Object.fromEntries(CURRENT_MIGRATIONS.map(name => [name,
+    createHash('sha256').update(readFileSync(new URL(`../../prisma/migrations/${name}/migration.sql`, import.meta.url))).digest('hex')])) };
+  assert.throws(() => loadMigrationPlan(fileURLToPath(new URL('../../', import.meta.url))), { code: 'LOCAL_CHAIN_MISMATCH' });
   const rows = MIGRATIONS.map(migration_name => ({ migration_name, checksum: plan.checksums[migration_name], finished: true, rolled_back: false }));
   assert.deepEqual(plan.names, [...CURRENT_MIGRATIONS]);
   assert.deepEqual(validateSecurityHistory(rows, [], plan), { pending: [SECURITY_MIGRATION] });
@@ -149,20 +155,14 @@ test('Security deploy history requires all five baseline checksums and no confli
   const env = { DB_MIGRATION_TARGET: 'development', DB_MIGRATION_ALLOWED_HOST: 'test.invalid', DB_MIGRATION_ALLOWED_PORT: '5432',
     DB_MIGRATION_ALLOWED_DB_NAME: 'test', DB_MIGRATION_ALLOWED_DB_USER: 'test', DIRECT_URL: 'postgresql://test:offline@test.invalid:5432/test' };
   let spawned = false;
-  assert.equal(await deploySecurity({ env, preflight: async () => ({ pending: [SECURITY_MIGRATION] }), spawn: () => { spawned = true; }, log() {} }), 0);
+  await assert.rejects(deploySecurity({ env, preflight: async () => { throw new Error('must not run preflight'); },
+    spawn: () => { spawned = true; }, log() {} }), { code: 'LOCAL_CHAIN_MISMATCH' });
   assert.equal(spawned, false);
   await assert.rejects(deployMigrations({ env, preflight: async () => { throw new Error('must not run old preflight'); },
-    spawn: () => { spawned = true; }, log() {} }), { code: 'SECURITY_DEPLOYMENT_REQUIRED' });
+    spawn: () => { spawned = true; }, log() {} }), { code: 'LOCAL_CHAIN_MISMATCH' });
   assert.equal(spawned, false);
-  await assert.rejects(deploySecurity({ env, apply: true, preflight: async () => ({ pending: [...CURRENT_MIGRATIONS] }), spawn: () => { spawned = true; }, log() {} }), /pending/);
+  await assert.rejects(deploySecurity({ env, apply: true, preflight: async () => ({ pending: [...CURRENT_MIGRATIONS] }), spawn: () => { spawned = true; }, log() {} }), { code: 'LOCAL_CHAIN_MISMATCH' });
   assert.equal(spawned, false);
-  const logs = [];
-  assert.equal(await deploySecurity({ env, apply: true, preflight: async () => ({ pending: [SECURITY_MIGRATION] }),
-    spawn: (_bin, args, options) => {
-      assert.ok(args.includes('deploy')); assert.equal(options.env.DATABASE_URL, options.env.DIRECT_URL);
-      return { status: 0, stdout: 'private-provider-output', stderr: '' };
-    }, log: message => logs.push(message) }), 0);
-  assert.ok(!logs.join('\n').includes('private-provider-output'));
 });
 test('Provisioning accepts only explicit valid scopes and never reserved cancellation or role bypass', async () => {
   const input = { authUserId: '00000000-0000-4000-8000-000000000001', roleCode: 'ADMIN', roleName: 'Administrator', grants: [{ permission: 'asset.read', scope: 'SELF' }] };
