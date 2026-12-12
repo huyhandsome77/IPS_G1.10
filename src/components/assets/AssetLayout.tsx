@@ -65,7 +65,7 @@ const groups: MenuGroup[] = [
       {
         icon: "transfer",
         label: "Luân chuyển tài sản",
-        href: "",
+        href: "/movements",
       },
       {
         icon: "qr",
@@ -444,7 +444,13 @@ export default function AssetLayout({
     pathname === "/handovers" ||
     pathname.startsWith("/handovers/");
 
-  const pageName = isAllocationPage
+  const isMovementPage =
+    pathname === "/movements" ||
+    pathname.startsWith("/movements/");
+
+  const pageName = isMovementPage
+    ? "Luân chuyển tài sản"
+    : isAllocationPage
     ? pathname === "/allocations"
       ? "Chọn tài sản phân bổ"
       : pathname === "/allocations/new"
@@ -502,7 +508,10 @@ export default function AssetLayout({
                     (item.href === "/assets" &&
                       pathname.startsWith("/assets")) ||
                     (item.href === "/allocations" &&
-                      (isAllocationPage || isHandoverPage));
+                      (isAllocationPage || isHandoverPage)) ||
+                    (item.href === "/movements" &&
+                      (pathname === "/movements" ||
+                        pathname.startsWith("/movements/")));
 
                   const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
                     active
@@ -608,7 +617,9 @@ export default function AssetLayout({
 
             <span className="text-[#94A3B8]">›</span>
 
-            {isAllocationPage || isHandoverPage ? (
+            {isMovementPage ? (
+              <span className="truncate font-semibold">{pageName}</span>
+            ) : isAllocationPage || isHandoverPage ? (
               <>
                 <Link
                   href="/allocations"
