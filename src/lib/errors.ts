@@ -19,6 +19,25 @@ export class UnauthorizedError extends AppError {
   }
 }
 
+export class ForbiddenError extends AppError {
+  constructor(message = "Access denied.", code = "FORBIDDEN") {
+    super(message, 403, code);
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  public readonly retryAfterSeconds: number;
+
+  constructor(
+    message = "Too many requests.",
+    code = "AUTH_RATE_LIMITED",
+    retryAfterSeconds = 60
+  ) {
+    super(message, 429, code);
+    this.retryAfterSeconds = Math.max(1, Math.ceil(retryAfterSeconds));
+  }
+}
+
 export class BadRequestError extends AppError {
   constructor(message = "Invalid request.", code = "INVALID_REQUEST") {
     super(message, 400, code);

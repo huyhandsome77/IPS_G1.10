@@ -2512,17 +2512,99 @@ paths:
         - NPT
         - NQL
       x-data-scope: FULL (kèm allocationEvents) | PERSONAL (che nguồn/đích, allocationEvents=[])
+  /api/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Đăng ký tài khoản nội bộ (chờ xác minh email & Admin kích hoạt)
+      description: >-
+        Tạo tài khoản trên Supabase Auth và bản ghi nội bộ tương ứng trong `public.users` gắn `auth_user_id` với
+        `is_active = false`, `password_hash = null`, không tự cấp role, permission hay Data Scope. Bật/tắt qua biến
+        môi trường server `AUTH_REGISTRATION_ENABLED` (mặc định tắt ở production). Chặn mass assignment (`role`,
+        `permission`, `scope`, `isActive`, `status`, `authUserId`). Rate limit: 5 request / 15 phút theo IP và theo email.
+      operationId: registerAccount
+      x-order: 1
+      security: []
+      x-rate-limit: 5 requests / 15 minutes per IP and normalized email
+      x-required-permissions: []
+      x-role-eligibility:
+        - REGISTRATION_ENABLED_ONLY
+      x-implementation-status: IMPLEMENTED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRegisterRequest'
+            example:
+              username: nvqlts.demo
+              fullName: Nguyen Van A
+              email: nvqlts.demo@example.invalid
+              phone: '0901234567'
+              password: REPLACE_WITH_STRONG_PASSWORD
+              confirmPassword: REPLACE_WITH_STRONG_PASSWORD
+      responses:
+        '201':
+          description: 'Đăng ký thành công; tài khoản ở trạng thái chờ xác minh email và chờ Admin kích hoạt (không trả token).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRegisterResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  user:
+                    id: '42'
+                    username: nvqlts.demo
+                    fullName: Nguyen Van A
+                    email: nvqlts.demo@example.invalid
+                    phone: '0901234567'
+                    isActive: false
+                  accountStatus: PENDING_EMAIL_VERIFICATION_AND_ADMIN_ACTIVATION
+                  emailVerificationRequired: true
+                  adminActivationRequired: true
+                  roles: []
+                  permissions: []
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '403':
+          description: 'REGISTRATION_DISABLED: đăng ký tự phục vụ đang bị tắt trên server.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: 'USERNAME_ALREADY_EXISTS / EMAIL_ALREADY_EXISTS / PHONE_ALREADY_EXISTS.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: body vượt 16 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
+        '429':
+          description: 'AUTH_RATE_LIMITED: vượt giới hạn tốc độ; trả header Retry-After.'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
   /api/auth/login:
     post:
       tags:
         - Authentication
-      summary: Đăng nhập bằng email và mật khẩu
+      summary: Đăng nhập bằng email, username hoặc số điện thoại
       description: >-
-        Supabase xác thực tài khoản; Backend chỉ trả session nếu có user nội bộ active khớp authUserId. Không tự tạo tài
-        khoản hoặc cấp role. Sai thông tin trả AUTH_INVALID_CREDENTIALS; không có mapping trả AUTH_REQUIRED.
+        Hỗ trợ tương thích ngược `{ email, password }` và dạng mở rộng `{ identifier, password }` (email, username hoặc
+        phone duy nhất). Xác thực mật khẩu hoàn toàn qua Supabase Auth (không so sánh password_hash trong PostgreSQL).
+        Từ chối tài khoản chưa xác minh email (`403 EMAIL_NOT_VERIFIED`), chưa kích hoạt/bị khóa (`403 ACCOUNT_INACTIVE`)
+        hoặc thiếu mapping nội bộ (`401 AUTH_REQUIRED`) và thu hồi phiên mồ côi ngay lập tức. Sai tài khoản hoặc sai mật
+        khẩu đều trả thống nhất `401 AUTH_INVALID_CREDENTIALS` để chống account enumeration. Trả roles và permissions
+        hiệu lực đã lọc qua `permission-contract.json` (không quảng bá quyền BLOCKED/RESERVED_NOT_ENABLED, không ADMIN
+        bypass). Rate limit: tối đa 5 lần đăng nhập thất bại / 15 phút theo định danh và 20 request / 15 phút theo IP.
       operationId: login
-      x-order: 1
+      x-order: 2
       security: []
+      x-rate-limit: 5 failed attempts / 15 minutes per identifier; 20 requests / 15 minutes per IP
       responses:
         '200':
           description: 'Thành công; Cache-Control: no-store.'
@@ -2541,13 +2623,28 @@ paths:
                   expiresAt: 2000000000
                   user:
                     id: '15'
+                    username: nvqlts.demo
                     fullName: Người dùng minh họa
                     email: user@example.invalid
+                    phone: '0901234567'
                     departmentId: '3'
+                  roles:
+                    - NVQLTS
+                  permissions:
+                    - permission: asset.read
+                      scopes:
+                        - type: DEPARTMENT
+                          departmentId: '3'
         '400':
           $ref: '#/components/responses/S3ValidationError'
         '401':
           $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          description: 'EMAIL_NOT_VERIFIED hoặc ACCOUNT_INACTIVE (chỉ kiểm tra sau khi Supabase xác thực mật khẩu hợp lệ).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
         '413':
           description: 'PAYLOAD_TOO_LARGE: body vượt 16 KiB.'
         '415':
@@ -2562,13 +2659,199 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AuthLoginRequest'
-            example:
-              email: user@example.invalid
-              password: REPLACE_WITH_PASSWORD
+            examples:
+              byEmail:
+                summary: Đăng nhập bằng email (tương thích ngược)
+                value:
+                  email: user@example.invalid
+                  password: REPLACE_WITH_PASSWORD
+              byIdentifier:
+                summary: Đăng nhập bằng username hoặc số điện thoại
+                value:
+                  identifier: nvqlts.demo
+                  password: REPLACE_WITH_PASSWORD
       x-required-permissions: []
       x-role-eligibility:
         - ACTIVE_MAPPED_USER
       x-implementation-status: IMPLEMENTED
+  /api/auth/forgot-password:
+    post:
+      tags:
+        - Authentication
+      summary: Yêu cầu khôi phục mật khẩu qua email
+      description: >-
+        Gửi yêu cầu khôi phục mật khẩu thông qua Supabase Auth (`resetPasswordForEmail`). URL chuyển hướng được lấy hoàn
+        toàn từ cấu hình server (`AUTH_PASSWORD_RESET_REDIRECT_URL`) và kiểm tra đối chiếu allowlist
+        (`AUTH_ALLOWED_REDIRECT_ORIGINS` / `NEXTAUTH_URL`); client không được truyền `redirectTo`. Luôn trả phản hồi
+        200 thống nhất dù email có tồn tại hay không; không trả hoặc ghi log recovery token/link. Rate limit: 3 request /
+        15 phút theo email và 5 request / 15 phút theo IP.
+      operationId: forgotPassword
+      x-order: 3
+      security: []
+      x-rate-limit: 3 requests / 15 minutes per email; 5 requests / 15 minutes per IP
+      x-required-permissions: []
+      x-role-eligibility:
+        - PUBLIC_RATE_LIMITED
+      x-implementation-status: IMPLEMENTED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthForgotPasswordRequest'
+            example:
+              email: user@example.invalid
+      responses:
+        '200':
+          description: 'Phản hồi thống nhất chống account enumeration; Cache-Control: no-store.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthForgotPasswordResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  accepted: true
+                  message: If an account with that email exists, password recovery instructions have been sent.
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: body vượt 16 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
+        '429':
+          description: 'AUTH_RATE_LIMITED: trả header Retry-After.'
+        '503':
+          description: 'AUTH_RECOVERY_NOT_CONFIGURED hoặc AUTH_PROVIDER_UNAVAILABLE.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+  /api/auth/reset-password:
+    post:
+      tags:
+        - Authentication
+      summary: Đặt lại mật khẩu bằng Supabase recovery context
+      description: >-
+        Xác minh ngữ cảnh khôi phục hợp lệ của Supabase Auth theo 1 trong 2 flow: `tokenHash` (`verifyOtp` với
+        `type=recovery`, khuyến nghị cho server stateless) hoặc cặp `recoveryAccessToken` + `recoveryRefreshToken` (kiểm
+        tra chữ ký JWKS + `getUser`). Không chấp nhận `email` hoặc `userId` đơn thuần; không tự kích hoạt tài khoản đang
+        bị khóa (`403 ACCOUNT_INACTIVE`); không thay đổi role, permission hay Data Scope; áp dụng chính sách mật khẩu
+        dùng chung và thu hồi phiên phạm vi `global` sau khi cập nhật thành công. Rate limit: 10 request / 15 phút theo IP.
+      operationId: resetPassword
+      x-order: 4
+      security: []
+      x-rate-limit: 10 requests / 15 minutes per IP
+      x-required-permissions: []
+      x-role-eligibility:
+        - ACTIVE_RECOVERY_CONTEXT
+      x-implementation-status: IMPLEMENTED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthResetPasswordRequest'
+            examples:
+              byTokenHash:
+                summary: Đặt lại mật khẩu bằng tokenHash (verifyOtp recovery)
+                value:
+                  tokenHash: REPLACE_WITH_SUPABASE_RECOVERY_TOKEN_HASH
+                  newPassword: REPLACE_WITH_NEW_STRONG_PASSWORD
+                  confirmPassword: REPLACE_WITH_NEW_STRONG_PASSWORD
+              byRecoverySession:
+                summary: Đặt lại mật khẩu bằng recovery session tokens
+                value:
+                  recoveryAccessToken: REPLACE_WITH_RECOVERY_ACCESS_TOKEN
+                  recoveryRefreshToken: REPLACE_WITH_RECOVERY_REFRESH_TOKEN
+                  newPassword: REPLACE_WITH_NEW_STRONG_PASSWORD
+                  confirmPassword: REPLACE_WITH_NEW_STRONG_PASSWORD
+      responses:
+        '200':
+          description: 'Đặt lại mật khẩu thành công và thu hồi phiên refresh phạm vi global.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResetPasswordResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  passwordReset: true
+                  sessionsRevokedScope: global
+                  accessTokenNotice: >-
+                    Refresh tokens for the revoked scope have been invalidated; previously issued stateless access tokens
+                    may remain valid until expiry unless live provider verification rejects them.
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          description: 'ACCOUNT_INACTIVE: tài khoản bị khóa/chưa kích hoạt không được hoàn tất khôi phục.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '429':
+          description: 'AUTH_RATE_LIMITED: trả header Retry-After.'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/auth/change-password:
+    post:
+      tags:
+        - Authentication
+      summary: Đổi mật khẩu cho người dùng đang đăng nhập
+      description: >-
+        Yêu cầu Bearer token hợp lệ và tài khoản nội bộ đang hoạt động. Xác thực lại `currentPassword` thông qua Supabase
+        Auth (`signInWithPassword` đối chiếu đúng `auth_user_id`), kiểm tra `newPassword !== currentPassword` và chính
+        sách mật khẩu dùng chung (gồm kiểm tra trùng thông tin cá nhân), cập nhật mật khẩu trên Supabase Auth và thu hồi
+        phiên phạm vi `global` (yêu cầu đăng nhập lại). Không thay đổi dữ liệu RBAC. Rate limit: 5 lần / 15 phút theo
+        user và 15 request / 15 phút theo IP.
+      operationId: changePassword
+      x-order: 5
+      security:
+        - SupabaseBearer: []
+      x-rate-limit: 5 requests / 15 minutes per user; 15 requests / 15 minutes per IP
+      x-required-permissions: []
+      x-role-eligibility:
+        - ACTIVE_MAPPED_USER
+      x-implementation-status: IMPLEMENTED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthChangePasswordRequest'
+            example:
+              currentPassword: REPLACE_WITH_CURRENT_PASSWORD
+              newPassword: REPLACE_WITH_NEW_STRONG_PASSWORD
+              confirmPassword: REPLACE_WITH_NEW_STRONG_PASSWORD
+      responses:
+        '200':
+          description: 'Đổi mật khẩu thành công và thu hồi phiên refresh phạm vi global.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthChangePasswordResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  passwordChanged: true
+                  sessionsRevokedScope: global
+                  reauthenticationRequired: true
+                  accessTokenNotice: >-
+                    Refresh tokens for the revoked scope have been invalidated; previously issued stateless access tokens
+                    may remain valid until expiry unless live provider verification rejects them.
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '429':
+          description: 'AUTH_RATE_LIMITED: trả header Retry-After.'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
   /api/auth/refresh:
     post:
       tags:
@@ -2576,10 +2859,12 @@ paths:
       summary: Làm mới phiên đăng nhập
       description: >-
         Gửi refreshToken hiện tại. Lưu cả accessToken và refreshToken mới từ response; token cũ có thể đã được luân
-        chuyển. Backend vẫn kiểm tra user nội bộ active.
+        chuyển. Backend vẫn kiểm tra user nội bộ active và tải lại roles/permissions hiệu lực. Rate limit: 30 request /
+        15 phút theo IP.
       operationId: refreshSession
-      x-order: 2
+      x-order: 6
       security: []
+      x-rate-limit: 30 requests / 15 minutes per IP
       responses:
         '200':
           description: 'Thành công; Cache-Control: no-store.'
@@ -2598,13 +2883,24 @@ paths:
                   expiresAt: 2000000000
                   user:
                     id: '15'
+                    username: nvqlts.demo
                     fullName: Người dùng minh họa
                     email: user@example.invalid
+                    phone: '0901234567'
                     departmentId: '3'
+                  roles:
+                    - NVQLTS
+                  permissions:
+                    - permission: asset.read
+                      scopes:
+                        - type: DEPARTMENT
+                          departmentId: '3'
         '400':
           $ref: '#/components/responses/S3ValidationError'
         '401':
           $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          description: 'ACCOUNT_INACTIVE: tài khoản nội bộ đã bị khóa.'
         '413':
           description: 'PAYLOAD_TOO_LARGE: body vượt 16 KiB.'
         '415':
@@ -2631,10 +2927,11 @@ paths:
         - Authentication
       summary: Thông tin người dùng và quyền hiệu lực
       description: >-
-        Dùng Bearer token. Trả quyền và scope đang lưu trong database, không suy quyền từ tên role. permissions=[] nghĩa
-        là đăng nhập được nhưng chưa có grant; frontend chỉ dùng để điều khiển UI, backend vẫn kiểm tra mỗi request.
+        Dùng Bearer token. Trả hồ sơ nội bộ (không gồm passwordHash), danh sách role đang hoạt động, và quyền/scope hiệu
+        lực trong database đã lọc qua permission-contract.json (không suy quyền từ tên role, không quảng bá quyền
+        BLOCKED/RESERVED_NOT_ENABLED).
       operationId: getCurrentUser
-      x-order: 3
+      x-order: 7
       security:
         - SupabaseBearer: []
       responses:
@@ -2649,9 +2946,13 @@ paths:
                 data:
                   user:
                     id: '15'
+                    username: nvqlts.demo
                     fullName: Người dùng minh họa
                     email: user@example.invalid
+                    phone: '0901234567'
                     departmentId: '3'
+                  roles:
+                    - NPT
                   permissions:
                     - permission: asset.read
                       scopes:
@@ -2675,9 +2976,10 @@ paths:
       summary: Đăng xuất phiên hiện tại
       description: >-
         Dùng Bearer token; thu hồi refresh token của phiên hiện tại (local). Client xóa token đang giữ. JWT đã cấp có
-        thể còn hợp lệ đến expiresAt; logout không phải cơ chế revoke quyền nghiệp vụ.
+        thể còn hợp lệ đến expiresAt trừ khi xác minh live với Supabase từ chối; logout không phải cơ chế revoke quyền
+        nghiệp vụ.
       operationId: logout
-      x-order: 4
+      x-order: 8
       security:
         - SupabaseBearer: []
       responses:
@@ -2692,6 +2994,9 @@ paths:
                 data:
                   signedOut: true
                   scope: local
+                  accessTokenNotice: >-
+                    Refresh tokens for the revoked scope have been invalidated; previously issued stateless access tokens
+                    may remain valid until expiry unless live provider verification rejects them.
         '400':
           $ref: '#/components/responses/S3ValidationError'
         '401':
@@ -2750,16 +3055,121 @@ components:
         Official Supabase SDK verification and current account lookup. No x-user-id bypass. Live acceptance blocked by
         missing config/grant storage.
   schemas:
+    AuthRegisterRequest:
+      type: object
+      required:
+        - username
+        - fullName
+        - email
+        - password
+        - confirmPassword
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^[a-z0-9][a-z0-9._-]{2,49}$'
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 150
+        phone:
+          anyOf:
+            - type: string
+              maxLength: 25
+            - type: 'null'
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 64
+          writeOnly: true
+        confirmPassword:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 64
+          writeOnly: true
+    AuthRegisterResponse:
+      type: object
+      required:
+        - success
+        - data
+      additionalProperties: false
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - user
+            - accountStatus
+            - emailVerificationRequired
+            - adminActivationRequired
+            - roles
+            - permissions
+          additionalProperties: false
+          properties:
+            user:
+              type: object
+              required:
+                - id
+                - username
+                - fullName
+                - email
+                - phone
+                - isActive
+              additionalProperties: false
+              properties:
+                id:
+                  $ref: '#/components/schemas/S3Id'
+                username:
+                  type: string
+                fullName:
+                  type: string
+                email:
+                  type: string
+                phone:
+                  type:
+                    - string
+                    - 'null'
+                isActive:
+                  const: false
+            accountStatus:
+              const: PENDING_EMAIL_VERIFICATION_AND_ADMIN_ACTIVATION
+            emailVerificationRequired:
+              type: boolean
+            adminActivationRequired:
+              const: true
+            roles:
+              type: array
+              items:
+                type: string
+            permissions:
+              type: array
+              items:
+                type: object
     AuthLoginRequest:
       type: object
       required:
-        - email
         - password
       additionalProperties: false
+      description: 'Cung cấp đúng một trong hai trường `email` (tương thích ngược) hoặc `identifier` (email, username hoặc phone).'
       properties:
         email:
           type: string
           format: email
+          maxLength: 254
+        identifier:
+          type: string
+          minLength: 1
           maxLength: 254
         password:
           type: string
@@ -2767,6 +3177,171 @@ components:
           minLength: 1
           maxLength: 1024
           writeOnly: true
+    AuthForgotPasswordRequest:
+      type: object
+      required:
+        - email
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    AuthForgotPasswordResponse:
+      type: object
+      required:
+        - success
+        - data
+      additionalProperties: false
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - accepted
+            - message
+          additionalProperties: false
+          properties:
+            accepted:
+              const: true
+            message:
+              type: string
+    AuthResetPasswordRequest:
+      oneOf:
+        - type: object
+          required:
+            - tokenHash
+            - newPassword
+            - confirmPassword
+          additionalProperties: false
+          properties:
+            tokenHash:
+              type: string
+              minLength: 16
+              maxLength: 512
+              writeOnly: true
+            newPassword:
+              type: string
+              format: password
+              minLength: 8
+              maxLength: 64
+              writeOnly: true
+            confirmPassword:
+              type: string
+              format: password
+              minLength: 1
+              maxLength: 64
+              writeOnly: true
+        - type: object
+          required:
+            - recoveryAccessToken
+            - recoveryRefreshToken
+            - newPassword
+            - confirmPassword
+          additionalProperties: false
+          properties:
+            recoveryAccessToken:
+              type: string
+              writeOnly: true
+            recoveryRefreshToken:
+              type: string
+              minLength: 1
+              maxLength: 8192
+              writeOnly: true
+            newPassword:
+              type: string
+              format: password
+              minLength: 8
+              maxLength: 64
+              writeOnly: true
+            confirmPassword:
+              type: string
+              format: password
+              minLength: 1
+              maxLength: 64
+              writeOnly: true
+    AuthResetPasswordResponse:
+      type: object
+      required:
+        - success
+        - data
+      additionalProperties: false
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - passwordReset
+            - sessionsRevokedScope
+            - accessTokenNotice
+          additionalProperties: false
+          properties:
+            passwordReset:
+              const: true
+            sessionsRevokedScope:
+              const: global
+            accessTokenNotice:
+              type: string
+    AuthChangePasswordRequest:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+        - confirmPassword
+      additionalProperties: false
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 1024
+          writeOnly: true
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 64
+          writeOnly: true
+        confirmPassword:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 64
+          writeOnly: true
+    AuthChangePasswordResponse:
+      type: object
+      required:
+        - success
+        - data
+      additionalProperties: false
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          required:
+            - passwordChanged
+            - sessionsRevokedScope
+            - reauthenticationRequired
+            - accessTokenNotice
+          additionalProperties: false
+          properties:
+            passwordChanged:
+              const: true
+            sessionsRevokedScope:
+              const: global
+            reauthenticationRequired:
+              const: true
+            accessTokenNotice:
+              type: string
     AuthRefreshRequest:
       type: object
       required:
@@ -2778,6 +3353,34 @@ components:
           minLength: 1
           maxLength: 8192
           writeOnly: true
+    AuthPermissionGrantSummary:
+      type: object
+      required:
+        - permission
+        - scopes
+      additionalProperties: false
+      properties:
+        permission:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: object
+            required:
+              - type
+              - departmentId
+            additionalProperties: false
+            properties:
+              type:
+                enum:
+                  - ALL
+                  - SELF
+                  - DEPARTMENT
+                  - DEPARTMENT_TREE
+              departmentId:
+                anyOf:
+                  - $ref: '#/components/schemas/S3Id'
+                  - type: 'null'
     AuthSessionResponse:
       type: object
       required:
@@ -2797,6 +3400,8 @@ components:
             - expiresIn
             - expiresAt
             - user
+            - roles
+            - permissions
           additionalProperties: false
           properties:
             accessToken:
@@ -2812,6 +3417,14 @@ components:
               description: Unix timestamp, seconds.
             user:
               $ref: '#/components/schemas/AuthUser'
+            roles:
+              type: array
+              items:
+                type: string
+            permissions:
+              type: array
+              items:
+                $ref: '#/components/schemas/AuthPermissionGrantSummary'
       additionalProperties: false
     AuthMeResponse:
       type: object
@@ -2827,41 +3440,20 @@ components:
           type: object
           required:
             - user
+            - roles
             - permissions
           additionalProperties: false
           properties:
             user:
               $ref: '#/components/schemas/AuthUser'
+            roles:
+              type: array
+              items:
+                type: string
             permissions:
               type: array
               items:
-                type: object
-                required:
-                  - permission
-                  - scopes
-                additionalProperties: false
-                properties:
-                  permission:
-                    type: string
-                  scopes:
-                    type: array
-                    items:
-                      type: object
-                      required:
-                        - type
-                        - departmentId
-                      additionalProperties: false
-                      properties:
-                        type:
-                          enum:
-                            - ALL
-                            - SELF
-                            - DEPARTMENT
-                            - DEPARTMENT_TREE
-                        departmentId:
-                          anyOf:
-                            - $ref: '#/components/schemas/S3Id'
-                            - type: 'null'
+                $ref: '#/components/schemas/AuthPermissionGrantSummary'
       additionalProperties: false
     AuthLogoutResponse:
       type: object
@@ -2878,12 +3470,15 @@ components:
           required:
             - signedOut
             - scope
+            - accessTokenNotice
           additionalProperties: false
           properties:
             signedOut:
               const: true
             scope:
               const: local
+            accessTokenNotice:
+              type: string
       additionalProperties: false
     AuthUser:
       type: object
@@ -2896,10 +3491,16 @@ components:
       properties:
         id:
           $ref: '#/components/schemas/S3Id'
+        username:
+          type: string
         fullName:
           type: string
         email:
           type: string
+        phone:
+          type:
+            - string
+            - 'null'
         departmentId:
           anyOf:
             - $ref: '#/components/schemas/S3Id'

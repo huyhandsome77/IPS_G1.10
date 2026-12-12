@@ -104,9 +104,14 @@ sequenceDiagram
 
 | Phương thức | Đường dẫn | Xác thực | Quyền bắt buộc | Vai trò hợp lệ | Trạng thái |
 | :---: | :--- | :---: | :--- | :--- | :---: |
-| `POST` | `/api/auth/login`, `/refresh` | Public | — | Active mapped user | `IMPLEMENTED` |
-| `GET` | `/api/auth/me` | Bearer | — | Active mapped user | `IMPLEMENTED` |
-| `POST` | `/api/auth/logout` | Bearer | — | Active mapped user | `IMPLEMENTED` |
+| `POST` | `/api/auth/register` | Public (gated) | — | Chờ xác minh email + Admin kích hoạt (`is_active=false`, 0 quyền) | `IMPLEMENTED` |
+| `POST` | `/api/auth/login` | Public | — | Active mapped user (`email` hoặc `identifier`: email/username/phone) | `IMPLEMENTED` |
+| `POST` | `/api/auth/forgot-password` | Public | — | Phản hồi 200 thống nhất (chống enumeration; server-only redirect allowlist) | `IMPLEMENTED` |
+| `POST` | `/api/auth/reset-password` | Recovery context | — | Active mapped user (`tokenHash` hoặc `recoveryAccessToken`+`recoveryRefreshToken`) | `IMPLEMENTED` |
+| `POST` | `/api/auth/change-password` | Bearer | — | Active mapped user (xác thực lại mật khẩu hiện tại, revoke `global`) | `IMPLEMENTED` |
+| `POST` | `/api/auth/refresh` | Public | — | Active mapped user (Supabase token rotation) | `IMPLEMENTED` |
+| `GET` | `/api/auth/me` | Bearer | — | Active mapped user (trả `user`, `roles`, `permissions`) | `IMPLEMENTED` |
+| `POST` | `/api/auth/logout` | Bearer | — | Active mapped user (thu hồi refresh token phiên local) | `IMPLEMENTED` |
 | `GET` | `/api/assets` (Mode A) | Bearer | `asset.read` | `NVQLTS`, `NVKT`, `NPT`, `NQL` | `IMPLEMENTED` |
 | `GET` | `/api/assets` (Mode B) | Bearer | `asset.read` + `asset.allocation.read` | `NVQLTS`, `NVKT`, `NPT`, `NQL` | `IMPLEMENTED` |
 | `GET` | `/api/assets/{id}` | Bearer | `asset.read` | `NVQLTS`, `NVKT`, `NPT`, `NQL` | `IMPLEMENTED` |

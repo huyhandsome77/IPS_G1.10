@@ -16,7 +16,9 @@
     "test:postgres": "node --test tests/allocation/postgres.test.mjs tests/allocation/auth-rbac-postgres.test.mjs",
     "test:authorization": "node --test tests/allocation/backend-authorization.test.mjs tests/allocation/backend-authorization-postgres.test.mjs",
     "test:authorization:http": "node scripts/test-authorization-http.mjs",
-    "test:authorization:nonowner": "node scripts/test-authorization-http.mjs --nonowner"
+    "test:authorization:nonowner": "node scripts/test-authorization-http.mjs --nonowner",
+    "test:auth": "node --test tests/allocation/auth-account.test.mjs tests/allocation/auth-account-postgres.test.mjs",
+    "test:auth:http": "node scripts/test-auth-http.mjs"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

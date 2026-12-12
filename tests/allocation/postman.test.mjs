@@ -241,24 +241,56 @@ test('Asset Management skips blocked creates and missing identity, while public 
 
 test('Auth Postman routes, Bearer auth and credential variables match the runtime contract in both environments', () => {
   const auth = read('Auth-API.postman_collection.json');
-  const { LoginSchema, RefreshSchema } = require('../../src/modules/auth/auth.schema.ts');
+  const {
+    RegisterSchema,
+    LoginSchema,
+    ForgotPasswordSchema,
+    ResetPasswordSchema,
+    ChangePasswordSchema,
+    RefreshSchema,
+  } = require('../../src/modules/auth/auth.schema.ts');
   assert.equal(auth.auth.type, 'bearer');
   assert.equal(auth.auth.bearer[0].value, '{{accessToken}}');
-  assert.equal(auth.item.length, 5);
+  assert.equal(auth.item.length, 11);
+  const sampleValues = {
+    registerUsername: 'nvqlts.demo',
+    registerFullName: 'Nguyen Van A',
+    registerEmail: 'nvqlts.demo@example.invalid',
+    registerPhone: '0901234567',
+    registerPassword: 'Valkyrie#9427!',
+    authEmail: 'user@example.invalid',
+    authIdentifier: 'nvqlts.demo',
+    authPassword: 'Valkyrie#9427!',
+    newAuthPassword: 'Obsidian@7381$',
+    recoveryTokenHash: 'valid-recovery-token-hash-123456',
+    refreshToken: 'offline-refresh',
+  };
   for (const item of auth.item) {
     const path = '/' + item.request.url.path.join('/');
-    assert.ok(spec.paths[path]?.[item.request.method.toLowerCase()]);
+    assert.ok(spec.paths[path]?.[item.request.method.toLowerCase()], `Missing OpenAPI route for ${path}`);
     const endpoint = item.request.url.path.at(-1);
-    if (['login', 'refresh'].includes(endpoint)) {
+    if (['register', 'login', 'forgot-password', 'reset-password', 'refresh'].includes(endpoint)) {
       assert.equal(item.request.auth.type, 'noauth');
-      const values = { authEmail: 'user@example.invalid', authPassword: 'offline-password', refreshToken: 'offline-refresh' };
-      const body = JSON.parse(item.request.body.raw.replace(/\{\{(\w+)\}\}/g, (_match, key) => values[key]));
-      assert.ok((endpoint === 'login' ? LoginSchema : RefreshSchema).safeParse(body).success);
+      if (!item.name.includes('400')) {
+        const body = JSON.parse(item.request.body.raw.replace(/\{\{(\w+)\}\}/g, (_match, key) => sampleValues[key]));
+        const schema = {
+          register: RegisterSchema,
+          login: LoginSchema,
+          'forgot-password': ForgotPasswordSchema,
+          'reset-password': ResetPasswordSchema,
+          refresh: RefreshSchema,
+        }[endpoint];
+        assert.ok(schema.safeParse(body).success, `Postman body invalid for ${item.name}`);
+      }
     } else if (item.name.includes('401')) {
       assert.equal(item.request.auth.type, 'noauth');
     } else {
       assert.equal(item.request.auth.type, 'bearer');
       assert.equal(item.request.auth.bearer[0].value, '{{accessToken}}');
+      if (endpoint === 'change-password') {
+        const body = JSON.parse(item.request.body.raw.replace(/\{\{(\w+)\}\}/g, (_match, key) => sampleValues[key]));
+        assert.ok(ChangePasswordSchema.safeParse(body).success, `Postman body invalid for ${item.name}`);
+      }
     }
     for (const event of item.event) new Script(event.script.exec.join('\n'));
     for (const filename of ['Asset-Management-Development.postman_environment.json', 'Asset-Allocation-Handover-API.postman_environment.json']) {

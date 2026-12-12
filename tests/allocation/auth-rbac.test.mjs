@@ -56,7 +56,7 @@ test('Official SDK password/refresh wire requests use fresh session clients and 
         return Response.json({ ...session, token_type: 'bearer', user: { id: '00000000-0000-4000-8000-000000000015', aud: 'authenticated',
           email: 'user@example.invalid', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' } });
       } });
-  });
+  }, { load: async () => [], loadAll: async () => [] });
   assert.equal((await service.login({ email: 'user@example.invalid', password: 'offline-password' })).accessToken, session.access_token);
   assert.equal((await service.refresh({ refreshToken: 'offline-refresh' })).refreshToken, session.refresh_token);
   assert.equal(clients, 2);

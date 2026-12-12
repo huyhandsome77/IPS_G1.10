@@ -47,8 +47,20 @@ test('Docs HTML loads spec-driven navigation and versioned UI assets without a p
   assert.match(html, /\/api-docs\.js\?v=[a-f0-9]{16}/);
   assert.match(html, /\/api-docs\.css\?v=[a-f0-9]{16}/);
   const catalog = docs.operations(spec);
-  assert.equal(catalog.length, 26);
+  assert.equal(catalog.length, 30);
   assert.equal(docs.groups(spec, catalog).length, 8);
+  for (const [m, p] of [
+    ['post', '/api/auth/register'],
+    ['post', '/api/auth/login'],
+    ['post', '/api/auth/forgot-password'],
+    ['post', '/api/auth/reset-password'],
+    ['post', '/api/auth/change-password'],
+    ['post', '/api/auth/refresh'],
+    ['get', '/api/auth/me'],
+    ['post', '/api/auth/logout'],
+  ]) {
+    assert.equal(spec.paths[p][m]['x-implementation-status'], 'IMPLEMENTED', `${m} ${p}`);
+  }
   assert.deepEqual(spec.paths['/api/assets/eligible-for-allocation'].get['x-required-permissions'], ['asset.allocation.create']);
   assert.equal(spec.paths['/api/assets/eligible-for-allocation'].get['x-implementation-status'], 'IMPLEMENTED');
   for (const [m, p] of [['patch', '/api/assets/{id}'], ['delete', '/api/assets/{id}'], ['post', '/api/categories'], ['post', '/api/models'], ['get', '/api/allocations/options']]) {
