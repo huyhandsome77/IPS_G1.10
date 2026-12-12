@@ -449,7 +449,17 @@ export default function AssetLayout({
     pathname.startsWith("/movements/");
 
   const pageName = isMovementPage
-    ? "Luân chuyển tài sản"
+    ? pathname === "/movements"
+      ? "Quản lý biến động"
+      : pathname === "/movements/transfers/new"
+        ? "Tạo phiếu điều chuyển"
+        : pathname.startsWith("/movements/transfers/")
+          ? "Chi tiết phiếu điều chuyển"
+          : pathname === "/movements/recalls/new"
+            ? "Tạo phiếu thu hồi"
+            : pathname.startsWith("/movements/recalls/")
+              ? "Chi tiết phiếu thu hồi"
+              : "Chi tiết phiếu biến động"
     : isAllocationPage
     ? pathname === "/allocations"
       ? "Chọn tài sản phân bổ"
@@ -618,7 +628,22 @@ export default function AssetLayout({
             <span className="text-[#94A3B8]">›</span>
 
             {isMovementPage ? (
-              <span className="truncate font-semibold">{pageName}</span>
+              pathname === "/movements" ? (
+                <span className="truncate font-semibold">
+                  Luân chuyển tài sản
+                </span>
+              ) : (
+                <>
+                  <Link
+                    href="/movements"
+                    className="text-[#64748B] hover:text-blue-600"
+                  >
+                    Luân chuyển tài sản
+                  </Link>
+                  <span className="text-[#94A3B8]">›</span>
+                  <span className="truncate font-semibold">{pageName}</span>
+                </>
+              )
             ) : isAllocationPage || isHandoverPage ? (
               <>
                 <Link

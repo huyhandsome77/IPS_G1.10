@@ -96,7 +96,7 @@ export interface RecallUiOptions {
   warehouses: MovementOption[];
 }
 
-export interface RetireAuthorityOption extends MovementOption {}
+export type RetireAuthorityOption = MovementOption;
 
 export interface RelocateMovementDetails {
   movementType: "RELOCATE";
