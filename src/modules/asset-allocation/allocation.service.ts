@@ -495,20 +495,50 @@ export class AllocationService {
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (q.page - 1) * q.limit, take: q.limit }),
     this.db.asset.count({ where })]);
     const assigned = rows.filter((a) => a.custodianId !== null);
-    // One batch for the entire page. Match all current responsibility IDs, and
-    // apply transaction AND asset scopes so a timestamp cannot leak a hidden receipt.
+    // One batch for the entire page. Match current department + custodian across ALLOCATION,
+    // TRANSFER, and COMPLETED LOCATION_CHANGE within transaction + asset scopes.
+    // Exact (department, location, custodian) match takes precedence; LOCATION_CHANGE
+    // preserves the active assignmentStartedAt without resetting it (DEC-BA-08).
     const receipts = assigned.length ? await this.db.assetTransactionItem.findMany({
-      where: { OR: assigned.map((a) => ({ assetId: a.id, toDepartmentId: a.departmentId,
-        toLocationId: a.locationId, toCustodianId: a.custodianId })),
-      asset: access.assets,
-      transaction: { AND: [access.transactions, { transactionType: "ALLOCATION", status: "COMPLETED",
-        receiptResult: "RECEIVED", receivedAt: { not: null }, items: { every: { asset: access.assets } } }] } },
-      select: { assetId: true, transaction: { select: { receivedAt: true } } },
+      where: {
+        OR: assigned.map((a) => ({ assetId: a.id, toDepartmentId: a.departmentId, toCustodianId: a.custodianId })),
+        asset: access.assets,
+        transaction: {
+          AND: [
+            access.transactions,
+            {
+              status: "COMPLETED",
+              items: { every: { asset: access.assets } },
+              OR: [
+                { transactionType: { in: ["ALLOCATION", "TRANSFER"] }, receiptResult: "RECEIVED", receivedAt: { not: null } },
+                { transactionType: "LOCATION_CHANGE" },
+              ],
+            },
+          ],
+        },
+      },
+      select: { assetId: true, toLocationId: true, transaction: { select: { transactionType: true, receivedAt: true } } },
       orderBy: [{ transaction: { receivedAt: "desc" } }, { transactionId: "desc" }, { id: "desc" }],
     }) : [];
+    const assetLocationById = new Map<bigint, bigint | null>(assigned.map((a) => [a.id, a.locationId]));
+    const relocatedToCurrent = new Set<bigint>();
+    for (const item of receipts) {
+      if (item.transaction.transactionType === "LOCATION_CHANGE" && item.toLocationId === assetLocationById.get(item.assetId)) {
+        relocatedToCurrent.add(item.assetId);
+      }
+    }
     const started = new Map<bigint, Date>();
-    for (const item of receipts)
-      if (!started.has(item.assetId) && item.transaction.receivedAt) started.set(item.assetId, item.transaction.receivedAt);
+    for (const item of receipts) {
+      if (item.transaction.transactionType === "LOCATION_CHANGE" || !item.transaction.receivedAt) continue;
+      if (started.has(item.assetId)) continue;
+      // When a COMPLETED LOCATION_CHANGE moved the current (department, custodian) to asset.locationId,
+      // the latest ALLOCATION/TRANSFER receipt for that (department, custodian) is the active start,
+      // even if an older pre-recovery receipt happened to share the current locationId.
+      // When no LOCATION_CHANGE moved into asset.locationId, require exact toLocationId match.
+      if (relocatedToCurrent.has(item.assetId) || item.toLocationId === assetLocationById.get(item.assetId)) {
+        started.set(item.assetId, item.transaction.receivedAt);
+      }
+    }
     return { data: rows.map((a) => mapAssetSearch(a, a.transactionItems.length > 0, started.get(a.id) ?? null)),
       pagination: pagination({ page: q.page, limit: q.limit }, total) };
   }

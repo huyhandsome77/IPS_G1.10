@@ -2,24 +2,35 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { AppError } from "../errors";
 import permissionContract from "./permission-contract.json";
 
-export const PERMISSIONS = ["asset.read", "asset.create", "asset.update", "asset.delete",
-  "category.read", "category.create", "model.read", "model.create", "asset.allocation.read", "asset.allocation.create", "asset.allocation.update",
-  "asset.allocation.cancel", "asset.allocation.represent", "asset.handover.read", "asset.handover.create",
-  "asset.handover.deliver", "asset.handover.receive", "asset.allocation.history.read"] as const;
+export const PERMISSIONS = [
+  "asset.read", "asset.create", "asset.update", "asset.delete",
+  "category.read", "category.create", "model.read", "model.create",
+  "asset.allocation.read", "asset.allocation.create", "asset.allocation.update",
+  "asset.allocation.cancel", "asset.allocation.represent",
+  "asset.handover.read", "asset.handover.create", "asset.handover.deliver", "asset.handover.receive",
+  "asset.allocation.history.read",
+  "asset.transfer.read", "asset.transfer.create", "asset.transfer.update",
+  "asset.transfer.cancel", "asset.transfer.deliver", "asset.transfer.receive",
+  "asset.recovery.read", "asset.recovery.create", "asset.recovery.update",
+  "asset.recovery.cancel", "asset.recovery.deliver", "asset.recovery.receive",
+  "asset.relocation.create", "asset.movement.history.read", "asset.movement.reconcile",
+] as const;
 export type Permission = typeof PERMISSIONS[number];
-export type ScopeType = "ALL" | "DEPARTMENT_TREE" | "DEPARTMENT" | "SELF";
+export type ScopeType = "ALL" | "DEPARTMENT_TREE" | "DEPARTMENT" | "LOCATION_TREE" | "LOCATION" | "SELF";
 export type CanonicalRole = keyof typeof permissionContract.roles;
 export type SecurityDb = Prisma.TransactionClient | PrismaClient;
 export type ScopeGrant = {
   permission: Permission;
   scope: ScopeType;
   departmentId?: bigint;
+  locationId?: bigint;
   roleCode?: string;
 };
 export interface ResolvedScope {
   all: boolean;
   self: boolean;
   departments: bigint[];
+  locations?: bigint[];
 }
 export interface PermissionGrantSource {
   // Adapter must join active roles/permissions, filter revocation/expiry and use
@@ -45,7 +56,7 @@ export interface CompiledAccess {
   resolvedScope?: ResolvedScope;
 }
 
-const VALID_SCOPES = new Set<string>(["ALL", "SELF", "DEPARTMENT", "DEPARTMENT_TREE"]);
+const VALID_SCOPES = new Set<string>(["ALL", "SELF", "DEPARTMENT", "DEPARTMENT_TREE", "LOCATION", "LOCATION_TREE"]);
 const MAX_BIGINT = BigInt("9223372036854775807");
 
 const ROLE_ALIAS_MAP = new Map<string, CanonicalRole>();
@@ -114,12 +125,24 @@ function validateGrantStructure(grant: ScopeGrant, allowedPermissions: ReadonlyS
     throw new AppError("Invalid permission/scope grant.", 403, "INVALID_SECURITY_GRANT");
   if (grant.roleCode !== undefined && (typeof grant.roleCode !== "string" || !grant.roleCode.trim()))
     throw new AppError("Invalid role code on permission grant.", 403, "INVALID_SECURITY_GRANT");
+  if (grant.departmentId !== undefined && grant.locationId !== undefined)
+    throw new AppError("Scope grant cannot combine department and location targets.", 403, "INVALID_SECURITY_GRANT");
   if (grant.scope === "ALL" || grant.scope === "SELF") {
-    if (grant.departmentId !== undefined) throw new AppError("Invalid scope grant.", 403, "INVALID_SECURITY_GRANT");
+    if (grant.departmentId !== undefined || grant.locationId !== undefined)
+      throw new AppError("Invalid scope grant.", 403, "INVALID_SECURITY_GRANT");
     return;
   }
-  if (typeof grant.departmentId !== "bigint" || grant.departmentId <= BigInt(0) || grant.departmentId > MAX_BIGINT)
-    throw new AppError("Department scope requires a valid department.", 403, "INVALID_SECURITY_GRANT");
+  if (grant.scope === "DEPARTMENT" || grant.scope === "DEPARTMENT_TREE") {
+    if (grant.locationId !== undefined)
+      throw new AppError("Department scope cannot carry a location target.", 403, "INVALID_SECURITY_GRANT");
+    if (typeof grant.departmentId !== "bigint" || grant.departmentId <= BigInt(0) || grant.departmentId > MAX_BIGINT)
+      throw new AppError("Department scope requires a valid department.", 403, "INVALID_SECURITY_GRANT");
+    return;
+  }
+  if (grant.departmentId !== undefined)
+    throw new AppError("Location scope cannot carry a department target.", 403, "INVALID_SECURITY_GRANT");
+  if (typeof grant.locationId !== "bigint" || grant.locationId <= BigInt(0) || grant.locationId > MAX_BIGINT)
+    throw new AppError("Location scope requires a valid location.", 403, "INVALID_SECURITY_GRANT");
 }
 
 async function expandActiveDepartmentTree(db: SecurityDb, rootId: bigint): Promise<bigint[]> {
@@ -134,6 +157,22 @@ async function expandActiveDepartmentTree(db: SecurityDb, rootId: bigint): Promi
       frontier.push(child.id);
     }
     if (seen.size > 10000) throw new AppError("Department tree exceeds supported bounds.", 403, "INVALID_SECURITY_GRANT");
+  }
+  return [...seen];
+}
+
+async function expandActiveLocationTree(db: SecurityDb, rootId: bigint): Promise<bigint[]> {
+  let frontier = [rootId];
+  const seen = new Set<bigint>(frontier);
+  while (frontier.length) {
+    const children = await db.location.findMany({ where: { parentId: { in: frontier }, isActive: true }, select: { id: true } });
+    frontier = [];
+    for (const child of children) {
+      if (seen.has(child.id)) throw new AppError("Location tree contains a cycle.", 403, "INVALID_SECURITY_GRANT");
+      seen.add(child.id);
+      frontier.push(child.id);
+    }
+    if (seen.size > 10000) throw new AppError("Location tree exceeds supported bounds.", 403, "INVALID_SECURITY_GRANT");
   }
   return [...seen];
 }
@@ -154,6 +193,7 @@ export async function loadScopes(
   if (!Array.isArray(grants) || !grants.length) throw new AppError("Permission is not granted.", 403, "FORBIDDEN");
   const allowed = new Set<Permission>([permission]);
   const departments = new Set<bigint>();
+  const locations = new Set<bigint>();
   let all = false;
   let self = false;
   let effectiveCount = 0;
@@ -168,28 +208,48 @@ export async function loadScopes(
     effectiveCount++;
     if (grant.scope === "ALL") { all = true; continue; }
     if (grant.scope === "SELF") { self = true; continue; }
-    const departmentId = grant.departmentId as bigint;
-    const root = await db.department.findFirst({ where: { id: departmentId, isActive: true }, select: { id: true } });
-    if (!root) throw new AppError("Scope department is not active.", 403, "INVALID_SECURITY_GRANT");
-    departments.add(root.id);
-    if (grant.scope === "DEPARTMENT_TREE") {
-      for (const id of await expandActiveDepartmentTree(db, root.id)) departments.add(id);
+    if (grant.scope === "DEPARTMENT" || grant.scope === "DEPARTMENT_TREE") {
+      const departmentId = grant.departmentId as bigint;
+      const root = await db.department.findFirst({ where: { id: departmentId, isActive: true }, select: { id: true } });
+      if (!root) throw new AppError("Scope department is not active.", 403, "INVALID_SECURITY_GRANT");
+      departments.add(root.id);
+      if (grant.scope === "DEPARTMENT_TREE") {
+        for (const id of await expandActiveDepartmentTree(db, root.id)) departments.add(id);
+      }
+      continue;
+    }
+    const locationId = grant.locationId as bigint;
+    const locRoot = await db.location.findFirst({ where: { id: locationId, isActive: true }, select: { id: true } });
+    if (!locRoot) throw new AppError("Scope location is not active.", 403, "INVALID_SECURITY_GRANT");
+    locations.add(locRoot.id);
+    if (grant.scope === "LOCATION_TREE") {
+      for (const id of await expandActiveLocationTree(db, locRoot.id)) locations.add(id);
     }
   }
   if (effectiveCount === 0) throw new AppError("Permission is not granted.", 403, "FORBIDDEN");
-  return { all, self, departments: [...departments] };
+  return {
+    all,
+    self,
+    departments: [...departments],
+    ...(locations.size > 0 ? { locations: [...locations] } : {}),
+  };
+}
+
+export interface EffectiveScopeEntry {
+  type: ScopeType;
+  departmentId: string | null;
+  locationId?: string | null;
 }
 
 export interface EffectivePermissionEntry {
   permission: Permission;
-  scopes: { type: ScopeType; departmentId: string | null }[];
+  scopes: EffectiveScopeEntry[];
 }
 
 // Display-only catalog evaluator for /api/auth/me. Reuses exact structural validation,
-// role-contract ceilings, active department checks and tree cycle guards. Excludes
-// blocked permissions, disallowed role grants and inactive department grants without
-// expanding to ALL, while failing closed on malformed grants, missing department rows
-// or department-tree cycles.
+// role-contract ceilings, active department/location checks and tree cycle guards.
+// Excludes blocked permissions, disallowed role grants and inactive scope targets without
+// expanding to ALL, while failing closed on malformed grants, missing targets or tree cycles.
 export async function loadEffectivePermissionCatalog(
   db: SecurityDb,
   source: PermissionGrantSource,
@@ -207,6 +267,7 @@ export async function loadEffectivePermissionCatalog(
 
   const eligibleGrants: ScopeGrant[] = [];
   const departmentIds = new Set<bigint>();
+  const locationIds = new Set<bigint>();
   for (const grant of rawGrants) {
     validateGrantStructure(grant, allowed);
     if (grant.roleCode !== undefined && !isRoleGrantAllowed(grant.roleCode, grant.permission, grant.scope)) {
@@ -214,6 +275,7 @@ export async function loadEffectivePermissionCatalog(
     }
     eligibleGrants.push(grant);
     if (grant.departmentId !== undefined) departmentIds.add(grant.departmentId);
+    if (grant.locationId !== undefined) locationIds.add(grant.locationId);
   }
   if (!eligibleGrants.length) return [];
 
@@ -226,8 +288,18 @@ export async function loadEffectivePermissionCatalog(
     for (const row of rows) departmentStatus.set(row.id, row.isActive);
   }
 
-  const verifiedTrees = new Set<bigint>();
-  const grouped = new Map<Permission, { type: ScopeType; departmentId: string | null }[]>();
+  const locationStatus = new Map<bigint, boolean>();
+  if (locationIds.size > 0) {
+    const rows = await db.location.findMany({
+      where: { id: { in: [...locationIds] } },
+      select: { id: true, isActive: true },
+    });
+    for (const row of rows) locationStatus.set(row.id, row.isActive);
+  }
+
+  const verifiedDeptTrees = new Set<bigint>();
+  const verifiedLocTrees = new Set<bigint>();
+  const grouped = new Map<Permission, EffectiveScopeEntry[]>();
   const seenKeys = new Set<string>();
 
   for (const grant of eligibleGrants) {
@@ -236,17 +308,31 @@ export async function loadEffectivePermissionCatalog(
       const active = departmentStatus.get(deptId);
       if (active === undefined) throw new AppError("Scope department does not exist.", 403, "INVALID_SECURITY_GRANT");
       if (!active) continue;
-      if (grant.scope === "DEPARTMENT_TREE" && !verifiedTrees.has(deptId)) {
+      if (grant.scope === "DEPARTMENT_TREE" && !verifiedDeptTrees.has(deptId)) {
         await expandActiveDepartmentTree(db, deptId);
-        verifiedTrees.add(deptId);
+        verifiedDeptTrees.add(deptId);
+      }
+    } else if (grant.scope === "LOCATION" || grant.scope === "LOCATION_TREE") {
+      const locId = grant.locationId as bigint;
+      const active = locationStatus.get(locId);
+      if (active === undefined) throw new AppError("Scope location does not exist.", 403, "INVALID_SECURITY_GRANT");
+      if (!active) continue;
+      if (grant.scope === "LOCATION_TREE" && !verifiedLocTrees.has(locId)) {
+        await expandActiveLocationTree(db, locId);
+        verifiedLocTrees.add(locId);
       }
     }
     const departmentId = grant.departmentId?.toString() ?? null;
-    const key = `${grant.permission}|${grant.scope}|${departmentId ?? ""}`;
+    const locationId = grant.locationId?.toString() ?? null;
+    const key = `${grant.permission}|${grant.scope}|${departmentId ?? ""}|${locationId ?? ""}`;
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
     const list = grouped.get(grant.permission) ?? [];
-    list.push({ type: grant.scope, departmentId });
+    list.push(
+      locationId !== null
+        ? { type: grant.scope, departmentId: null, locationId }
+        : { type: grant.scope, departmentId }
+    );
     grouped.set(grant.permission, list);
   }
 
@@ -259,6 +345,7 @@ export function buildPersonalTransactionWhere(userId: bigint): Prisma.AssetTrans
   return {
     OR: [
       { handoverBy: userId },
+      { expectedReceiverId: userId },
       { receivedBy: userId },
       { respondedBy: userId },
       {
@@ -278,6 +365,8 @@ export function isTransactionCoveredByFullScope(
   items: ReadonlyArray<{
     fromDepartmentId: bigint | null;
     toDepartmentId: bigint | null;
+    fromLocationId?: bigint | null;
+    toLocationId?: bigint | null;
     fromCustodianId: bigint | null;
     toCustodianId: bigint | null;
   }>
@@ -285,22 +374,27 @@ export function isTransactionCoveredByFullScope(
   if (scope.all) return true;
   if (!items.length) return false;
   const deptSet = new Set<bigint>(scope.departments);
+  const locSet = new Set<bigint>(scope.locations ?? []);
   return items.every((item) => {
     const sourceCovered =
       (item.fromDepartmentId !== null && deptSet.has(item.fromDepartmentId)) ||
+      (item.fromLocationId != null && locSet.has(item.fromLocationId)) ||
       (scope.self && item.fromDepartmentId === null && item.fromCustodianId === actorId);
     const destCovered =
       (item.toDepartmentId !== null && deptSet.has(item.toDepartmentId)) ||
+      (item.toLocationId != null && locSet.has(item.toLocationId)) ||
       (scope.self && item.toDepartmentId === null && item.toCustodianId === actorId);
     return sourceCovered && destCovered;
   });
 }
 
 export function compileScopes(userId: bigint, scope: ResolvedScope): CompiledAccess {
+  const locations = scope.locations ? [...scope.locations] : [];
   const resolvedScope: ResolvedScope = {
     all: scope.all,
     self: scope.self,
     departments: [...scope.departments],
+    ...(locations.length > 0 ? { locations } : {}),
   };
   if (scope.all) {
     return {
@@ -312,7 +406,7 @@ export function compileScopes(userId: bigint, scope: ResolvedScope): CompiledAcc
       resolvedScope,
     };
   }
-  if (!scope.self && scope.departments.length === 0) {
+  if (!scope.self && scope.departments.length === 0 && locations.length === 0) {
     const denyAssets: Prisma.AssetWhereInput = { OR: [] };
     const denyTransactions: Prisma.AssetTransactionWhereInput = { OR: [] };
     return {
@@ -331,7 +425,7 @@ export function compileScopes(userId: bigint, scope: ResolvedScope): CompiledAcc
 
   // Every predicate leaf below is explicitly guarded against SQL NULL so Prisma's
   // `every` (translated to `NOT EXISTS (... AND NOT (...))`) stays strictly 2-valued
-  // in PostgreSQL and never treats a NULL department_id/custodian_id as matching.
+  // in PostgreSQL and never treats a NULL department_id/location_id/custodian_id as matching.
   if (scope.departments.length) {
     assets.push({
       AND: [{ departmentId: { not: null } }, { departmentId: { in: scope.departments } }],
@@ -341,6 +435,17 @@ export function compileScopes(userId: bigint, scope: ResolvedScope): CompiledAcc
     });
     destConds.push({
       AND: [{ toDepartmentId: { not: null } }, { toDepartmentId: { in: scope.departments } }],
+    });
+  }
+  if (locations.length) {
+    assets.push({
+      AND: [{ locationId: { not: null } }, { locationId: { in: locations } }],
+    });
+    sourceConds.push({
+      AND: [{ fromLocationId: { not: null } }, { fromLocationId: { in: locations } }],
+    });
+    destConds.push({
+      AND: [{ toLocationId: { not: null } }, { toLocationId: { in: locations } }],
     });
   }
   if (scope.self) {

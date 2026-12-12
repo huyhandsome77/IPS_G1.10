@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.2.0",
   "sourceSpecification": "docs/reports/PERMISSION-MATRIX-FR01-FR03.md",
   "semantics": {
     "ceilingOnly": true,
@@ -14,19 +14,34 @@
       "aliases": ["ASSET_MANAGER"],
       "businessRole": true,
       "allowedPermissions": {
-        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
+        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.create": ["ALL"],
         "category.read": ["ALL"],
         "model.read": ["ALL"],
-        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.allocation.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.allocation.update": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
+        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.update": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.allocation.represent": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT"],
-        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.handover.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.handover.deliver": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"]
+        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.deliver": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.update": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.cancel": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.deliver": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.update": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.cancel": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.deliver": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.relocation.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.movement.reconcile": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "NVKT": {
@@ -34,14 +49,18 @@
       "aliases": [],
       "businessRole": true,
       "allowedPermissions": {
-        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
+        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "category.read": ["ALL"],
         "model.read": ["ALL"],
-        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
+        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.allocation.represent": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT"],
-        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"]
+        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "NPT": {
@@ -56,7 +75,11 @@
         "asset.allocation.represent": ["DEPARTMENT"],
         "asset.handover.read": ["SELF"],
         "asset.handover.receive": ["SELF"],
-        "asset.allocation.history.read": ["SELF"]
+        "asset.allocation.history.read": ["SELF"],
+        "asset.transfer.read": ["SELF"],
+        "asset.transfer.receive": ["SELF"],
+        "asset.recovery.read": ["SELF"],
+        "asset.movement.history.read": ["SELF"]
       }
     },
     "NQL": {
@@ -64,14 +87,18 @@
       "aliases": [],
       "businessRole": true,
       "allowedPermissions": {
-        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
+        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "category.read": ["ALL"],
         "model.read": ["ALL"],
-        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
+        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.allocation.represent": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT"],
-        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"],
-        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"]
+        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "ADMIN": {
@@ -176,24 +203,84 @@
       "status": "ENABLED",
       "module": "FR-02",
       "description": "Tra cứu lịch sử phân bổ và bàn giao theo mã tài sản theo chế độ FULL/PERSONAL."
+    },
+    "asset.transfer.read": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Xem danh sách và chi tiết phiếu điều chuyển theo chế độ FULL/PERSONAL (bốn vai trò nghiệp vụ)."
+    },
+    "asset.transfer.create": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Tra cứu tài sản đủ điều kiện và lập phiếu điều chuyển nháp DRAFT (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.transfer.update": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Cập nhật phiếu điều chuyển ở trạng thái DRAFT (chỉ NVQLTS, không đổi tài sản, kiểm tra nguồn và đích)."
+    },
+    "asset.transfer.cancel": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Hủy phiếu điều chuyển DRAFT hoặc hủy ngoại lệ có kiểm soát PENDING (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.transfer.deliver": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Ghi nhận bàn giao điều chuyển DRAFT -> PENDING kèm kiểm tra thực tế DEGRADED/UNKNOWN (chỉ NVQLTS)."
+    },
+    "asset.transfer.receive": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Xác nhận hoặc từ chối tiếp nhận điều chuyển khi actorId === expectedReceiverId (bốn vai trò nghiệp vụ; cấm xác nhận thay)."
+    },
+    "asset.recovery.read": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Xem danh sách và chi tiết phiếu thu hồi theo chế độ FULL/PERSONAL (bốn vai trò nghiệp vụ)."
+    },
+    "asset.recovery.create": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Tra cứu tài sản đủ điều kiện (bao gồm BROKEN) và lập phiếu thu hồi nháp DRAFT về kho hợp lệ (chỉ NVQLTS)."
+    },
+    "asset.recovery.update": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Cập nhật phiếu thu hồi ở trạng thái DRAFT (chỉ NVQLTS, không đổi tài sản, kiểm tra nguồn và đích)."
+    },
+    "asset.recovery.cancel": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Hủy phiếu thu hồi DRAFT hoặc hủy ngoại lệ có kiểm soát PENDING (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.recovery.deliver": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Ghi nhận bàn giao thu hồi DRAFT -> PENDING (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.recovery.receive": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Xác nhận hoặc từ chối tiếp nhận thu hồi về kho khi actorId === expectedReceiverId (CHỈ NVQLTS; cấm xác nhận thay)."
+    },
+    "asset.relocation.create": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Thay đổi vị trí độc lập cho tài sản IN_STOCK/IN_USE (chỉ NVQLTS, kiểm tra phạm vi nguồn và đích)."
+    },
+    "asset.movement.history.read": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Tra cứu lịch sử điều chuyển, thu hồi và biến động thống nhất theo chế độ FULL/PERSONAL (bốn vai trò nghiệp vụ)."
+    },
+    "asset.movement.reconcile": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Ghi nhận đối chiếu sau từ chối tiếp nhận (PENDING+NOT_RECEIVED -> CANCELLED) để mở khóa tài sản (chỉ NVQLTS)."
     }
   },
   "reservedMovementPermissions": [
-    "asset.transfer.read",
-    "asset.transfer.create",
-    "asset.transfer.update",
-    "asset.transfer.cancel",
-    "asset.transfer.deliver",
-    "asset.transfer.receive",
-    "asset.recovery.read",
-    "asset.recovery.create",
-    "asset.recovery.update",
-    "asset.recovery.cancel",
-    "asset.recovery.deliver",
-    "asset.recovery.receive",
-    "asset.relocation.create",
-    "asset.movement.history.read",
-    "asset.retirement.create",
-    "asset.movement.reconcile"
+    "asset.retirement.create"
   ]
 }

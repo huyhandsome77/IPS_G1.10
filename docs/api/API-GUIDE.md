@@ -123,6 +123,18 @@ sequenceDiagram
 | `GET/POST` | `/api/handovers`, `/{id}` | Bearer | `asset.handover.read` / `.create` | Đọc: 4 vai trò; Gửi: `NVQLTS` | `IMPLEMENTED` |
 | `POST` | `/api/handovers/{id}/receipt` | Bearer | `asset.handover.receive` | 4 vai trò (đúng người nhận) | `IMPLEMENTED` |
 | `GET` | `/api/assets/{assetCode}/allocation-history` | Bearer | `asset.allocation.history.read` | `NVQLTS`, `NVKT`, `NPT`, `NQL` | `IMPLEMENTED` |
+| `GET` | `/api/assets/eligible-for-transfer` | Bearer | `asset.transfer.create` | `NVQLTS` | `IMPLEMENTED` |
+| `POST/GET` | `/api/transfers`, `/{id}` (`GET/PATCH`) | Bearer | `asset.transfer.create` / `.read` / `.update` | Đọc: 4 vai trò; Ghi: `NVQLTS` | `IMPLEMENTED` |
+| `POST` | `/api/transfers/{id}/deliver`, `/cancel` | Bearer | `asset.transfer.deliver` / `.cancel` | `NVQLTS` | `IMPLEMENTED` |
+| `POST` | `/api/transfers/{id}/receipt` | Bearer | `asset.transfer.receive` | 4 vai trò (`actorId === expectedReceiverId`) | `IMPLEMENTED` |
+| `GET` | `/api/assets/eligible-for-recovery` | Bearer | `asset.recovery.create` | `NVQLTS` | `IMPLEMENTED` |
+| `POST/GET` | `/api/recoveries`, `/{id}` (`GET/PATCH`) | Bearer | `asset.recovery.create` / `.read` / `.update` | Đọc: 4 vai trò; Ghi: `NVQLTS` | `IMPLEMENTED` |
+| `POST` | `/api/recoveries/{id}/deliver`, `/cancel` | Bearer | `asset.recovery.deliver` / `.cancel` | `NVQLTS` | `IMPLEMENTED` |
+| `POST` | `/api/recoveries/{id}/receipt` | Bearer | `asset.recovery.receive` | **CHỈ `NVQLTS`** (`actorId === expectedReceiverId`) | `IMPLEMENTED` |
+| `POST` | `/api/assets/{assetCode}/location-change` | Bearer | `asset.relocation.create` | `NVQLTS` (phạm vi nguồn & đích) | `IMPLEMENTED` |
+| `GET` | `/api/assets/{assetCode}/transfer-history`, `/recovery-history`, `/movement-history` | Bearer | `asset.movement.history.read` (+ `asset.allocation.history.read` cho `ALLOCATION`) | `NVQLTS`, `NVKT`, `NPT`, `NQL` | `IMPLEMENTED` |
+| `POST` | `/api/movements/{id}/reconcile` | Bearer | `asset.movement.reconcile` | `NVQLTS` | `IMPLEMENTED` |
+| `GET` | `/api/movements/options` | Bearer | Theo `operation` (`TRANSFER`/`RECOVERY`/`LOCATION_CHANGE`) | `NVQLTS` (lọc chặt Data Scope) | `IMPLEMENTED` |
 
 ---
 
@@ -143,8 +155,9 @@ sequenceDiagram
 - **Các mã lỗi phân quyền trọng yếu:**
   - `401 AUTH_REQUIRED` / `AUTH_INVALID_TOKEN`
   - `403 FORBIDDEN` / `RECEIPT_FORBIDDEN` / `AUTHORITY_FORBIDDEN` / `AUTHORIZATION_NOT_CONFIGURED` / `INVALID_SECURITY_GRANT`
-  - `404 ASSET_NOT_FOUND` / `ALLOCATION_NOT_FOUND` / `HANDOVER_NOT_FOUND` (không tiết lộ tài nguyên ngoài phạm vi)
-  - `409 RECEIPT_ALREADY_CONFIRMED` / `ALLOCATION_NOT_EDITABLE` / `HANDOVER_ALREADY_CREATED` / `ASSET_PENDING_TRANSACTION` / `TRANSACTION_CONFLICT`
+  - `404 ASSET_NOT_FOUND` / `ALLOCATION_NOT_FOUND` / `HANDOVER_NOT_FOUND` / `TRANSFER_NOT_FOUND` / `RECOVERY_NOT_FOUND` / `TRANSACTION_NOT_FOUND` (không tiết lộ tài nguyên ngoài phạm vi)
+  - `409 RECEIPT_ALREADY_CONFIRMED` / `ALLOCATION_NOT_EDITABLE` / `TRANSACTION_NOT_EDITABLE` / `HANDOVER_ALREADY_CREATED` / `ASSET_PENDING_TRANSACTION` / `RECONCILIATION_REQUIRED` / `EXCEPTION_CONDITION_NOT_MET` / `LOCATION_UNCHANGED` / `TRANSACTION_CONFLICT`
+  - `422 ASSET_NOT_ELIGIBLE` / `ASSET_CONDITION_BLOCKED` / `INSPECTION_REQUIRED` / `INVALID_MOVEMENT_TARGET` / `INVALID_WAREHOUSE_LOCATION` / `INVALID_RECIPIENT` / `INVALID_HANDOVER_USER`
 
 ---
 
@@ -152,6 +165,7 @@ sequenceDiagram
 
 - **BigInt Safety:** Mọi định danh 64-bit (`id`, `modelId`, `createdBy`, `departmentId`, `locationId`, `custodianId`) luôn truyền dưới dạng chuỗi số nguyên dương (`string`), tuyệt đối không ép kiểu `Number(id)`.
 - **Dynamic Specifications:** Kiểm tra chặt theo kiểu `STRING`, `NUMBER`, `BOOLEAN`, `DATE` (`YYYY-MM-DD`).
+- **Scoped Options Sprint 4:** `/api/movements/options` chọn scope của permission hợp lệ đầu tiên theo `create → update → deliver` trong operation tương ứng; không trộn scope giữa permission. `locations` không trả `departmentId`, che `parentId` ngoài phạm vi thành `null`; `warehouses` chỉ trả `id`, `locationCode`, `locationName`, `locationType`. Xem [ma trận 22 API](./SPRINT-4-TEST-COVERAGE.md).
 
 ---
 
@@ -162,3 +176,4 @@ Các collection chính thức trong thư mục `postman/`:
 - `Asset-Management-API.postman_collection.json`: Kiểm thử FR-01 và danh mục.
 - `Asset-Allocation-Handover-API.postman_collection.json`: Kiểm thử luồng FR-02 phân bổ, bàn giao, tiếp nhận và lịch sử.
 - `Backend-Authorization.postman_collection.json`: Kiểm thử phân quyền đa vai trò, negative cases, Data Scope, `FULL`/`PERSONAL` và chống suy luận (tất cả request ghi bị khóa mặc định, không chạy write trên Supabase dùng chung).
+- `Asset-Movement-Sprint4-API.postman_collection.json` + `Asset-Movement-Sprint4.postman_environment.json`: Kiểm thử đầy đủ 22 API biến động thiết bị Sprint 4 (G1GO-49 Điều chuyển, G1GO-50 Thu hồi, G1GO-74 Thay đổi vị trí, G1GO-75 Lịch sử biến động, API-21 Đối chiếu, API-22 Scoped Options và các case phân quyền âm tính, khóa ghi mặc định).

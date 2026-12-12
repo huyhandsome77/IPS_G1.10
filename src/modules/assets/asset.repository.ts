@@ -372,7 +372,7 @@ export class AssetRepository {
         if (current.lifecycleStatus === "IN_USE" || current.custodianId !== null || current.departmentId !== null)
           throw new BadRequestError("Cannot delete an assigned asset.", "ASSET_IN_USE");
         const pending = await tx.assetTransactionItem.findFirst({ where: { assetId,
-          transaction: { status: "PENDING", transactionType: { in: ["ALLOCATION", "TRANSFER", "RECOVERY"] } } }, select: { id: true } });
+          transaction: { status: "PENDING" } }, select: { id: true } });
         if (pending) throw new BadRequestError("Cannot delete an asset with a pending transaction.", "ASSET_IN_USE");
         const now = new Date();
 

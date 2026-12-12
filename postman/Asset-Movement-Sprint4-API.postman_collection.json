@@ -1,0 +1,1840 @@
+{
+  "info": {
+    "_postman_id": "4f3a8f10-12c4-4b90-9a12-sprint4movement01",
+    "name": "IPS_G1.10 — Sprint 4 Asset Movement API (22 Endpoints)",
+    "description": "Bộ kiểm thử Postman cho 22 API biến động thiết bị Sprint 4 (G1GO-49 Điều chuyển, G1GO-50 Thu hồi, G1GO-74 Thay đổi vị trí, G1GO-75 Lịch sử biến động, API-21 Đối chiếu, API-22 Tùy chọn theo Data Scope). Chặn ghi mặc định (fail-closed) cho tới khi xác nhận môi trường test cô lập.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{nvqltsToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const method = pm.request.method.toUpperCase();",
+          "const authType = pm.request.auth && pm.request.auth.type;",
+          "const checkToken = (v) => {",
+          "  if (!v || /^Bearer\\s+/i.test(v)) {",
+          "    console.warn(\"Missing or malformed raw Bearer token (do not include Bearer prefix).\");",
+          "    pm.execution.skipRequest();",
+          "  }",
+          "};",
+          "if (authType !== \"noauth\") {",
+          "  const activeToken = (pm.request.auth && pm.request.auth.bearer && pm.request.auth.bearer[0] && pm.request.auth.bearer[0].value) || \"{{nvqltsToken}}\";",
+          "  const resolved = activeToken.replace(/\\{\\{(\\w+)\\}\\}/g, (_, k) => pm.variables.get(k) || \"\");",
+          "  checkToken(resolved);",
+          "}",
+          "if ([\"POST\", \"PATCH\", \"PUT\", \"DELETE\"].includes(method)) {",
+          "  const allow = pm.variables.get(\"allowWriteTests\");",
+          "  const iso = pm.variables.get(\"databaseIsolatedConfirmed\");",
+          "  const target = pm.variables.get(\"testTarget\");",
+          "  const baseUrl = pm.variables.get(\"baseUrl\") || \"\";",
+          "  const isoBase = pm.variables.get(\"isolatedTestBaseUrl\") || \"\";",
+          "  if (allow !== \"true\" || iso !== \"true\" || target !== \"isolated-test\" || !baseUrl || baseUrl !== isoBase) {",
+          "    console.warn(\"Write request blocked by fail-closed isolation guard.\");",
+          "    pm.execution.skipRequest();",
+          "  }",
+          "  let parsed;",
+          "  try { parsed = new URL(baseUrl); } catch { pm.execution.skipRequest(); }",
+          "  if (parsed.username || parsed.password || parsed.pathname !== \"/\" || ![\"localhost\", \"127.0.0.1\"].includes(parsed.hostname)) {",
+          "    console.warn(\"Write tests are restricted to isolated localhost target.\");",
+          "    pm.execution.skipRequest();",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. G1GO-49 Transfers (API-01..05, API-15..17)",
+      "item": [
+        {
+          "name": "S4-TR-01: API-01 List eligible assets for transfer (excludes BROKEN)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/eligible-for-transfer?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "eligible-for-transfer"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-01: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-01: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-02: API-02 Create transfer DRAFT",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{transferAssetId}}\",\n  \"departmentId\": \"{{destDepartmentId}}\",\n  \"custodianId\": \"{{transferReceiverId}}\",\n  \"locationId\": \"{{destRoomLocationId}}\",\n  \"reason\": \"Điều chuyển thiết bị sang phòng vận hành\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-02: HTTP status 201\", function () {",
+                  "  if (pm.response.code !== 201) { throw new Error(\"Expected HTTP status 201, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-02: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});",
+                  "pm.test(\"S4-TR-02: Saves draftTransferId\", function () {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data.status !== \"DRAFT\" || j.data.businessState !== \"AWAITING_HANDOVER\") { throw new Error(\"Expected DRAFT / AWAITING_HANDOVER\"); }",
+                  "  pm.environment.set(\"draftTransferId\", j.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-03: API-03 List transfers (FULL)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers?page=1&limit=20&businessState=AWAITING_HANDOVER",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "businessState",
+                  "value": "AWAITING_HANDOVER"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-03: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-03: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-04: API-04 Get transfer detail (FULL)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{draftTransferId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers",
+                "{{draftTransferId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-04: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-04: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-05: API-15 Patch transfer DRAFT",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{draftTransferId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers",
+                "{{draftTransferId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Cập nhật lý do điều chuyển trước khi bàn giao\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-05: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-05: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-06: API-16 Deliver transfer DRAFT -> PENDING (with inspection)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{draftTransferId}}/deliver",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers",
+                "{{draftTransferId}}",
+                "deliver"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"handoverBy\": \"{{delivererUserId}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\",\n  \"inspection\": {\n    \"result\": \"ELIGIBLE_FOR_TRANSFER\",\n    \"note\": \"Đã kiểm tra thực tế đạt yêu cầu\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-06: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-06: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-07: API-05 Refuse transfer receipt (NOT_RECEIVED -> AWAITING_RECONCILIATION)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{receiverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{draftTransferId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers",
+                "{{draftTransferId}}",
+                "receipt"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"NOT_RECEIVED\",\n  \"conditionAfter\": \"DEGRADED\",\n  \"note\": \"Thiếu bộ nguồn khi bàn giao\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-07: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-07: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});",
+                  "pm.test(\"S4-TR-07: Keeps PENDING + NOT_RECEIVED lock\", function () {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data.status !== \"PENDING\" || j.data.businessState !== \"AWAITING_RECONCILIATION\") { throw new Error(\"Expected AWAITING_RECONCILIATION\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-08: API-21 Reconcile refused transfer (unlocks asset)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/movements/{{draftTransferId}}/reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movements",
+                "{{draftTransferId}}",
+                "reconcile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verifiedAtSource\": true,\n  \"observedCondition\": \"DEGRADED\",\n  \"note\": \"Đã đối chiếu tài sản còn tại đơn vị nguồn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-08: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-08: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-09: API-17 Cancel transfer DRAFT normally",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{cancelTransferId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers",
+                "{{cancelTransferId}}",
+                "cancel"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Hủy phiếu nháp do thay đổi kế hoạch\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-09: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-09: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-TR-10: API-05 Confirm transfer receipt (RECEIVED -> COMPLETED)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{receiverToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{pendingTransferId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers",
+                "{{pendingTransferId}}",
+                "receipt"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"RECEIVED\",\n  \"conditionAfter\": \"GOOD\",\n  \"note\": \"Đã tiếp nhận đầy đủ thiết bị\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-TR-10: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-TR-10: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. G1GO-50 Recoveries (API-06..10, API-18..20)",
+      "item": [
+        {
+          "name": "S4-RC-01: API-06 List eligible assets for recovery (allows BROKEN)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/eligible-for-recovery?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "eligible-for-recovery"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-RC-01: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-RC-01: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-RC-02: API-07 Create recovery DRAFT to WAREHOUSE",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recoveries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recoveries"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{recoveryAssetId}}\",\n  \"departmentId\": null,\n  \"locationId\": \"{{warehouseLocationId}}\",\n  \"expectedReceiverId\": \"{{recoveryReceiverNvqltsId}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\",\n  \"reason\": \"Thu hồi thiết bị hỏng về kho thiết bị\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-RC-02: HTTP status 201\", function () {",
+                  "  if (pm.response.code !== 201) { throw new Error(\"Expected HTTP status 201, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-RC-02: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});",
+                  "pm.test(\"S4-RC-02: Saves draftRecoveryId\", function () {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data.status !== \"DRAFT\") { throw new Error(\"Expected DRAFT\"); }",
+                  "  pm.environment.set(\"draftRecoveryId\", j.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-RC-03: API-08 List recoveries",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recoveries?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recoveries"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-RC-03: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-RC-03: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-RC-04: API-09 Get recovery detail",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recoveries/{{draftRecoveryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recoveries",
+                "{{draftRecoveryId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-RC-04: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-RC-04: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-RC-05: API-18 Patch recovery DRAFT",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recoveries/{{draftRecoveryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recoveries",
+                "{{draftRecoveryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Cập nhật lịch thu hồi thiết bị hỏng\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-RC-05: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-RC-05: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-RC-06: API-19 Deliver recovery DRAFT -> PENDING",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recoveries/{{draftRecoveryId}}/deliver",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recoveries",
+                "{{draftRecoveryId}}",
+                "deliver"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"handoverBy\": \"{{delivererUserId}}\",\n  \"expectedHandoverAt\": \"{{expectedHandoverAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-RC-06: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-RC-06: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-RC-07: API-10 NVQLTS confirm recovery receipt (RECEIVED -> IN_STOCK)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recoveries/{{draftRecoveryId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recoveries",
+                "{{draftRecoveryId}}",
+                "receipt"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"RECEIVED\",\n  \"conditionAfter\": \"BROKEN\",\n  \"note\": \"Đã nhận thiết bị hỏng nhập kho\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-RC-07: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-RC-07: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-RC-08: API-20 Cancel recovery DRAFT normally",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/recoveries/{{cancelRecoveryId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "recoveries",
+                "{{cancelRecoveryId}}",
+                "cancel"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Hủy phiếu thu hồi nháp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-RC-08: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-RC-08: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. G1GO-74 Location Change (API-11)",
+      "item": [
+        {
+          "name": "S4-LC-01: API-11 Independent location change",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/{{assetCode}}/location-change",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "{{assetCode}}",
+                "location-change"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locationId\": \"{{targetLocationId}}\",\n  \"reason\": \"Di chuyển thiết bị sang phòng mới cùng đơn vị\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-LC-01: HTTP status 201\", function () {",
+                  "  if (pm.response.code !== 201) { throw new Error(\"Expected HTTP status 201, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-LC-01: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. G1GO-75 Movement Histories (API-12..14)",
+      "item": [
+        {
+          "name": "S4-HS-01: API-12 Get asset transfer history",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/{{assetCode}}/transfer-history?page=1&limit=20&sortOrder=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "{{assetCode}}",
+                "transfer-history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-HS-01: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-HS-01: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-HS-02: API-13 Get asset recovery history",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/{{assetCode}}/recovery-history?page=1&limit=20&sortOrder=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "{{assetCode}}",
+                "recovery-history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-HS-02: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-HS-02: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-HS-03: API-14 Get unified movement history",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/{{assetCode}}/movement-history?page=1&limit=20&sortOrder=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "{{assetCode}}",
+                "movement-history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-HS-03: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-HS-03: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Scoped Options & Security Negatives (API-22 + Authz)",
+      "item": [
+        {
+          "name": "S4-OP-01: API-22 Get scoped warehouse options for RECOVERY",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/movements/options?operation=RECOVERY&target=warehouses&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movements",
+                "options"
+              ],
+              "query": [
+                {
+                  "key": "operation",
+                  "value": "RECOVERY"
+                },
+                {
+                  "key": "target",
+                  "value": "warehouses"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-OP-01: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-OP-01: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-OP-02: API-22 Get scoped receiver options for RECOVERY (NVQLTS only)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/movements/options?operation=RECOVERY&target=receivers&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movements",
+                "options"
+              ],
+              "query": [
+                {
+                  "key": "operation",
+                  "value": "RECOVERY"
+                },
+                {
+                  "key": "target",
+                  "value": "receivers"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-OP-02: HTTP status 200\", function () {",
+                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-OP-02: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-SEC-01: Negative: Unauthenticated request returns 401 + WWW-Authenticate",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-SEC-01: HTTP status 401\", function () {",
+                  "  if (pm.response.code !== 401) { throw new Error(\"Expected HTTP status 401, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-SEC-01: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "  if ((pm.response.headers.get(\"www-authenticate\") || \"\") !== \"Bearer\") { throw new Error(\"Missing WWW-Authenticate: Bearer\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-SEC-02: Negative: ADMIN cannot access movement APIs (403)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/eligible-for-transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "eligible-for-transfer"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-SEC-02: HTTP status 403\", function () {",
+                  "  if (pm.response.code !== 403) { throw new Error(\"Expected HTTP status 403, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-SEC-02: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-SEC-03: Negative: NPT without asset.allocation.history.read denied on ALLOCATION filter (403)",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nptToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets/{{assetCode}}/movement-history?transactionType=ALLOCATION",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "assets",
+                "{{assetCode}}",
+                "movement-history"
+              ],
+              "query": [
+                {
+                  "key": "transactionType",
+                  "value": "ALLOCATION"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-SEC-03: HTTP status 403\", function () {",
+                  "  if (pm.response.code !== 403) { throw new Error(\"Expected HTTP status 403, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-SEC-03: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "S4-SEC-04: Negative: Substitute receipt blocked (403 RECEIPT_FORBIDDEN)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{nvqltsToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{pendingTransferId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "transfers",
+                "{{pendingTransferId}}",
+                "receipt"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"RECEIVED\",\n  \"conditionAfter\": \"GOOD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"S4-SEC-04: HTTP status 403\", function () {",
+                  "  if (pm.response.code !== 403) { throw new Error(\"Expected HTTP status 403, got \" + pm.response.code); }",
+                  "});",
+                  "pm.test(\"S4-SEC-04: Security headers present\", function () {",
+                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,10 @@ export const MIGRATIONS = Object.freeze([
 ]);
 export const SECURITY_MIGRATION = "20261204000000_add_rbac";
 export const CURRENT_MIGRATIONS = Object.freeze([...MIGRATIONS, SECURITY_MIGRATION]);
+export const MOVEMENT_MIGRATION = "20261208000000_add_asset_movement_sprint4";
+export const MOVEMENT_EXTENSION_MIGRATION = "20261212000000_extend_movement_audit_and_location_scope";
+export const SPRINT4_BASELINE_MIGRATIONS = Object.freeze([...CURRENT_MIGRATIONS, MOVEMENT_MIGRATION]);
+export const SPRINT4_MIGRATIONS = Object.freeze([...SPRINT4_BASELINE_MIGRATIONS, MOVEMENT_EXTENSION_MIGRATION]);
 
 export class DeploymentSafetyError extends Error {
   constructor(code, message) {
@@ -355,6 +359,191 @@ export async function inspectReadOnlySprint3(database, target, plan) {
   const result = { pending: MIGRATIONS.slice(4) };
   assertSprint3Pending(result);
   return result;
+}
+
+export function loadSprint4MigrationPlan(projectDirectory) {
+  assertReviewedConfiguration(projectDirectory);
+  const directory = join(projectDirectory, "prisma", "migrations");
+  const names = readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  requireSafe(JSON.stringify(names) === JSON.stringify(SPRINT4_MIGRATIONS),
+    "LOCAL_CHAIN_MISMATCH", "The local migration chain differs from the reviewed 8-migration Sprint 4 chain. Review before deployment.");
+  const lockPath = join(directory, "migration_lock.toml");
+  requireSafe(/^\s*provider\s*=\s*"postgresql"\s*$/m.test(readFileSync(lockPath, "utf8")),
+    "PROVIDER_MISMATCH", "Migration provider must be PostgreSQL.");
+  const files = [lockPath, join(projectDirectory, "prisma", "schema.prisma"),
+    join(projectDirectory, "package.json"), join(projectDirectory, "package-lock.json"),
+    ...names.map((name) => join(directory, name, "migration.sql"))];
+  const snapshots = files.map((file) => ({ file, checksum: digest(file) }));
+  return Object.freeze({
+    projectDirectory,
+    directory,
+    names,
+    checksums: Object.fromEntries(names.map((name) => [name, digest(join(directory, name, "migration.sql"))])),
+    snapshots,
+  });
+}
+
+export function assertSprint4PlanUnchanged(plan) {
+  assertPlanUnchanged(plan);
+}
+
+// Read-only catalog and data-compatibility checks for Migration #8 (Sprint 4 DB extension).
+export const SPRINT4_EXTENSION_SQL = Object.freeze({
+  version: `SELECT current_setting('server_version_num')::int AS server_version_num`,
+  relations: `SELECT t.relname::text AS name, t.relkind::text AS kind,
+    t.relpersistence::text AS persistence, t.relrowsecurity AS rls,
+    t.relforcerowsecurity AS force_rls, t.relispartition AS partitioned,
+    pg_has_role(current_user,t.relowner,'USAGE') AS can_alter
+    FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace
+    WHERE n.nspname='public' AND t.relname IN (
+      '_prisma_migrations','users','departments','locations','assets',
+      'asset_histories','asset_transactions','asset_transaction_items',
+      'roles','permissions','user_roles','role_permissions','permission_scope_grants'
+    )`,
+  conflicts: `SELECT table_name::text || '.' || column_name::text AS name
+    FROM information_schema.columns
+    WHERE table_schema='public' AND (
+      (table_name='locations' AND column_name='department_id')
+      OR (table_name='permission_scope_grants' AND column_name='location_id')
+      OR (table_name='asset_transactions' AND column_name IN (
+        'reconciled_by','reconciled_at','reconcile_note',
+        'cancelled_by','cancelled_at','cancel_reason','exception_category'
+      ))
+      OR (table_name='asset_transaction_items' AND column_name IN (
+        'inspected_by','inspected_at','inspection_result','inspection_note'
+      ))
+    )
+    UNION ALL
+    SELECT c.relname::text AS name FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname IN (
+      'locations_department_id_idx','psg_location_id_idx',
+      'asset_transactions_reconciled_by_idx','asset_transactions_cancelled_by_idx',
+      'asset_transactions_exception_category_idx','asset_transaction_items_inspected_by_idx'
+    )`,
+  invalidLocations: `SELECT
+    COUNT(*) FILTER (WHERE location_type IS NOT NULL AND location_type NOT IN ('WAREHOUSE','ROOM','AREA'))::int AS invalid_location_type_count,
+    COUNT(*) FILTER (WHERE parent_id IS NOT NULL AND parent_id = id)::int AS self_parent_count
+    FROM public.locations`,
+  invalidGrants: `SELECT
+    COUNT(*) FILTER (WHERE scope_type NOT IN ('ALL','DEPARTMENT_TREE','DEPARTMENT','LOCATION_TREE','LOCATION','SELF'))::int AS invalid_scope_type_count,
+    COUNT(*) FILTER (WHERE (scope_type IN ('ALL','SELF','LOCATION','LOCATION_TREE') AND department_id IS NOT NULL)
+      OR (scope_type IN ('DEPARTMENT','DEPARTMENT_TREE') AND department_id IS NULL))::int AS invalid_department_shape_count
+    FROM public.permission_scope_grants`,
+  historicalCompatibility: `SELECT
+    (SELECT COUNT(*)::int FROM public.asset_histories
+      WHERE event_type IS NULL OR event_type NOT IN (
+        'CREATED','ALLOCATED','TRANSFERRED','RECOVERED','LOCATION_CHANGED',
+        'RECONCILED','MAINTENANCE','REPAIRED','INVENTORIED','RETIRED','UPDATED'
+      )) AS invalid_history_event_count,
+    (SELECT COUNT(*)::int FROM public.asset_transaction_items
+      WHERE condition_after IS NOT NULL AND condition_after NOT IN ('GOOD','DEGRADED','BROKEN','UNKNOWN')) AS invalid_condition_after_count,
+    (SELECT COUNT(*)::int FROM public.asset_transactions
+      WHERE status NOT IN ('DRAFT','PENDING','COMPLETED','CANCELLED')
+        OR (receipt_result IS NOT NULL AND receipt_result NOT IN ('RECEIVED','NOT_RECEIVED'))) AS invalid_transaction_state_count`,
+  permissions: SPRINT3_SQL.permissions,
+});
+
+const SPRINT4_REQUIRED_TABLES = Object.freeze([
+  "_prisma_migrations", "users", "departments", "locations", "assets",
+  "asset_histories", "asset_transactions", "asset_transaction_items",
+  "roles", "permissions", "user_roles", "role_permissions", "permission_scope_grants",
+]);
+const SPRINT4_ALTERED_TABLES = new Set([
+  "locations", "permission_scope_grants", "asset_transactions", "asset_transaction_items", "asset_histories",
+]);
+const SPRINT4_RBAC_TABLES = new Set([
+  "roles", "permissions", "user_roles", "role_permissions", "permission_scope_grants",
+]);
+
+export async function inspectReadOnlySprint4Extension(database, target, plan) {
+  requireSafe(JSON.stringify(plan.names) === JSON.stringify(SPRINT4_MIGRATIONS),
+    "LOCAL_CHAIN_MISMATCH", "Expected the reviewed 8-migration Sprint 4 chain.");
+  const identity = await database.query(SQL.identity);
+  requireSafe(identity.length === 1 && identity[0].database_name === target.database
+    && identity[0].read_only === "on", "CONNECTED_TARGET_MISMATCH",
+  "Connected database or read-only transaction state does not match approval.");
+  const version = await database.query(SPRINT4_EXTENSION_SQL.version);
+  requireSafe(version.length === 1 && Number(version[0].server_version_num) >= 150000,
+    "PG15_REQUIRED", "Sprint 4 extension requires PostgreSQL 15+ for NULLS NOT DISTINCT.");
+  const history = await database.query(SQL.history);
+  const seen = new Set();
+  for (const row of history) {
+    requireSafe(!seen.has(row.migration_name) && row.finished === true && row.rolled_back === false,
+      "HISTORY_CONFLICT", "Duplicate, incomplete, failed or rolled-back migration records require manual review.");
+    seen.add(row.migration_name);
+    requireSafe(plan.checksums[row.migration_name] && plan.checksums[row.migration_name] === row.checksum,
+      "HISTORY_CHECKSUM_MISMATCH", "An applied migration is unknown or its checksum differs from local files.");
+  }
+  const appliedNames = [...seen].sort();
+  const isBaseline7 = JSON.stringify(appliedNames) === JSON.stringify(SPRINT4_BASELINE_MIGRATIONS);
+  const isComplete8 = JSON.stringify(appliedNames) === JSON.stringify(SPRINT4_MIGRATIONS);
+  requireSafe(isBaseline7 || isComplete8, "SPRINT4_HISTORY_MISMATCH",
+    "Target must have either the exact 7-migration Sprint 4 baseline or the complete 8-migration chain applied.");
+
+  const relations = await database.query(SPRINT4_EXTENSION_SQL.relations);
+  requireSafe(relations.length === SPRINT4_REQUIRED_TABLES.length && SPRINT4_REQUIRED_TABLES.every((name) =>
+    relations.some((r) =>
+      r.name === name && r.kind === "r" && r.persistence === "p" && r.partitioned === false
+        && (name !== "_prisma_migrations" || (r.force_rls === false && r.can_alter === true))
+        && (!SPRINT4_ALTERED_TABLES.has(name) || r.can_alter === true)
+        && (!SPRINT4_RBAC_TABLES.has(name) || r.rls === true))),
+  "SPRINT4_RELATIONS_MISMATCH", "Expected completed Sprint 4 baseline tables, owner alter privileges, and RBAC RLS enabled.");
+
+  if (isBaseline7) {
+    const conflicts = await database.query(SPRINT4_EXTENSION_SQL.conflicts);
+    requireSafe(conflicts.length === 0, "SPRINT4_EXTENSION_OBJECTS_EXIST",
+      "A Migration #8 column or index already exists before Migration #8 is recorded in _prisma_migrations.");
+  }
+
+  const locCheck = await database.query(SPRINT4_EXTENSION_SQL.invalidLocations);
+  requireSafe(locCheck.length === 1
+    && Number(locCheck[0].invalid_location_type_count) === 0
+    && Number(locCheck[0].self_parent_count) === 0,
+  "SPRINT4_LOCATION_DATA_CONFLICT", "Existing locations contain unrecognized location_type values or self-parent cycles.");
+
+  const grantCheck = await database.query(SPRINT4_EXTENSION_SQL.invalidGrants);
+  requireSafe(grantCheck.length === 1
+    && Number(grantCheck[0].invalid_scope_type_count) === 0
+    && Number(grantCheck[0].invalid_department_shape_count) === 0,
+  "SPRINT4_GRANT_DATA_CONFLICT", "Existing permission_scope_grants contain invalid scope types or malformed department bindings.");
+
+  const histCheck = await database.query(SPRINT4_EXTENSION_SQL.historicalCompatibility);
+  requireSafe(histCheck.length === 1
+    && Number(histCheck[0].invalid_history_event_count) === 0
+    && Number(histCheck[0].invalid_condition_after_count) === 0
+    && Number(histCheck[0].invalid_transaction_state_count) === 0,
+  "SPRINT4_HISTORICAL_DATA_CONFLICT", "Existing historical transaction/history rows violate Migration #8 invariants.");
+
+  const permissions = await database.query(SPRINT4_EXTENSION_SQL.permissions);
+  requireSafe(permissions.length === 1 && ["public_usage", "public_create", "history_select",
+    "history_insert", "history_update"].every((key) => permissions[0][key] === true),
+  "PUBLIC_PRIVILEGES_MISSING", "The migration role lacks required public/history privileges.");
+
+  return {
+    pending: isBaseline7 ? [MOVEMENT_EXTENSION_MIGRATION] : [],
+    applied: appliedNames.length,
+    total: SPRINT4_MIGRATIONS.length,
+  };
+}
+
+export async function readOnlySprint4ExtensionPreflight(target, plan, ClientClass) {
+  const PrismaClient = ClientClass ?? (await import("@prisma/client")).PrismaClient;
+  const client = new PrismaClient({ datasourceUrl: target.connectionString, log: [] });
+  try {
+    return await client.$transaction(async (transaction) => {
+      await transaction.$executeRawUnsafe("SET TRANSACTION READ ONLY");
+      await transaction.$executeRawUnsafe("SET LOCAL search_path = pg_catalog, public");
+      await transaction.$executeRawUnsafe("SET LOCAL statement_timeout = '10s'");
+      return inspectReadOnlySprint4Extension({ query: (sql) => transaction.$queryRawUnsafe(sql) }, target, plan);
+    }, { isolationLevel: "RepeatableRead", maxWait: 10000, timeout: 60000 });
+  } catch (error) {
+    if (error instanceof DeploymentSafetyError) throw error;
+    throw new DeploymentSafetyError("PREFLIGHT_CONNECTION_FAILED", "Read-only preflight could not complete. Database error details and credentials are hidden.");
+  } finally {
+    await client.$disconnect();
+  }
 }
 
 // Instantiated only by an explicitly invoked deployer, never by importing this module.

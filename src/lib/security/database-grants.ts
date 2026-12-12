@@ -25,8 +25,8 @@ export const databaseGrantSource: PermissionGrantSource = {
   async load(db, userId, permission) {
     if (!isPermissionEnabled(permission)) return [];
     try {
-      const rows = await db.$queryRaw<{ roleCode: string; scope: ScopeGrant["scope"]; departmentId: bigint | null }[]>`
-        SELECT r.role_code AS "roleCode", g.scope_type AS scope, g.department_id AS "departmentId"
+      const rows = await db.$queryRaw<{ roleCode: string; scope: ScopeGrant["scope"]; departmentId: bigint | null; locationId?: bigint | null }[]>`
+        SELECT r.role_code AS "roleCode", g.scope_type AS scope, g.department_id AS "departmentId", g.location_id AS "locationId"
         FROM public.permission_scope_grants g
         JOIN public.user_roles ur ON ur.id = g.user_role_id AND ur.role_id = g.role_id
         JOIN public.role_permissions rp ON rp.id = g.role_permission_id AND rp.role_id = g.role_id
@@ -48,7 +48,8 @@ export const databaseGrantSource: PermissionGrantSource = {
           permission,
           scope: row.scope,
           roleCode: row.roleCode,
-          ...(row.departmentId !== null ? { departmentId: row.departmentId } : {}),
+          ...(row.departmentId !== null && row.departmentId !== undefined ? { departmentId: row.departmentId } : {}),
+          ...(row.locationId !== null && row.locationId !== undefined ? { locationId: row.locationId } : {}),
         });
       }
       return result;
@@ -62,8 +63,8 @@ export const databaseGrantSource: PermissionGrantSource = {
     const codes = permissions.filter((code) => isPermissionEnabled(code));
     if (!codes.length) return [];
     try {
-      const rows = await db.$queryRaw<{ roleCode: string; permission: Permission; scope: ScopeGrant["scope"]; departmentId: bigint | null }[]>`
-        SELECT r.role_code AS "roleCode", p.permission_code AS permission, g.scope_type AS scope, g.department_id AS "departmentId"
+      const rows = await db.$queryRaw<{ roleCode: string; permission: Permission; scope: ScopeGrant["scope"]; departmentId: bigint | null; locationId?: bigint | null }[]>`
+        SELECT r.role_code AS "roleCode", p.permission_code AS permission, g.scope_type AS scope, g.department_id AS "departmentId", g.location_id AS "locationId"
         FROM public.permission_scope_grants g
         JOIN public.user_roles ur ON ur.id = g.user_role_id AND ur.role_id = g.role_id
         JOIN public.role_permissions rp ON rp.id = g.role_permission_id AND rp.role_id = g.role_id
@@ -84,7 +85,8 @@ export const databaseGrantSource: PermissionGrantSource = {
           permission: row.permission,
           scope: row.scope,
           roleCode: row.roleCode,
-          ...(row.departmentId !== null ? { departmentId: row.departmentId } : {}),
+          ...(row.departmentId !== null && row.departmentId !== undefined ? { departmentId: row.departmentId } : {}),
+          ...(row.locationId !== null && row.locationId !== undefined ? { locationId: row.locationId } : {}),
         });
       }
       return result;

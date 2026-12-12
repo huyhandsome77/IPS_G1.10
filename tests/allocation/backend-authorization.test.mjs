@@ -23,8 +23,10 @@ const {
 const { databaseGrantSource } = require('../../src/lib/security/database-grants.ts');
 const {
   MOVEMENT_PERMISSION_STATUS,
+  MOVEMENT_ENABLED_PERMISSIONS,
   MOVEMENT_RESERVED_PERMISSIONS,
   MOVEMENT_CONTRACT,
+  isEnabledMovementPermission,
   isReservedMovementPermission,
   assertMovementReceiptActorMatchesExpected,
 } = require('../../src/lib/security/movement-contract.ts');
@@ -545,12 +547,25 @@ test('G1GO72-14: All 4 business roles confirm receipt when designated recipient;
 // 7. FR-03 Movement Static Contract (RESERVED_NOT_ENABLED, noSubstituteReceipt)
 // ============================================================================
 
-test('G1GO72-15: FR-03 movement permissions remain RESERVED_NOT_ENABLED and enforce noSubstituteReceipt statically', () => {
+test('G1GO72-15: 15 implemented FR-03 movement permissions are ENABLED with strict ceilings while asset.retirement.create stays RESERVED_NOT_ENABLED', () => {
   assert.equal(MOVEMENT_PERMISSION_STATUS, 'RESERVED_NOT_ENABLED');
   assert.equal(MOVEMENT_CONTRACT.noSubstituteReceipt, true);
   assert.equal(MOVEMENT_CONTRACT.receiptActorCondition, 'actorId === expectedReceiverId');
   assert.equal(MOVEMENT_CONTRACT.adminEligible, false);
-  assert.equal(MOVEMENT_RESERVED_PERMISSIONS.length, 16);
+  assert.equal(MOVEMENT_ENABLED_PERMISSIONS.length, 15);
+  assert.deepEqual([...MOVEMENT_RESERVED_PERMISSIONS], ['asset.retirement.create']);
+
+  for (const code of MOVEMENT_ENABLED_PERMISSIONS) {
+    assert.equal(isEnabledMovementPermission(code), true);
+    assert.equal(isReservedMovementPermission(code), false);
+    assert.ok(PERMISSIONS.includes(code), `${code} must be in runtime PERMISSIONS`);
+    assert.ok(ENABLED_RUNTIME_PERMISSIONS.includes(code), `${code} must be enabled at runtime`);
+    assert.ok(CODES.includes(code), `${code} must be provisionable`);
+    const spec = MOVEMENT_CONTRACT.permissions[code];
+    assert.equal(spec.status, 'ENABLED');
+    assert.equal(spec.noSubstituteReceipt, true);
+    assert.ok(!spec.eligibleRoles.includes('ADMIN'));
+  }
 
   for (const code of MOVEMENT_RESERVED_PERMISSIONS) {
     assert.equal(isReservedMovementPermission(code), true);
@@ -592,7 +607,7 @@ test('G1GO72-16: Read-only authorization inventory detects stale, ADMIN, blocked
     permissions: [
       { id: 1n, permissionCode: 'asset.read', isActive: true },
       { id: 2n, permissionCode: 'asset.update', isActive: true },
-      { id: 3n, permissionCode: 'asset.transfer.create', isActive: true },
+      { id: 3n, permissionCode: 'asset.retirement.create', isActive: true },
       { id: 4n, permissionCode: 'custom.unknown', isActive: true },
     ],
     grants: [
@@ -604,8 +619,8 @@ test('G1GO72-16: Read-only authorization inventory detects stale, ADMIN, blocked
       { grantId: 3n, userId: 15n, userIsActive: true, roleCode: 'NPT', roleIsActive: true, permissionCode: 'asset.read', permissionIsActive: true, userRoleIsActive: true, userRoleRevokedAt: null, userRoleExpiresAt: null, rolePermissionIsActive: true, rolePermissionRevokedAt: null, rolePermissionExpiresAt: null, scopeType: 'ALL', departmentId: null, departmentIsActive: null, grantIsActive: true, grantRevokedAt: null, grantExpiresAt: null },
       // Blocked permission grant
       { grantId: 4n, userId: 10n, userIsActive: true, roleCode: 'NVQLTS', roleIsActive: true, permissionCode: 'asset.update', permissionIsActive: true, userRoleIsActive: true, userRoleRevokedAt: null, userRoleExpiresAt: null, rolePermissionIsActive: true, rolePermissionRevokedAt: null, rolePermissionExpiresAt: null, scopeType: 'ALL', departmentId: null, departmentIsActive: null, grantIsActive: true, grantRevokedAt: null, grantExpiresAt: null },
-      // Reserved FR-03 permission grant
-      { grantId: 5n, userId: 10n, userIsActive: true, roleCode: 'NVQLTS', roleIsActive: true, permissionCode: 'asset.transfer.create', permissionIsActive: true, userRoleIsActive: true, userRoleRevokedAt: null, userRoleExpiresAt: null, rolePermissionIsActive: true, rolePermissionRevokedAt: null, rolePermissionExpiresAt: null, scopeType: 'ALL', departmentId: null, departmentIsActive: null, grantIsActive: true, grantRevokedAt: null, grantExpiresAt: null },
+      // Reserved FR-03 permission grant (asset.retirement.create stays RESERVED_NOT_ENABLED)
+      { grantId: 5n, userId: 10n, userIsActive: true, roleCode: 'NVQLTS', roleIsActive: true, permissionCode: 'asset.retirement.create', permissionIsActive: true, userRoleIsActive: true, userRoleRevokedAt: null, userRoleExpiresAt: null, rolePermissionIsActive: true, rolePermissionRevokedAt: null, rolePermissionExpiresAt: null, scopeType: 'ALL', departmentId: null, departmentIsActive: null, grantIsActive: true, grantRevokedAt: null, grantExpiresAt: null },
       // Expired stale grant
       { grantId: 6n, userId: 10n, userIsActive: true, roleCode: 'NVQLTS', roleIsActive: true, permissionCode: 'asset.read', permissionIsActive: true, userRoleIsActive: true, userRoleRevokedAt: null, userRoleExpiresAt: null, rolePermissionIsActive: true, rolePermissionRevokedAt: null, rolePermissionExpiresAt: null, scopeType: 'SELF', departmentId: null, departmentIsActive: null, grantIsActive: true, grantRevokedAt: null, grantExpiresAt: past },
     ],

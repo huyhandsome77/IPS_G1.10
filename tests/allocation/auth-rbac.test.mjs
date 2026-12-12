@@ -173,16 +173,17 @@ test('Provisioning accepts only explicit valid scopes, enforces role contract an
   for (const roleCode of ['ADMIN', 'UNKNOWN_ROLE']) {
     assert.throws(() => validateProvision({ ...input, roleCode }), /contract|business/);
   }
-  // NPT cannot be provisioned with ALL/DEPARTMENT asset.read or allocation create; blocked actions are rejected even for NVQLTS.
+  // NPT cannot be provisioned with ALL/DEPARTMENT asset.read or allocation/transfer create or recovery receive; blocked/reserved actions are rejected even for NVQLTS.
   for (const grants of [[{ permission: 'asset.read', scope: 'ALL' }], [{ permission: 'asset.read', scope: 'DEPARTMENT', departmentId: '3' }],
-    [{ permission: 'asset.allocation.create', scope: 'SELF' }]]) {
+    [{ permission: 'asset.allocation.create', scope: 'SELF' }], [{ permission: 'asset.transfer.create', scope: 'SELF' }],
+    [{ permission: 'asset.recovery.receive', scope: 'SELF' }]]) {
     assert.throws(() => validateProvision({ ...input, grants }));
   }
   const manager = { ...input, roleCode: 'NVQLTS', roleName: 'Nhan vien QLTS' };
   for (const grants of [[{ permission: 'asset.allocation.cancel', scope: 'ALL' }], [{ permission: 'asset.update', scope: 'ALL' }],
     [{ permission: 'asset.delete', scope: 'ALL' }], [{ permission: 'category.create', scope: 'ALL' }], [{ permission: 'model.create', scope: 'ALL' }],
     [{ permission: 'asset.create', scope: 'SELF' }], [{ permission: 'asset.read', scope: 'DEPARTMENT' }],
-    [{ permission: 'asset.read', scope: 'ALL', departmentId: '3' }], [{ permission: 'asset.transfer.create', scope: 'ALL' }]])
+    [{ permission: 'asset.read', scope: 'ALL', departmentId: '3' }], [{ permission: 'asset.retirement.create', scope: 'ALL' }]])
     assert.throws(() => validateProvision({ ...manager, grants }));
   await assert.rejects(provision({ user: { findUnique: async () => null } }, input), /mapping/);
   await assert.rejects(provision({ user: { findUnique: async () => ({ id: 15n, isActive: true, authUserId: 'different-identity' }) } }, { ...input, userId: '15' }), /overwritten/);
