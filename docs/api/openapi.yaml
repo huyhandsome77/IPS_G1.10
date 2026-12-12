@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: IPS_G1.10 — API hồ sơ, phân bổ và bàn giao tài sản
-  version: 1.0.0
+  title: IPS_G1.10 — API quản lý tài sản, phân bổ, bàn giao và biến động thiết bị
+  version: 1.2.0
   description: >-
     ### Quy ước chung (G1GO-72 Backend Authorization)
 
@@ -27,9 +27,11 @@ info:
     - **Lỗi chuẩn:** `{success:false, message, error:{code,field,details}}`. 401: chưa xác thực/token lỗi; 403: không đủ
     quyền/sai người nhận/action bị chặn; 404: không tìm thấy hoặc ngoài phạm vi; 409: xung đột trạng thái/cạnh tranh.
 
-    - **FR-03 (Luân chuyển/Biến động):** 16 quyền FR-03 mới ở trạng thái `RESERVED_NOT_ENABLED` trong
-    `src/lib/security/movement-contract.ts` (kèm `noSubstituteReceipt: true`, `actorId === expectedReceiverId`); chưa có
-    API FR-03 triển khai trong bản này.
+    - **FR-03 (Biến động thiết bị — Sprint 4):** 15 quyền FR-03 đã được kích hoạt cùng 22 API biến động (Điều chuyển,
+    Thu hồi, Thay đổi vị trí, Lịch sử biến động, Đối chiếu sau từ chối, Danh mục tùy chọn theo Data Scope) và Data Scope
+    kho/vị trí `LOCATION`/`LOCATION_TREE` (Migration #8). Duy nhất `asset.retirement.create` giữ trạng thái
+    `RESERVED_NOT_ENABLED`. Cấm xác nhận thay (`actorId === expectedReceiverId`), bảo toàn State Machine 5 trạng thái và
+    chống suy luận (anti-inference).
 servers:
   - url: http://localhost:3005
     description: Máy chủ kiểm thử tích hợp (Local Integration Test Server)
@@ -65,6 +67,31 @@ tags:
   - name: Models
     x-displayName: Mẫu tài sản
     description: Tra danh sách → chi tiết mẫu; tạo mẫu liên kết một danh mục đang hoạt động.
+  - name: Asset Transfers
+    x-displayName: Điều chuyển thiết bị (G1GO-49)
+    description: >-
+      Tra cứu tài sản đủ điều kiện (cấm BROKEN) → tạo DRAFT → sửa nháp → ghi nhận bàn giao (kèm kiểm tra thực tế
+      DEGRADED/UNKNOWN) → xác nhận/từ chối tiếp nhận hoặc hủy có kiểm soát.
+  - name: Asset Recoveries
+    x-displayName: Thu hồi thiết bị (G1GO-50)
+    description: >-
+      Tra cứu tài sản đủ điều kiện (cho phép BROKEN) → tạo DRAFT về kho (WAREHOUSE) → sửa nháp → ghi nhận bàn giao →
+      NVQLTS được chỉ định xác nhận/từ chối tiếp nhận về IN_STOCK.
+  - name: Asset Location Changes
+    x-displayName: Thay đổi vị trí (G1GO-74)
+    description: >-
+      Cập nhật vị trí vật lý độc lập (location_id) cho tài sản IN_STOCK/IN_USE mà không làm thay đổi đơn vị, người phụ
+      trách, vòng đời hay tình trạng kỹ thuật.
+  - name: Movement History
+    x-displayName: Lịch sử biến động (G1GO-75)
+    description: >-
+      Tra cứu lịch sử điều chuyển, thu hồi và lịch sử biến động thống nhất theo mã tài sản (kiểm tra độc lập
+      asset.allocation.history.read cho ALLOCATION, FULL/PERSONAL redaction).
+  - name: Movement Operations
+    x-displayName: Đối chiếu & Tùy chọn biến động
+    description: >-
+      Đối chiếu mở khóa tài sản sau từ chối tiếp nhận (PENDING + NOT_RECEIVED → CANCELLED) và tra cứu đối tượng tùy chọn
+      theo đúng Data Scope.
 x-workflow:
   title: Luồng tích hợp phân bổ → bàn giao → tiếp nhận
   steps:
@@ -2740,6 +2767,1341 @@ paths:
                   details: null
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/assets/eligible-for-transfer:
+    get:
+      operationId: listEligibleTransferAssets
+      tags:
+        - Asset Transfers
+      summary: Danh sách tài sản đủ điều kiện điều chuyển (API-01)
+      description: >-
+        Tra cứu tài sản IN_USE, có người phụ trách, chưa xóa mềm, không có giao dịch PENDING toàn cục và tình trạng khác
+        BROKEN (cấm điều chuyển tài sản hỏng). Áp dụng Data Scope của asset.transfer.create trước phân trang và trả cảnh
+        báo warnings[] cho DEGRADED/UNKNOWN.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.create
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Tìm kiếm theo assetCode, assetName hoặc serialNumber.
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: modelId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: custodianId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: conditionStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - GOOD
+              - DEGRADED
+              - BROKEN
+              - UNKNOWN
+      responses:
+        '200':
+          description: Danh sách tài sản đủ điều kiện điều chuyển.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4EligibleAssetListResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/transfers:
+    post:
+      operationId: createAssetTransfer
+      tags:
+        - Asset Transfers
+      summary: Lập phiếu điều chuyển thiết bị nháp (API-02)
+      description: >-
+        Tạo phiếu điều chuyển mới ở trạng thái DRAFT (Chờ bàn giao — cấm tạo thẳng PENDING). Bắt buộc đổi trách nhiệm
+        quản lý (không thay thế location-change), cấm BROKEN, cấm truyền allocationType, expectedReceiverId đồng bộ bằng
+        custodianId, kiểm tra quyền nguồn và đích cùng thẩm quyền asset.transfer.receive của người nhận.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.create
+      x-implementation-status: IMPLEMENTED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4CreateTransfer'
+      responses:
+        '201':
+          description: Tạo phiếu điều chuyển nháp thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: Không tìm thấy tài sản trong phạm vi (ASSET_NOT_FOUND).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: Tài sản đang có giao dịch PENDING (ASSET_PENDING_TRANSACTION).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '422':
+          description: >-
+            Không đủ điều kiện nghiệp vụ (ASSET_NOT_ELIGIBLE, ASSET_CONDITION_BLOCKED, INVALID_MOVEMENT_TARGET,
+            INVALID_RECIPIENT).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+    get:
+      operationId: listAssetTransfers
+      tags:
+        - Asset Transfers
+      summary: Danh sách phiếu điều chuyển thiết bị (API-03)
+      description: >-
+        Lấy danh sách phiếu TRANSFER phân trang theo chế độ FULL/PERSONAL với anti-inference (bộ lọc departmentId chỉ áp
+        dụng trên phiếu FULL, không dò reason bị che qua search).
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.read
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - $ref: '#/components/parameters/S3FromDate'
+        - $ref: '#/components/parameters/S3ToDate'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Tìm theo transactionCode, assetCode hoặc assetName (không dò reason bị che).
+        - name: assetId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: assetCode
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+        - $ref: '#/components/parameters/S3TransactionStatus'
+        - $ref: '#/components/parameters/S3ReceiptResult'
+        - name: businessState
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S4BusinessState'
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+          description: 'Chống suy luận: chỉ khớp trên phiếu FULL.'
+        - name: custodianId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+          description: 'Chống suy luận: với user khác chỉ khớp trên phiếu FULL hoặc người giao.'
+      responses:
+        '200':
+          description: Danh sách phiếu điều chuyển.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementListResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/transfers/{id}:
+    get:
+      operationId: getAssetTransfer
+      tags:
+        - Asset Transfers
+      summary: Chi tiết phiếu điều chuyển thiết bị (API-04)
+      description: >-
+        Lấy chi tiết phiếu TRANSFER theo ID. Áp dụng bảng redaction FULL/PERSONAL; trả thống nhất 404 TRANSFER_NOT_FOUND
+        khi không tồn tại, sai loại hoặc ngoài phạm vi.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.read
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      responses:
+        '200':
+          description: Chi tiết phiếu điều chuyển.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: Không tìm thấy phiếu điều chuyển trong phạm vi (TRANSFER_NOT_FOUND).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+    patch:
+      operationId: updateAssetTransferDraft
+      tags:
+        - Asset Transfers
+      summary: Cập nhật phiếu điều chuyển nháp DRAFT (API-15)
+      description: >-
+        Sửa thông tin đích/lý do/ghi chú của phiếu TRANSFER ở trạng thái DRAFT. Cấm đổi assetId, cấm sửa phiếu đã
+        PENDING/COMPLETED/CANCELLED, tái kiểm tra phạm vi nguồn và đích mới.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.update
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4PatchTransfer'
+      responses:
+        '200':
+          description: Cập nhật phiếu điều chuyển thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: TRANSFER_NOT_FOUND / ASSET_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: TRANSACTION_NOT_EDITABLE / TRANSACTION_CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '422':
+          description: INVALID_MOVEMENT_TARGET / INVALID_RECIPIENT / INVALID_DEPARTMENT / INVALID_LOCATION.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/transfers/{id}/deliver:
+    post:
+      operationId: deliverAssetTransfer
+      tags:
+        - Asset Transfers
+      summary: Ghi nhận bàn giao điều chuyển DRAFT → PENDING (API-16)
+      description: >-
+        Chuyển phiếu điều chuyển từ DRAFT sang PENDING (Chờ tiếp nhận) và kích hoạt khóa tài sản toàn cục. Bắt buộc ghi
+        nhận kết quả kiểm tra thực tế inspection.result=ELIGIBLE_FOR_TRANSFER đối với tài sản DEGRADED/UNKNOWN (lưu cấp
+        item trên asset_transaction_items, không ghi đè conditionStatus/conditionAfter). Xác thực handoverBy là người
+        phụ trách hiện tại hoặc NVQLTS thuộc phạm vi nguồn.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.deliver
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4DeliverTransfer'
+      responses:
+        '200':
+          description: Ghi nhận bàn giao điều chuyển thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: TRANSFER_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: ASSET_PENDING_TRANSACTION / INVALID_TRANSACTION_STATUS / TRANSACTION_CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '422':
+          description: INSPECTION_REQUIRED / ASSET_CONDITION_BLOCKED / ASSET_NOT_ELIGIBLE / INVALID_HANDOVER_USER.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/transfers/{id}/cancel:
+    post:
+      operationId: cancelAssetTransfer
+      tags:
+        - Asset Transfers
+      summary: Hủy phiếu điều chuyển (DRAFT thường & PENDING ngoại lệ) (API-17)
+      description: >-
+        Hủy phiếu DRAFT thông thường (NORMAL) hoặc hủy ngoại lệ có kiểm soát trên phiếu PENDING (EXCEPTIONAL: server tự
+        xác minh trong DB điều kiện RECEIVER_LOCKED / RECEIVER_PERMISSION_REVOKED / RECEIVER_INELIGIBLE và bắt buộc
+        physicalVerification.verifiedAtSource=true). Phiếu (PENDING, NOT_RECEIVED) bị từ chối với 409
+        RECONCILIATION_REQUIRED.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.cancel
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4CancelMovement'
+      responses:
+        '200':
+          description: Hủy phiếu điều chuyển thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: TRANSFER_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: RECONCILIATION_REQUIRED / EXCEPTION_CONDITION_NOT_MET / INVALID_TRANSACTION_STATUS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/transfers/{id}/receipt:
+    post:
+      operationId: confirmAssetTransferReceipt
+      tags:
+        - Asset Transfers
+      summary: Xác nhận hoặc từ chối tiếp nhận điều chuyển (API-05)
+      description: >-
+        Chỉ đúng người nhận được chỉ định (actorId === expectedReceiverId, 4 vai trò nghiệp vụ, cấm xác nhận thay) được
+        phản hồi. RECEIVED: cập nhật đơn vị/vị trí/người phụ trách trên assets (giữ nguyên conditionStatus), ghi
+        TRANSFERRED, chuyển COMPLETED. NOT_RECEIVED: giữ nguyên assets và giữ (PENDING, NOT_RECEIVED) tiếp tục khóa tài
+        sản chờ NVQLTS đối chiếu qua API-21.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.receive
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S3Receipt'
+      responses:
+        '200':
+          description: Ghi nhận kết quả tiếp nhận điều chuyển thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: TRANSFER_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: RECEIPT_ALREADY_CONFIRMED / INVALID_TRANSACTION_STATUS / TRANSACTION_CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '422':
+          description: ASSET_NOT_ELIGIBLE / ASSET_CONDITION_BLOCKED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/assets/eligible-for-recovery:
+    get:
+      operationId: listEligibleRecoveryAssets
+      tags:
+        - Asset Recoveries
+      summary: Danh sách tài sản đủ điều kiện thu hồi (API-06)
+      description: >-
+        Tra cứu tài sản IN_USE, có người phụ trách, chưa xóa mềm, không có giao dịch PENDING toàn cục. Cho phép mọi
+        conditionStatus bao gồm cả BROKEN theo DEC-BA-02.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.recovery.create
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Tìm kiếm theo assetCode, assetName hoặc serialNumber.
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: modelId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: custodianId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: conditionStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - GOOD
+              - DEGRADED
+              - BROKEN
+              - UNKNOWN
+      responses:
+        '200':
+          description: Danh sách tài sản đủ điều kiện thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4EligibleAssetListResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/recoveries:
+    post:
+      operationId: createAssetRecovery
+      tags:
+        - Asset Recoveries
+      summary: Lập phiếu thu hồi thiết bị nháp (API-07)
+      description: >-
+        Tạo phiếu thu hồi DRAFT về vị trí kho hợp lệ (locationType=WAREHOUSE). Cho phép tài sản BROKEN;
+        expectedReceiverId bắt buộc là NVQLTS có asset.recovery.receive; kiểm tra phạm vi nguồn và đích (kho
+        departmentId=null yêu cầu LOCATION/LOCATION_TREE hoặc ALL).
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.recovery.create
+      x-implementation-status: IMPLEMENTED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4CreateRecovery'
+      responses:
+        '201':
+          description: Tạo phiếu thu hồi nháp thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: ASSET_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: ASSET_PENDING_TRANSACTION.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '422':
+          description: ASSET_NOT_ELIGIBLE / INVALID_WAREHOUSE_LOCATION / INVALID_RECIPIENT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+    get:
+      operationId: listAssetRecoveries
+      tags:
+        - Asset Recoveries
+      summary: Danh sách phiếu thu hồi thiết bị (API-08)
+      description: >-
+        Lấy danh sách phiếu RECOVERY phân trang theo chế độ FULL/PERSONAL (bao gồm expectedReceiverId trong điều kiện
+        PERSONAL) kèm anti-inference.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.recovery.read
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - $ref: '#/components/parameters/S3FromDate'
+        - $ref: '#/components/parameters/S3ToDate'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Tìm theo transactionCode, assetCode hoặc assetName (không dò reason bị che).
+        - name: assetId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: assetCode
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+        - $ref: '#/components/parameters/S3TransactionStatus'
+        - $ref: '#/components/parameters/S3ReceiptResult'
+        - name: businessState
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S4BusinessState'
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+          description: 'Chống suy luận: chỉ khớp trên phiếu FULL.'
+        - name: custodianId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+          description: 'Chống suy luận: với user khác chỉ khớp trên phiếu FULL hoặc người giao.'
+      responses:
+        '200':
+          description: Danh sách phiếu thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementListResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/recoveries/{id}:
+    get:
+      operationId: getAssetRecovery
+      tags:
+        - Asset Recoveries
+      summary: Chi tiết phiếu thu hồi thiết bị (API-09)
+      description: >-
+        Lấy chi tiết phiếu RECOVERY theo ID. Áp dụng FULL/PERSONAL redaction; trả 404 RECOVERY_NOT_FOUND nếu không tồn
+        tại hoặc ngoài phạm vi.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.recovery.read
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      responses:
+        '200':
+          description: Chi tiết phiếu thu hồi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: RECOVERY_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+    patch:
+      operationId: updateAssetRecoveryDraft
+      tags:
+        - Asset Recoveries
+      summary: Cập nhật phiếu thu hồi nháp DRAFT (API-18)
+      description: >-
+        Sửa kho đích, người tiếp nhận (NVQLTS), thời gian dự kiến hoặc lý do của phiếu RECOVERY đang DRAFT. Cấm đổi
+        assetId và tái kiểm tra phạm vi đích mới.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.recovery.update
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4PatchRecovery'
+      responses:
+        '200':
+          description: Cập nhật phiếu thu hồi thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: RECOVERY_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: TRANSACTION_NOT_EDITABLE / TRANSACTION_CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '422':
+          description: INVALID_WAREHOUSE_LOCATION / INVALID_RECIPIENT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/recoveries/{id}/deliver:
+    post:
+      operationId: deliverAssetRecovery
+      tags:
+        - Asset Recoveries
+      summary: Ghi nhận bàn giao thu hồi DRAFT → PENDING (API-19)
+      description: >-
+        Chuyển phiếu thu hồi từ DRAFT sang PENDING (Chờ tiếp nhận) và kích hoạt khóa tài sản toàn cục. Xác thực
+        handoverBy là người phụ trách hiện tại hoặc NVQLTS phạm vi nguồn.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.recovery.deliver
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4DeliverRecovery'
+      responses:
+        '200':
+          description: Ghi nhận bàn giao thu hồi thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: RECOVERY_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: ASSET_PENDING_TRANSACTION / INVALID_TRANSACTION_STATUS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '422':
+          description: ASSET_NOT_ELIGIBLE / INVALID_HANDOVER_USER.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/recoveries/{id}/cancel:
+    post:
+      operationId: cancelAssetRecovery
+      tags:
+        - Asset Recoveries
+      summary: Hủy phiếu thu hồi (DRAFT thường & PENDING ngoại lệ) (API-20)
+      description: >-
+        Hủy phiếu thu hồi DRAFT thông thường hoặc hủy ngoại lệ có kiểm soát trên PENDING sau khi server xác minh điều
+        kiện ngoại lệ trong DB và physicalVerification. Phiếu (PENDING, NOT_RECEIVED) bắt buộc đối chiếu qua API-21.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.recovery.cancel
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4CancelMovement'
+      responses:
+        '200':
+          description: Hủy phiếu thu hồi thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: RECOVERY_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: RECONCILIATION_REQUIRED / EXCEPTION_CONDITION_NOT_MET / INVALID_TRANSACTION_STATUS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/recoveries/{id}/receipt:
+    post:
+      operationId: confirmAssetRecoveryReceipt
+      tags:
+        - Asset Recoveries
+      summary: NVQLTS xác nhận hoặc từ chối tiếp nhận thu hồi (API-10)
+      description: >-
+        CHỈ đúng NVQLTS được chỉ định (actorId === expectedReceiverId, asset.recovery.receive; từ chối
+        NVKT/NPT/NQL/ADMIN). RECEIVED: chuyển assets về IN_STOCK, custodianId=null, cập nhật kho đích, ghi RECOVERED
+        (không tự chuyển RETIRED, không ghi đè conditionStatus). NOT_RECEIVED: giữ (PENDING, NOT_RECEIVED) chờ đối
+        chiếu.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.recovery.receive
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S3Receipt'
+      responses:
+        '200':
+          description: Ghi nhận kết quả tiếp nhận thu hồi thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: RECOVERY_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: RECEIPT_ALREADY_CONFIRMED / INVALID_TRANSACTION_STATUS / TRANSACTION_CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/assets/{assetCode}/location-change:
+    post:
+      operationId: changeAssetLocation
+      tags:
+        - Asset Location Changes
+      summary: Thay đổi vị trí tài sản độc lập (API-11)
+      description: >-
+        Cập nhật duy nhất assets.location_id cho tài sản IN_STOCK hoặc IN_USE không có giao dịch PENDING. Kiểm tra đầy
+        đủ phạm vi nguồn và đích (vị trí departmentId=null yêu cầu LOCATION/LOCATION_TREE hoặc ALL), cấm chuyển chéo đơn
+        vị (bắt buộc lập TRANSFER), tạo nguyên tử LOCATION_CHANGE/COMPLETED và asset_histories(LOCATION_CHANGED), giữ
+        nguyên assignmentStartedAt.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.relocation.create
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - name: assetCode
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+          description: Mã tài sản công khai (ví dụ TS000101), tra cứu không phân biệt hoa thường qua dynamic segment [id].
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4LocationChange'
+      responses:
+        '201':
+          description: Thay đổi vị trí tài sản thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: ASSET_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: LOCATION_UNCHANGED / ASSET_PENDING_TRANSACTION.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '422':
+          description: ASSET_NOT_ELIGIBLE / INVALID_LOCATION / INVALID_MOVEMENT_TARGET.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/assets/{assetCode}/transfer-history:
+    get:
+      operationId: getAssetTransferHistory
+      tags:
+        - Movement History
+      summary: Lịch sử điều chuyển theo mã tài sản (API-12)
+      description: >-
+        Tra cứu các phiếu TRANSFER của tài sản theo assetCode (không phân biệt hoa thường), trả về namesAreCurrent=true,
+        effectiveAt, events[] (rỗng khi PERSONAL) và redaction đầy đủ.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.movement.history.read
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - name: assetCode
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+          description: Mã tài sản công khai (ví dụ TS000101), tra cứu không phân biệt hoa thường qua dynamic segment [id].
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - $ref: '#/components/parameters/S3FromDate'
+        - $ref: '#/components/parameters/S3ToDate'
+        - $ref: '#/components/parameters/S3TransactionStatus'
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+      responses:
+        '200':
+          description: Lịch sử điều chuyển tài sản.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementHistoryResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: ASSET_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/assets/{assetCode}/recovery-history:
+    get:
+      operationId: getAssetRecoveryHistory
+      tags:
+        - Movement History
+      summary: Lịch sử thu hồi theo mã tài sản (API-13)
+      description: Tra cứu các phiếu RECOVERY của tài sản theo assetCode theo chế độ FULL/PERSONAL (bao gồm expectedReceiverId).
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.movement.history.read
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - name: assetCode
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+          description: Mã tài sản công khai (ví dụ TS000101), tra cứu không phân biệt hoa thường qua dynamic segment [id].
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - $ref: '#/components/parameters/S3FromDate'
+        - $ref: '#/components/parameters/S3ToDate'
+        - $ref: '#/components/parameters/S3TransactionStatus'
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+      responses:
+        '200':
+          description: Lịch sử thu hồi tài sản.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementHistoryResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: ASSET_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/assets/{assetCode}/movement-history:
+    get:
+      operationId: getAssetMovementHistory
+      tags:
+        - Movement History
+      summary: Lịch sử biến động thống nhất theo mã tài sản (API-14)
+      description: >-
+        Tổng hợp lịch sử ALLOCATION, TRANSFER, RECOVERY và LOCATION_CHANGE (từ chối RETIREMENT). Đánh giá độc lập
+        asset.allocation.history.read cho dòng ALLOCATION (403 nếu lọc ?transactionType=ALLOCATION mà không có quyền; tự
+        bỏ qua ALLOCATION khi không lọc).
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.movement.history.read
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - name: assetCode
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+          description: Mã tài sản công khai (ví dụ TS000101), tra cứu không phân biệt hoa thường qua dynamic segment [id].
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - $ref: '#/components/parameters/S3FromDate'
+        - $ref: '#/components/parameters/S3ToDate'
+        - $ref: '#/components/parameters/S3TransactionStatus'
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
+        - name: transactionType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - ALLOCATION
+              - TRANSFER
+              - RECOVERY
+              - LOCATION_CHANGE
+          description: Lọc theo loại giao dịch (ALLOCATION yêu cầu thêm asset.allocation.history.read).
+      responses:
+        '200':
+          description: Lịch sử biến động thống nhất.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementHistoryResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: ASSET_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/movements/{id}/reconcile:
+    post:
+      operationId: reconcileRefusedMovement
+      tags:
+        - Movement Operations
+      summary: Đối chiếu và mở khóa tài sản sau từ chối tiếp nhận (API-21)
+      description: >-
+        Dùng chung cho phiếu TRANSFER hoặc RECOVERY đang ở trạng thái Chờ đối chiếu (PENDING + NOT_RECEIVED). Xác minh
+        thực tế tại nguồn (verifiedAtSource=true), đóng phiếu về (CANCELLED, NOT_RECEIVED) mà không ghi đè receipt_note,
+        lưu reconciled_by/at/reconcile_note và ghi asset_histories(RECONCILED) để giải phóng khóa tài sản.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.movement.reconcile
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - $ref: '#/components/parameters/S3TransactionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/S4ReconcileMovement'
+      responses:
+        '200':
+          description: Hoàn tất đối chiếu và mở khóa tài sản.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4MovementTicketResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: TRANSACTION_NOT_FOUND.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '409':
+          description: INVALID_TRANSACTION_STATUS / TRANSACTION_CONFLICT.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/movements/options:
+    get:
+      operationId: getMovementScopedOptions
+      tags:
+        - Movement Operations
+      summary: Tra cứu đối tượng tùy chọn biến động theo Data Scope (API-22)
+      description: >-
+        Thay thế an toàn có phân quyền cho /api/allocations/options (endpoint cũ giữ nguyên 403). Kiểm tra quyền tương
+        ứng operation (TRANSFER / RECOVERY / LOCATION_CHANGE) và lọc chặt theo Data Scope; chỉ trả trường tối giản
+        (không trả email, phone, username, authUserId). TRANSFER/RECOVERY dùng quyền đầu tiên hợp lệ theo thứ tự
+        create, update, deliver; không hợp nhất scope của các permission khác nhau. Vị trí không trả departmentId;
+        parentId ngoài scope được che thành null. Kho chỉ trả id, locationCode, locationName, locationType.
+      security:
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.transfer.create
+        - asset.transfer.update
+        - asset.transfer.deliver
+        - asset.recovery.create
+        - asset.recovery.update
+        - asset.recovery.deliver
+        - asset.relocation.create
+      x-implementation-status: IMPLEMENTED
+      parameters:
+        - name: operation
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - TRANSFER
+              - RECOVERY
+              - LOCATION_CHANGE
+        - name: target
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - deliverers
+              - receivers
+              - departments
+              - locations
+              - warehouses
+        - name: assetId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - $ref: '#/components/parameters/S3Page'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Danh sách tùy chọn theo phạm vi dữ liệu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S4OptionsResponse'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: ASSET_NOT_FOUND (nếu assetId ngoài phạm vi).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
 components:
   securitySchemes:
     SupabaseBearer:
@@ -4197,6 +5559,554 @@ components:
             $ref: '#/components/schemas/S3AssetSearchItem'
         pagination:
           $ref: '#/components/schemas/S3Pagination'
+    S4BusinessState:
+      type: string
+      enum:
+        - AWAITING_HANDOVER
+        - AWAITING_RECEIPT
+        - AWAITING_RECONCILIATION
+        - COMPLETED
+        - CANCELLED
+    S4ExceptionCategory:
+      type: string
+      enum:
+        - RECEIVER_LOCKED
+        - RECEIVER_PERMISSION_REVOKED
+        - RECEIVER_INELIGIBLE
+    S4InspectionInput:
+      type: object
+      additionalProperties: false
+      required:
+        - result
+      properties:
+        result:
+          type: string
+          enum:
+            - ELIGIBLE_FOR_TRANSFER
+            - NOT_ELIGIBLE
+        note:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    S4PhysicalVerification:
+      type: object
+      additionalProperties: false
+      required:
+        - verifiedAtSource
+        - observedCondition
+        - note
+      properties:
+        verifiedAtSource:
+          type: boolean
+          const: true
+        observedCondition:
+          type: string
+          enum:
+            - GOOD
+            - DEGRADED
+            - BROKEN
+            - UNKNOWN
+        note:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    S4CreateTransfer:
+      type: object
+      additionalProperties: false
+      required:
+        - assetId
+        - departmentId
+        - custodianId
+        - locationId
+        - reason
+      properties:
+        assetId:
+          $ref: '#/components/schemas/S3Id'
+        departmentId:
+          oneOf:
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
+        custodianId:
+          $ref: '#/components/schemas/S3Id'
+        expectedReceiverId:
+          $ref: '#/components/schemas/S3Id'
+          description: Tùy chọn; nếu truyền phải trùng custodianId.
+        locationId:
+          $ref: '#/components/schemas/S3Id'
+        expectedHandoverAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        note:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    S4PatchTransfer:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        departmentId:
+          oneOf:
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
+        custodianId:
+          $ref: '#/components/schemas/S3Id'
+        expectedReceiverId:
+          $ref: '#/components/schemas/S3Id'
+        locationId:
+          $ref: '#/components/schemas/S3Id'
+        expectedHandoverAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        note:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    S4DeliverTransfer:
+      type: object
+      additionalProperties: false
+      required:
+        - handoverBy
+        - expectedHandoverAt
+      properties:
+        handoverBy:
+          $ref: '#/components/schemas/S3Id'
+        expectedHandoverAt:
+          type: string
+          format: date-time
+        inspection:
+          oneOf:
+            - $ref: '#/components/schemas/S4InspectionInput'
+            - type: 'null'
+    S4CreateRecovery:
+      type: object
+      additionalProperties: false
+      required:
+        - assetId
+        - departmentId
+        - locationId
+        - expectedReceiverId
+        - expectedHandoverAt
+        - reason
+      properties:
+        assetId:
+          $ref: '#/components/schemas/S3Id'
+        departmentId:
+          oneOf:
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
+        locationId:
+          $ref: '#/components/schemas/S3Id'
+          description: Phải là vị trí đang hoạt động có locationType=WAREHOUSE.
+        expectedReceiverId:
+          $ref: '#/components/schemas/S3Id'
+          description: Bắt buộc là NVQLTS có quyền asset.recovery.receive.
+        expectedHandoverAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        note:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    S4PatchRecovery:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        departmentId:
+          oneOf:
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
+        locationId:
+          $ref: '#/components/schemas/S3Id'
+        expectedReceiverId:
+          $ref: '#/components/schemas/S3Id'
+        expectedHandoverAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        note:
+          type:
+            - string
+            - 'null'
+          maxLength: 1000
+    S4DeliverRecovery:
+      type: object
+      additionalProperties: false
+      required:
+        - handoverBy
+        - expectedHandoverAt
+      properties:
+        handoverBy:
+          $ref: '#/components/schemas/S3Id'
+        expectedHandoverAt:
+          type: string
+          format: date-time
+    S4CancelMovement:
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        exceptionCategory:
+          $ref: '#/components/schemas/S4ExceptionCategory'
+        physicalVerification:
+          $ref: '#/components/schemas/S4PhysicalVerification'
+    S4ReconcileMovement:
+      type: object
+      additionalProperties: false
+      required:
+        - verifiedAtSource
+        - observedCondition
+        - note
+      properties:
+        verifiedAtSource:
+          type: boolean
+          const: true
+        observedCondition:
+          type: string
+          enum:
+            - GOOD
+            - DEGRADED
+            - BROKEN
+            - UNKNOWN
+        note:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    S4LocationChange:
+      type: object
+      additionalProperties: false
+      required:
+        - locationId
+        - reason
+      properties:
+        locationId:
+          $ref: '#/components/schemas/S3Id'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    S4MovementTicket:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/S3Id'
+        visibility:
+          type: string
+          enum:
+            - FULL
+            - PERSONAL
+        businessState:
+          $ref: '#/components/schemas/S4BusinessState'
+        transactionCode:
+          type: string
+        transactionType:
+          type: string
+          enum:
+            - ALLOCATION
+            - TRANSFER
+            - RECOVERY
+            - LOCATION_CHANGE
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - PENDING
+            - COMPLETED
+            - CANCELLED
+        allocationType:
+          type:
+            - string
+            - 'null'
+        reason:
+          type:
+            - string
+            - 'null'
+        createdBy:
+          $ref: '#/components/schemas/S3Id'
+        handoverBy:
+          type:
+            - string
+            - 'null'
+        expectedReceiverId:
+          type:
+            - string
+            - 'null'
+        respondedBy:
+          type:
+            - string
+            - 'null'
+        receivedBy:
+          type:
+            - string
+            - 'null'
+        completedBy:
+          type:
+            - string
+            - 'null'
+        receiptResult:
+          type:
+            - string
+            - 'null'
+          enum:
+            - RECEIVED
+            - NOT_RECEIVED
+            - null
+        receiptNote:
+          type:
+            - string
+            - 'null'
+        expectedHandoverAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        respondedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        receivedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        completedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        inspection:
+          type:
+            - object
+            - 'null'
+        reconciliation:
+          type:
+            - object
+            - 'null'
+        cancellation:
+          type:
+            - object
+            - 'null'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        assetId:
+          type:
+            - string
+            - 'null'
+        assetCode:
+          type:
+            - string
+            - 'null'
+        assetName:
+          type:
+            - string
+            - 'null'
+        asset:
+          type:
+            - object
+            - 'null'
+        from:
+          type:
+            - object
+            - 'null'
+        to:
+          type:
+            - object
+            - 'null'
+        designatedRecipient:
+          type:
+            - object
+            - 'null'
+        conditionAfter:
+          type:
+            - string
+            - 'null'
+        items:
+          type: array
+          items:
+            type: object
+    S4MovementTicketResponse:
+      type: object
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/S4MovementTicket'
+    S4MovementListResponse:
+      type: object
+      required:
+        - success
+        - data
+        - pagination
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/S4MovementTicket'
+        pagination:
+          $ref: '#/components/schemas/S3Pagination'
+    S4EligibleAssetListResponse:
+      type: object
+      required:
+        - success
+        - data
+        - pagination
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            type: object
+        pagination:
+          $ref: '#/components/schemas/S3Pagination'
+    S4MovementHistoryResponse:
+      type: object
+      required:
+        - success
+        - data
+        - pagination
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: object
+          required:
+            - assetCode
+            - namesAreCurrent
+            - history
+          properties:
+            assetCode:
+              type: string
+            namesAreCurrent:
+              type: boolean
+              const: true
+            history:
+              type: array
+              items:
+                $ref: '#/components/schemas/S4MovementTicket'
+        pagination:
+          $ref: '#/components/schemas/S3Pagination'
+    S4OptionsResponse:
+      type: object
+      required:
+        - success
+        - data
+        - pagination
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            oneOf:
+              - $ref: '#/components/schemas/S4UserOption'
+              - $ref: '#/components/schemas/S4DepartmentOption'
+              - $ref: '#/components/schemas/S4LocationOption'
+              - $ref: '#/components/schemas/S4WarehouseOption'
+        pagination:
+          $ref: '#/components/schemas/S3Pagination'
+    S4UserOption:
+      type: object
+      additionalProperties: false
+      required: [id, fullName, departmentId]
+      properties:
+        id:
+          $ref: '#/components/schemas/S3Id'
+        fullName:
+          type: string
+        departmentId:
+          type: [string, 'null']
+    S4DepartmentOption:
+      type: object
+      additionalProperties: false
+      required: [id, departmentCode, departmentName, parentId]
+      properties:
+        id:
+          $ref: '#/components/schemas/S3Id'
+        departmentCode:
+          type: string
+        departmentName:
+          type: string
+        parentId:
+          type: [string, 'null']
+          description: Null when the parent is outside this permission's scope.
+    S4LocationOption:
+      type: object
+      additionalProperties: false
+      required: [id, locationCode, locationName, locationType, parentId]
+      properties:
+        id:
+          $ref: '#/components/schemas/S3Id'
+        locationCode:
+          type: string
+        locationName:
+          type: string
+        locationType:
+          type: [string, 'null']
+        parentId:
+          type: [string, 'null']
+          description: Null when the parent is inactive or outside this permission's scope.
+    S4WarehouseOption:
+      type: object
+      additionalProperties: false
+      required: [id, locationCode, locationName, locationType]
+      properties:
+        id:
+          $ref: '#/components/schemas/S3Id'
+        locationCode:
+          type: string
+        locationName:
+          type: string
+        locationType:
+          type: string
+          const: WAREHOUSE
   examples:
     S3IndividualAllocationRequest:
       summary: Phân bổ cá nhân (mặc định SUBMIT)
