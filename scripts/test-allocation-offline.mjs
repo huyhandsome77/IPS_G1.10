@@ -10,7 +10,7 @@ delete env.SECURITY_TEST_DATABASE_URL;
 delete env.SECURITY_ALLOW_DB_WRITES;
 const files = readdirSync(new URL('../tests/allocation/', import.meta.url))
   .filter((name) => name.endsWith('.test.mjs')).sort().map((name) => `tests/allocation/${name}`);
-const result = spawnSync(process.execPath, ['--test', ...files, 'prisma/deployment-safety.test.mjs'], {
+const result = spawnSync(process.execPath, ['--test', ...files, 'tests/movement/movement.unit.test.mjs', 'prisma/deployment-safety.test.mjs'], {
   cwd: root, env, stdio: 'inherit',
 });
 if (result.error) console.error('Offline test runner could not start.');

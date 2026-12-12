@@ -2,7 +2,7 @@ import { AppError } from "../errors";
 
 export const MOVEMENT_PERMISSION_STATUS = "RESERVED_NOT_ENABLED" as const;
 
-export const MOVEMENT_RESERVED_PERMISSIONS = [
+export const MOVEMENT_ENABLED_PERMISSIONS = [
   "asset.transfer.read",
   "asset.transfer.create",
   "asset.transfer.update",
@@ -17,17 +17,23 @@ export const MOVEMENT_RESERVED_PERMISSIONS = [
   "asset.recovery.receive",
   "asset.relocation.create",
   "asset.movement.history.read",
-  "asset.retirement.create",
   "asset.movement.reconcile",
 ] as const;
 
+// Remains strictly RESERVED_NOT_ENABLED until retirement API + guards are implemented.
+export const MOVEMENT_RESERVED_PERMISSIONS = [
+  "asset.retirement.create",
+] as const;
+
+export type EnabledMovementPermission = typeof MOVEMENT_ENABLED_PERMISSIONS[number];
 export type ReservedMovementPermission = typeof MOVEMENT_RESERVED_PERMISSIONS[number];
+export type MovementPermissionCode = EnabledMovementPermission | ReservedMovementPermission;
 export type MovementCanonicalRole = "NVQLTS" | "NVKT" | "NPT" | "NQL";
-export type MovementScope = "ALL" | "DEPARTMENT_TREE" | "DEPARTMENT" | "SELF";
+export type MovementScope = "ALL" | "DEPARTMENT_TREE" | "DEPARTMENT" | "LOCATION_TREE" | "LOCATION" | "SELF";
 
 export interface MovementPermissionSpec {
-  readonly code: ReservedMovementPermission;
-  readonly status: typeof MOVEMENT_PERMISSION_STATUS;
+  readonly code: MovementPermissionCode;
+  readonly status: "ENABLED" | typeof MOVEMENT_PERMISSION_STATUS;
   readonly eligibleRoles: readonly MovementCanonicalRole[];
   readonly allowedScopesByRole: Readonly<Partial<Record<MovementCanonicalRole, readonly MovementScope[]>>>;
   readonly requiresSourceAndDestination: boolean;
@@ -43,7 +49,7 @@ const MANAGER_ONLY_ROLES: readonly MovementCanonicalRole[] = Object.freeze(["NVQ
 const FULL_AND_PERSONAL: readonly ("FULL" | "PERSONAL")[] = Object.freeze(["FULL", "PERSONAL"]);
 const FULL_ONLY: readonly ("FULL" | "PERSONAL")[] = Object.freeze(["FULL"]);
 const PERSONAL_ONLY: readonly ("FULL" | "PERSONAL")[] = Object.freeze(["PERSONAL"]);
-const FULL_SCOPES: readonly MovementScope[] = Object.freeze(["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "SELF"]);
+const FULL_SCOPES: readonly MovementScope[] = Object.freeze(["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]);
 const SELF_ONLY: readonly MovementScope[] = Object.freeze(["SELF"]);
 
 const READ_SCOPES_BY_ROLE: Readonly<Partial<Record<MovementCanonicalRole, readonly MovementScope[]>>> = Object.freeze({
@@ -58,14 +64,14 @@ const MANAGER_ONLY_SCOPES: Readonly<Partial<Record<MovementCanonicalRole, readon
 });
 
 export const MOVEMENT_CONTRACT = Object.freeze({
-  status: MOVEMENT_PERMISSION_STATUS,
+  status: "PARTIALLY_ENABLED" as const,
   noSubstituteReceipt: true as const,
   receiptActorCondition: "actorId === expectedReceiverId" as const,
   adminEligible: false as const,
-  permissions: Object.freeze<Record<ReservedMovementPermission, MovementPermissionSpec>>({
+  permissions: Object.freeze<Record<MovementPermissionCode, MovementPermissionSpec>>({
     "asset.transfer.read": Object.freeze({
       code: "asset.transfer.read",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: ALL_BUSINESS_ROLES,
       allowedScopesByRole: READ_SCOPES_BY_ROLE,
       requiresSourceAndDestination: true,
@@ -75,47 +81,47 @@ export const MOVEMENT_CONTRACT = Object.freeze({
     }),
     "asset.transfer.create": Object.freeze({
       code: "asset.transfer.create",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
       supportsVisibility: FULL_ONLY,
       noSubstituteReceipt: true,
-      businessRule: "Chỉ NVQLTS lập điều chuyển cho tài sản đang sử dụng, đổi người phụ trách, có quyền nguồn và đích.",
+      businessRule: "Chỉ NVQLTS lập điều chuyển cho tài sản đang sử dụng, đổi trách nhiệm quản lý, có quyền nguồn và đích.",
     }),
     "asset.transfer.update": Object.freeze({
       code: "asset.transfer.update",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
       supportsVisibility: FULL_ONLY,
       noSubstituteReceipt: true,
-      businessRule: "Chỉ NVQLTS sửa phiếu điều chuyển ở trạng thái Chờ bàn giao, không đổi tài sản.",
+      businessRule: "Chỉ NVQLTS sửa phiếu điều chuyển ở trạng thái Chờ bàn giao (DRAFT), không đổi tài sản.",
     }),
     "asset.transfer.cancel": Object.freeze({
       code: "asset.transfer.cancel",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
       supportsVisibility: FULL_ONLY,
       noSubstituteReceipt: true,
-      businessRule: "Chỉ NVQLTS hủy phiếu điều chuyển hợp lệ với lý do bắt buộc.",
+      businessRule: "Chỉ NVQLTS hủy phiếu điều chuyển hợp lệ (DRAFT hoặc hủy ngoại lệ PENDING) với lý do bắt buộc.",
     }),
     "asset.transfer.deliver": Object.freeze({
       code: "asset.transfer.deliver",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
       supportsVisibility: FULL_ONLY,
       noSubstituteReceipt: true,
-      businessRule: "Chỉ NVQLTS ghi nhận đã giao phiếu điều chuyển ở trạng thái Chờ bàn giao.",
+      businessRule: "Chỉ NVQLTS ghi nhận đã giao phiếu điều chuyển ở trạng thái Chờ bàn giao (DRAFT -> PENDING).",
     }),
     "asset.transfer.receive": Object.freeze({
       code: "asset.transfer.receive",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: ALL_BUSINESS_ROLES,
       allowedScopesByRole: READ_SCOPES_BY_ROLE,
       requiresSourceAndDestination: false,
@@ -126,7 +132,7 @@ export const MOVEMENT_CONTRACT = Object.freeze({
     }),
     "asset.recovery.read": Object.freeze({
       code: "asset.recovery.read",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: ALL_BUSINESS_ROLES,
       allowedScopesByRole: READ_SCOPES_BY_ROLE,
       requiresSourceAndDestination: true,
@@ -136,7 +142,7 @@ export const MOVEMENT_CONTRACT = Object.freeze({
     }),
     "asset.recovery.create": Object.freeze({
       code: "asset.recovery.create",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
@@ -146,37 +152,37 @@ export const MOVEMENT_CONTRACT = Object.freeze({
     }),
     "asset.recovery.update": Object.freeze({
       code: "asset.recovery.update",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
       supportsVisibility: FULL_ONLY,
       noSubstituteReceipt: true,
-      businessRule: "Chỉ NVQLTS sửa phiếu thu hồi ở trạng thái Chờ bàn giao, không đổi tài sản.",
+      businessRule: "Chỉ NVQLTS sửa phiếu thu hồi ở trạng thái Chờ bàn giao (DRAFT), không đổi tài sản.",
     }),
     "asset.recovery.cancel": Object.freeze({
       code: "asset.recovery.cancel",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
       supportsVisibility: FULL_ONLY,
       noSubstituteReceipt: true,
-      businessRule: "Chỉ NVQLTS hủy phiếu thu hồi hợp lệ với lý do bắt buộc.",
+      businessRule: "Chỉ NVQLTS hủy phiếu thu hồi hợp lệ (DRAFT hoặc hủy ngoại lệ PENDING) với lý do bắt buộc.",
     }),
     "asset.recovery.deliver": Object.freeze({
       code: "asset.recovery.deliver",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
       supportsVisibility: FULL_ONLY,
       noSubstituteReceipt: true,
-      businessRule: "Chỉ NVQLTS ghi nhận đã giao phiếu thu hồi.",
+      businessRule: "Chỉ NVQLTS ghi nhận đã giao phiếu thu hồi (DRAFT -> PENDING).",
     }),
     "asset.recovery.receive": Object.freeze({
       code: "asset.recovery.receive",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: false,
@@ -187,7 +193,7 @@ export const MOVEMENT_CONTRACT = Object.freeze({
     }),
     "asset.relocation.create": Object.freeze({
       code: "asset.relocation.create",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
@@ -198,7 +204,7 @@ export const MOVEMENT_CONTRACT = Object.freeze({
     }),
     "asset.movement.history.read": Object.freeze({
       code: "asset.movement.history.read",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: ALL_BUSINESS_ROLES,
       allowedScopesByRole: READ_SCOPES_BY_ROLE,
       requiresSourceAndDestination: true,
@@ -214,11 +220,11 @@ export const MOVEMENT_CONTRACT = Object.freeze({
       requiresSourceAndDestination: true,
       supportsVisibility: FULL_ONLY,
       noSubstituteReceipt: true,
-      businessRule: "Chỉ NVQLTS ngừng sử dụng tài sản chưa phân bổ, không người phụ trách, có nơi lưu giữ và lý do/căn cứ.",
+      businessRule: "Chỉ NVQLTS ngừng sử dụng tài sản chưa phân bổ, không người phụ trách, có nơi lưu giữ và lý do/căn cứ (RESERVED_NOT_ENABLED).",
     }),
     "asset.movement.reconcile": Object.freeze({
       code: "asset.movement.reconcile",
-      status: MOVEMENT_PERMISSION_STATUS,
+      status: "ENABLED",
       eligibleRoles: MANAGER_ONLY_ROLES,
       allowedScopesByRole: MANAGER_ONLY_SCOPES,
       requiresSourceAndDestination: true,
@@ -230,13 +236,18 @@ export const MOVEMENT_CONTRACT = Object.freeze({
 });
 
 const RESERVED_SET: ReadonlySet<string> = new Set(MOVEMENT_RESERVED_PERMISSIONS);
+const ENABLED_SET: ReadonlySet<string> = new Set(MOVEMENT_ENABLED_PERMISSIONS);
 
 export function isReservedMovementPermission(code: string): code is ReservedMovementPermission {
   return RESERVED_SET.has(code);
 }
 
+export function isEnabledMovementPermission(code: string): code is EnabledMovementPermission {
+  return ENABLED_SET.has(code);
+}
+
 /**
- * Mandatory receipt-identity guard prepared for FR-03 transfer/recovery receipt integration.
+ * Mandatory receipt-identity guard enforced on FR-03 transfer/recovery receipt APIs.
  * Enforces no-substitute receipt even though database schema can persist received_by != expected_receiver_id.
  */
 export function assertMovementReceiptActorMatchesExpected(

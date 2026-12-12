@@ -14,9 +14,13 @@
     "db:check": "node --env-file=.env prisma/check.mjs",
     "test:offline": "node scripts/test-allocation-offline.mjs",
     "test:postgres": "node --test tests/allocation/postgres.test.mjs tests/allocation/auth-rbac-postgres.test.mjs",
-    "test:authorization": "node --test tests/allocation/backend-authorization.test.mjs tests/allocation/backend-authorization-postgres.test.mjs",
+    "test:authorization": "node --test tests/allocation/backend-authorization.test.mjs tests/allocation/backend-authorization-postgres.test.mjs tests/allocation/location-scope.test.mjs tests/allocation/location-scope-postgres.test.mjs",
     "test:authorization:http": "node scripts/test-authorization-http.mjs",
-    "test:authorization:nonowner": "node scripts/test-authorization-http.mjs --nonowner"
+    "test:authorization:nonowner": "node scripts/test-authorization-http.mjs --nonowner",
+    "test:movement:migration": "node --test tests/movement/migration.test.mjs tests/movement/migration-extension.test.mjs",
+    "test:movement": "node --test tests/movement/movement.unit.test.mjs tests/movement/movement-postgres.test.mjs",
+    "test:movement:http": "node scripts/test-movement-http.mjs",
+    "test:movement:nonowner": "node scripts/test-movement-http.mjs --nonowner"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

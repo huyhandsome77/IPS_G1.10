@@ -52,12 +52,12 @@ test('OpenAPI local references resolve, component schemas compile and asset oper
   walk(specification);
   for (const name of Object.keys(specification.components.schemas)) validator.compile({ $ref: `${schemaId}#/components/schemas/${name}` });
   for (const [path, item] of Object.entries(specification.paths)) {
-    if (!/^\/api\/(assets|allocations|handovers)(\/|$)/.test(path)) continue;
+    if (!/^\/api\/(assets|allocations|handovers|transfers|recoveries|movements)(\/|$)/.test(path)) continue;
     for (const [method, operation] of Object.entries(item)) {
       if (!['get', 'post', 'patch', 'delete'].includes(method)) continue;
       assert.deepEqual(operation.security, [{ SupabaseBearer: [] }]);
       assert.ok(!operation.parameters?.some((p) => p.name === 'x-user-id'));
     }
   }
-  assert.ok(!Object.keys(specification.paths).some((path) => path.endsWith('/cancel')));
+  assert.ok(!Object.keys(specification.paths).some((path) => /^\/api\/(allocations|handovers)\/.*\/cancel$/.test(path)));
 });

@@ -145,6 +145,7 @@ export function analyzeAuthorizationInventory(snapshot, contract = DEFAULT_CONTR
     const permissionCode = g.permissionCode;
     const scopeType = g.scopeType;
     const departmentId = g.departmentId !== null && g.departmentId !== undefined ? String(g.departmentId) : null;
+    const locationId = g.locationId !== null && g.locationId !== undefined ? String(g.locationId) : null;
 
     if (!grantsByRole[roleCode]) {
       grantsByRole[roleCode] = {
@@ -166,7 +167,32 @@ export function analyzeAuthorizationInventory(snapshot, contract = DEFAULT_CONTR
     const rpActive = isRowCurrentlyActive({ isActive: g.rolePermissionIsActive, revokedAt: g.rolePermissionRevokedAt, expiresAt: g.rolePermissionExpiresAt }, nowMs);
     const psgActive = isRowCurrentlyActive({ isActive: g.grantIsActive, revokedAt: g.grantRevokedAt, expiresAt: g.grantExpiresAt }, nowMs);
     const deptActive = departmentId === null ? true : Boolean(g.departmentIsActive);
-    const chainActive = userActive && roleActive && permActive && urActive && rpActive && psgActive && deptActive;
+    const locActive = locationId === null ? true : Boolean(g.locationIsActive);
+    const chainActive = userActive && roleActive && permActive && urActive && rpActive && psgActive && deptActive && locActive;
+
+    const malformedTarget =
+      (departmentId !== null && locationId !== null) ||
+      (['ALL', 'SELF'].includes(scopeType) && (departmentId !== null || locationId !== null)) ||
+      (['DEPARTMENT', 'DEPARTMENT_TREE'].includes(scopeType) && (departmentId === null || locationId !== null)) ||
+      (['LOCATION', 'LOCATION_TREE'].includes(scopeType) && (locationId === null || departmentId !== null));
+
+    if (malformedTarget) {
+      bucket.invalidContractGrants++;
+      findings.push({
+        code: 'MALFORMED_SCOPE_GRANT',
+        severity: chainActive ? 'CRITICAL' : 'HIGH',
+        grantId: String(g.grantId),
+        userId: String(g.userId),
+        roleCode,
+        permissionCode,
+        scopeType,
+        departmentId,
+        locationId,
+        activeInDb: chainActive,
+        detail: `Grant #${g.grantId} violates scope target invariants (scopeType=${scopeType}, departmentId=${departmentId}, locationId=${locationId}).`,
+      });
+      continue;
+    }
 
     if (!chainActive) {
       bucket.staleGrants++;
@@ -178,6 +204,7 @@ export function analyzeAuthorizationInventory(snapshot, contract = DEFAULT_CONTR
       if (!rpActive) reasons.push('inactive_or_revoked_or_expired_role_permission');
       if (!psgActive) reasons.push('inactive_or_revoked_or_expired_grant');
       if (!deptActive) reasons.push('inactive_scope_department');
+      if (!locActive) reasons.push('inactive_scope_location');
       findings.push({
         code: 'STALE_GRANT',
         severity: 'MEDIUM',
@@ -187,6 +214,7 @@ export function analyzeAuthorizationInventory(snapshot, contract = DEFAULT_CONTR
         permissionCode,
         scopeType,
         departmentId,
+        ...(locationId !== null ? { locationId } : {}),
         reasons,
         detail: `Grant #${g.grantId} is inactive/stale (${reasons.join(', ')}).`,
       });
@@ -336,6 +364,7 @@ export function analyzeAuthorizationInventory(snapshot, contract = DEFAULT_CONTR
         userId: String(g.userId),
         scopeType,
         departmentId,
+        ...(locationId !== null ? { locationId } : {}),
       });
     }
   }
@@ -403,6 +432,8 @@ export async function collectDatabaseInventory(datasourceUrl, makeClient = (url)
           g.scope_type AS "scopeType",
           g.department_id AS "departmentId",
           d.is_active AS "departmentIsActive",
+          g.location_id AS "locationId",
+          l.is_active AS "locationIsActive",
           g.is_active AS "grantIsActive",
           g.revoked_at AS "grantRevokedAt",
           g.expires_at AS "grantExpiresAt"
@@ -413,6 +444,7 @@ export async function collectDatabaseInventory(datasourceUrl, makeClient = (url)
         JOIN public.permissions p ON p.id = rp.permission_id
         JOIN public.users u ON u.id = ur.user_id
         LEFT JOIN public.departments d ON d.id = g.department_id
+        LEFT JOIN public.locations l ON l.id = g.location_id
         ORDER BY g.id ASC`;
       return analyzeAuthorizationInventory({ roles, permissions, grants }, DEFAULT_CONTRACT);
     }, { maxWait: 10000, timeout: 30000 });

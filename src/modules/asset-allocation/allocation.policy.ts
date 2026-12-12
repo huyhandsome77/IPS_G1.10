@@ -60,16 +60,21 @@ export class RbacAllocationPolicy implements AllocationPolicy {
     permission: Permission,
     departmentId: bigint | null,
     selfAssigned: boolean,
-    sourceDepartmentId?: bigint | null
+    sourceDepartmentId?: bigint | null,
+    locationId?: bigint | null,
+    sourceLocationId?: bigint | null
   ) {
     const scope = await loadScopes(db, this.grants, userId, permission);
     const user = await db.user.findFirst({ where: { id: userId, isActive: true }, select: { id: true } });
     if (!user) throw new AppError("Authority user is not active.", 403, "AUTHORITY_FORBIDDEN");
+    const locations = scope.locations ?? [];
     if (
       !scope.all &&
       !(selfAssigned && scope.self) &&
       !(departmentId !== null && scope.departments.includes(departmentId)) &&
-      !(sourceDepartmentId != null && scope.departments.includes(sourceDepartmentId))
+      !(sourceDepartmentId != null && scope.departments.includes(sourceDepartmentId)) &&
+      !(locationId != null && locations.includes(locationId)) &&
+      !(sourceLocationId != null && locations.includes(sourceLocationId))
     ) {
       throw new AppError("Permission scope does not cover this assignment.", 403, "AUTHORITY_FORBIDDEN");
     }
@@ -80,11 +85,11 @@ export class RbacAllocationPolicy implements AllocationPolicy {
     _actorId: bigint,
     recipientId: bigint,
     departmentId: bigint | null,
-    _locationId: bigint,
+    locationId: bigint,
     allocationType: string,
     context?: AuthorityContext
   ) {
-    await this.authority(db, recipientId, "asset.handover.receive", departmentId, true);
+    await this.authority(db, recipientId, "asset.handover.receive", departmentId, true, undefined, locationId);
     if (!context || context.custodianId !== recipientId || context.departmentId !== departmentId) {
       throw new AppError("Assignment context is required.", 403, "AUTHORITY_FORBIDDEN");
     }
@@ -102,12 +107,24 @@ export class RbacAllocationPolicy implements AllocationPolicy {
       await this.authority(db, handoverId, "asset.handover.deliver", null, false);
     }
     if (!context) throw new AppError("Handover context is required.", 403, "AUTHORITY_FORBIDDEN");
-    const asset = await db.asset.findFirst({ where: { id: context.assetId, deletedAt: null }, select: { departmentId: true, custodianId: true } });
+    const asset = await db.asset.findFirst({
+      where: { id: context.assetId, deletedAt: null },
+      select: { departmentId: true, locationId: true, custodianId: true },
+    });
     if (!asset) throw new AppError("Handover asset is not available.", 403, "AUTHORITY_FORBIDDEN");
     // Fail closed: request-supplied handoverBy never proves SELF ownership.
     // SELF only covers a deliverer who is already the persisted current custodian of the asset.
     const isCurrentCustodian = asset.custodianId !== null && asset.custodianId === handoverId;
-    await this.authority(db, handoverId, "asset.handover.deliver", context.departmentId, isCurrentCustodian, asset.departmentId);
+    await this.authority(
+      db,
+      handoverId,
+      "asset.handover.deliver",
+      context.departmentId,
+      isCurrentCustodian,
+      asset.departmentId,
+      context.locationId,
+      asset.locationId
+    );
   }
 }
 

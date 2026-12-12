@@ -17,7 +17,7 @@ const user = { select: { id: true, fullName: true } } as const;
 const department = { select: { id: true, departmentName: true } } as const;
 const location = { select: { id: true, locationName: true } } as const;
 export const transactionInclude = {
-  creator: user, handover: user, responder: user, receiver: user, completer: user,
+  creator: user, handover: user, expectedReceiver: user, responder: user, receiver: user, completer: user,
   items: { orderBy: { id: "asc" }, include: {
     asset: { select: { id: true, assetCode: true, assetName: true, serialNumber: true,
       lifecycleStatus: true, conditionStatus: true,
@@ -86,7 +86,7 @@ function projectItemForView(
       asset: canReadAsset ? i.asset : null,
       from,
       to,
-      designatedRecipient: i.toCustodian,
+      designatedRecipient: t.expectedReceiver ?? i.toCustodian,
       conditionAfter: i.conditionAfter,
       note: i.note,
       warnings: canReadAsset ? warnings(i.asset.conditionStatus) : [],
@@ -97,7 +97,7 @@ function projectItemForView(
   // Never expose nested current asset profile, redacted department metadata,
   // unrelated source/destination details, or sensitive notes.
   const isSourceCustodian = actorId !== undefined && i.fromCustodianId === actorId;
-  const isRecipient = actorId !== undefined && i.toCustodianId === actorId;
+  const isRecipient = actorId !== undefined && (i.toCustodianId === actorId || t.expectedReceiverId === actorId);
   const isDeliverer = actorId !== undefined && t.handoverBy === actorId;
 
   const from = isSourceCustodian
@@ -128,7 +128,7 @@ function projectItemForView(
     asset: null,
     from,
     to,
-    designatedRecipient: isRecipient || isDeliverer ? i.toCustodian : null,
+    designatedRecipient: isRecipient || isDeliverer ? (t.expectedReceiver ?? i.toCustodian) : null,
     conditionAfter: i.conditionAfter,
     note: null,
     warnings: [],
@@ -147,7 +147,8 @@ export function mapTransaction(t: TransactionEntity, options?: TransactionViewOp
   const isPersonal = visibility === "PERSONAL";
   const isRecipientOrResponder =
     actorId !== undefined &&
-    (t.respondedBy === actorId ||
+    (t.expectedReceiverId === actorId ||
+      t.respondedBy === actorId ||
       t.receivedBy === actorId ||
       (rawItem !== null && rawItem.toCustodianId === actorId));
   const isDeliverer = actorId !== undefined && t.handoverBy === actorId;
