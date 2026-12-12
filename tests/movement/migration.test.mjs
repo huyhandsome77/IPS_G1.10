@@ -7,11 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { PrismaClient } from '@prisma/client';
-import { CURRENT_MIGRATIONS } from '../../prisma/deployment-safety.mjs';
+import { CURRENT_MIGRATIONS, SPRINT4_MIGRATIONS } from '../../prisma/deployment-safety.mjs';
 
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const movement = '20261208000000_add_asset_movement_sprint4';
 const url = process.env.SPRINT4_TEST_DATABASE_URL;
 const runtimeUrl = process.env.SPRINT4_RUNTIME_DATABASE_URL;
 const configured = Boolean(url || runtimeUrl || process.env.SPRINT4_ALLOW_DB_WRITES);
@@ -44,10 +43,16 @@ test('Sprint 4: real PostgreSQL migration, preservation, constraints and content
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   };
   const snapshot = async () => {
+    const excluded = {
+      locations: `ARRAY['department_id']`,
+      asset_transactions: `ARRAY['expected_receiver_id','reconciled_by','reconciled_at','reconcile_note','cancelled_by','cancelled_at','cancel_reason','exception_category']`,
+      asset_transaction_items: `ARRAY['inspected_by','inspected_at','inspection_result','inspection_note']`,
+    };
     const result = {};
     for (const table of ['assets', 'asset_transactions', 'asset_transaction_items', 'asset_histories', 'users', 'departments', 'locations']) {
       // Fixed internal table names only; no user interpolation.
-      result[table] = await admin.$queryRawUnsafe(`SELECT to_jsonb(t) - 'expected_receiver_id' AS row FROM public.${table} t ORDER BY id`);
+      const strip = excluded[table] ? ` - ${excluded[table]}` : '';
+      result[table] = await admin.$queryRawUnsafe(`SELECT to_jsonb(t)${strip} AS row FROM public.${table} t ORDER BY id`);
     }
     return result;
   };
@@ -89,8 +94,9 @@ test('Sprint 4: real PostgreSQL migration, preservation, constraints and content
       await admin.$executeRawUnsafe(`CREATE POLICY sprint4_test_runtime ON public.${table} FOR ALL TO ips_runtime USING (true) WITH CHECK (true)`);
     }
     department = await db.department.create({ data: { departmentCode: 'S4', departmentName: 'S4' } });
-    location = await db.location.create({ data: { locationCode: 'S4-FROM', locationName: 'Source' } });
-    destination = await db.location.create({ data: { locationCode: 'S4-TO', locationName: 'Destination' } });
+    // Raw SQL for tables gaining columns in Migrations #7/#8 while running on the 6-migration baseline.
+    [location] = await db.$queryRaw`INSERT INTO public.locations (location_code, location_name) VALUES ('S4-FROM', 'Source') RETURNING id`;
+    [destination] = await db.$queryRaw`INSERT INTO public.locations (location_code, location_name) VALUES ('S4-TO', 'Destination') RETURNING id`;
     const user = name => db.user.create({ data: { fullName: name, username: name, email: `${name}@example.invalid` } });
     actor = await user('s4-actor'); expected = await user('s4-expected'); actual = await user('s4-actual');
     const category = await db.assetCategory.create({ data: { categoryCode: 'S4', categoryName: 'S4' } });
@@ -104,15 +110,19 @@ test('Sprint 4: real PostgreSQL migration, preservation, constraints and content
       VALUES ('S3-BASELINE', 'ALLOCATION', 'COMPLETED', ${actor.id}, ${actor.id}, now(), 'INDIVIDUAL',
        'RECEIVED', ${actor.id}, now(), ${actor.id}, now(), ${actor.id}, now())`;
     const [baseline] = await db.$queryRaw`SELECT id FROM public.asset_transactions WHERE transaction_code = 'S3-BASELINE'`;
-    await item(db, baseline.id);
+    await db.$executeRaw`INSERT INTO public.asset_transaction_items
+      (transaction_id, asset_id, from_department_id, to_department_id, from_location_id, to_location_id,
+       from_custodian_id, to_custodian_id, condition_after)
+      VALUES (${baseline.id}, ${asset.id}, ${department.id}, ${department.id}, ${location.id}, ${destination.id},
+       ${actor.id}, ${expected.id}, 'BROKEN')`;
     await db.assetHistory.create({ data: { assetId: asset.id, changedBy: actor.id, eventType: 'ALLOCATED',
       referenceType: 'ASSET_TRANSACTION', referenceId: baseline.id, oldValue: '{"lifecycleStatus":"IN_STOCK"}', newValue: '{"lifecycleStatus":"IN_USE"}' } });
     const before = await snapshot();
-    await t.test('full 6-migration baseline upgrades; all Sprint 3 rows remain identical', async () => {
+    await t.test('full 6-migration baseline upgrades through Sprint 4; all Sprint 3 rows remain identical', async () => {
       deploy(join(root, 'prisma/schema.prisma'));
       assert.deepEqual(await snapshot(), before);
       const rows = await admin.$queryRaw`SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name`;
-      assert.deepEqual(rows.map(r => r.migration_name), [...CURRENT_MIGRATIONS, movement]);
+      assert.deepEqual(rows.map(r => r.migration_name), [...SPRINT4_MIGRATIONS]);
       assert.equal((await db.assetTransaction.findUniqueOrThrow({ where: { id: baseline.id } })).expectedReceiverId, null);
       deploy(join(root, 'prisma/schema.prisma')); // already applied: no-op, not raw SQL replay
     });

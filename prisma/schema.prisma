@@ -26,6 +26,7 @@ model Department {
   parent                Department?            @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   children              Department[]           @relation("DepartmentTree")
   users                 User[]
+  locations             Location[]
   assets                Asset[]
   transactionItemsFrom  AssetTransactionItem[] @relation("AssetTransactionItemFromDepartment")
   transactionItemsTo    AssetTransactionItem[] @relation("AssetTransactionItemToDepartment")
@@ -36,23 +37,28 @@ model Department {
 }
 
 model Location {
-  id                   BigInt                 @id @default(autoincrement())
-  parentId             BigInt?                @map("parent_id")
-  locationCode         String                 @unique(map: "locations_location_code_key") @map("location_code") @db.VarChar(50)
-  locationName         String                 @map("location_name") @db.VarChar(150)
-  locationType         String?                @map("location_type") @db.VarChar(50)
-  address              String?                @db.Text
-  isActive             Boolean                @default(true) @map("is_active")
-  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  // A self relation does not prevent multi-level cycles; validate tree edits in a transaction.
-  parent               Location?              @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  children             Location[]             @relation("LocationTree")
-  assets               Asset[]
-  transactionItemsFrom AssetTransactionItem[] @relation("AssetTransactionItemFromLocation")
-  transactionItemsTo   AssetTransactionItem[] @relation("AssetTransactionItemToLocation")
+  id                    BigInt                 @id @default(autoincrement())
+  parentId              BigInt?                @map("parent_id")
+  departmentId          BigInt?                @map("department_id")
+  locationCode          String                 @unique(map: "locations_location_code_key") @map("location_code") @db.VarChar(50)
+  locationName          String                 @map("location_name") @db.VarChar(150)
+  // SQL CHECK: WAREHOUSE, ROOM, AREA, or NULL.
+  locationType          String?                @map("location_type") @db.VarChar(50)
+  address               String?                @db.Text
+  isActive              Boolean                @default(true) @map("is_active")
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  // SQL CHECK prevents direct self-parent; validate multi-level cycles in a transaction.
+  parent                Location?              @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children              Location[]             @relation("LocationTree")
+  department            Department?            @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assets                Asset[]
+  transactionItemsFrom  AssetTransactionItem[] @relation("AssetTransactionItemFromLocation")
+  transactionItemsTo    AssetTransactionItem[] @relation("AssetTransactionItemToLocation")
+  permissionScopeGrants PermissionScopeGrant[]
 
   @@index([parentId], map: "locations_parent_id_idx")
+  @@index([departmentId], map: "locations_department_id_idx")
   @@map("locations")
 }
 
@@ -80,11 +86,14 @@ model User {
   completedAssetTransactions AssetTransaction[]     @relation("AssetTransactionCompleter")
   receivedAssetTransactions  AssetTransaction[]     @relation("AssetTransactionReceiver")
   expectedAssetTransactions  AssetTransaction[]     @relation("AssetTransactionExpectedReceiver")
-  handoverAssetTransactions  AssetTransaction[]     @relation("AssetTransactionHandover")
-  respondedAssetTransactions AssetTransaction[]     @relation("AssetTransactionResponder")
-  transactionItemsFrom       AssetTransactionItem[] @relation("AssetTransactionItemFromCustodian")
-  transactionItemsTo         AssetTransactionItem[] @relation("AssetTransactionItemToCustodian")
-  userRoles                  UserRole[]
+  handoverAssetTransactions   AssetTransaction[]     @relation("AssetTransactionHandover")
+  respondedAssetTransactions  AssetTransaction[]     @relation("AssetTransactionResponder")
+  reconciledAssetTransactions AssetTransaction[]     @relation("AssetTransactionReconciler")
+  cancelledAssetTransactions  AssetTransaction[]     @relation("AssetTransactionCanceller")
+  transactionItemsFrom        AssetTransactionItem[] @relation("AssetTransactionItemFromCustodian")
+  transactionItemsTo          AssetTransactionItem[] @relation("AssetTransactionItemToCustodian")
+  inspectedTransactionItems   AssetTransactionItem[] @relation("AssetTransactionItemInspector")
+  userRoles                   UserRole[]
 
   @@index([departmentId], map: "users_department_id_idx")
   @@map("users")
@@ -158,8 +167,10 @@ model PermissionScopeGrant {
   userRoleId       BigInt         @map("user_role_id")
   rolePermissionId BigInt         @map("role_permission_id")
   roleId           BigInt         @map("role_id")
+  // SQL CHECK: ALL, DEPARTMENT_TREE, DEPARTMENT, LOCATION_TREE, LOCATION, SELF.
   scopeType        String         @map("scope_type") @db.VarChar(20)
   departmentId     BigInt?        @map("department_id")
+  locationId       BigInt?        @map("location_id")
   isActive         Boolean        @default(true) @map("is_active")
   revokedAt        DateTime?      @map("revoked_at") @db.Timestamptz(6)
   expiresAt        DateTime?      @map("expires_at") @db.Timestamptz(6)
@@ -168,8 +179,10 @@ model PermissionScopeGrant {
   userRole         UserRole       @relation(fields: [userRoleId, roleId], references: [id, roleId], onDelete: Restrict, onUpdate: Cascade, map: "psg_user_role_binding_fkey")
   rolePermission   RolePermission @relation(fields: [rolePermissionId, roleId], references: [id, roleId], onDelete: Restrict, onUpdate: Cascade, map: "psg_role_permission_binding_fkey")
   department       Department?    @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "psg_department_id_fkey")
+  location         Location?      @relation(fields: [locationId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "psg_location_id_fkey")
 
-  // Partial indexes, NULLS NOT DISTINCT, scope shape and expiry CHECKs are SQL-only.
+  // Partial indexes (psg_department_id_idx, psg_location_id_idx), NULLS NOT DISTINCT, scope shape,
+  // mutual exclusivity (department_id vs location_id) and expiry CHECKs are SQL-only.
   @@index([rolePermissionId, roleId], map: "psg_role_permission_binding_idx")
   @@map("permission_scope_grants")
 }
@@ -357,6 +370,17 @@ model AssetTransaction {
   receiptNote        String?   @map("receipt_note") @db.Text
   respondedBy        BigInt?   @map("responded_by")
   respondedAt        DateTime? @map("responded_at") @db.Timestamptz(6)
+  // SQL CHECK: reconciliation metadata requires status=CANCELLED and receipt_result=NOT_RECEIVED.
+  reconciledBy       BigInt?   @map("reconciled_by")
+  reconciledAt       DateTime? @map("reconciled_at") @db.Timestamptz(6)
+  reconcileNote      String?   @map("reconcile_note") @db.Text
+  // SQL CHECK: cancellation metadata requires status=CANCELLED and receipt_result IS NULL;
+  // mutually exclusive with reconciliation metadata.
+  cancelledBy        BigInt?   @map("cancelled_by")
+  cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason       String?   @map("cancel_reason") @db.Text
+  // SQL CHECK: RECEIVER_LOCKED, RECEIVER_PERMISSION_REVOKED, RECEIVER_INELIGIBLE, or NULL.
+  exceptionCategory  String?   @map("exception_category") @db.VarChar(40)
 
   creator          User                   @relation("AssetTransactionCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
   completer        User?                  @relation("AssetTransactionCompleter", fields: [completedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -364,30 +388,41 @@ model AssetTransaction {
   expectedReceiver User?                  @relation("AssetTransactionExpectedReceiver", fields: [expectedReceiverId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   handover         User?                  @relation("AssetTransactionHandover", fields: [handoverBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
   responder        User?                  @relation("AssetTransactionResponder", fields: [respondedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reconciler       User?                  @relation("AssetTransactionReconciler", fields: [reconciledBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  canceller        User?                  @relation("AssetTransactionCanceller", fields: [cancelledBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
   // Keep 1-N; the Sprint 3 single-asset submission limit belongs in business validation.
   items            AssetTransactionItem[]
 
+  // SQL-only partial index: asset_transactions_exception_category_idx (WHERE exception_category IS NOT NULL).
   @@index([transactionType, status], map: "asset_transactions_transaction_type_status_idx")
   @@index([createdAt], map: "asset_transactions_created_at_idx")
   @@index([expectedReceiverId], map: "asset_transactions_expected_receiver_id_idx")
+  @@index([reconciledBy], map: "asset_transactions_reconciled_by_idx")
+  @@index([cancelledBy], map: "asset_transactions_cancelled_by_idx")
   @@map("asset_transactions")
 }
 
 model AssetTransactionItem {
-  id               BigInt   @id @default(autoincrement())
-  transactionId    BigInt   @map("transaction_id")
-  assetId          BigInt   @map("asset_id")
-  fromDepartmentId BigInt?  @map("from_department_id")
-  toDepartmentId   BigInt?  @map("to_department_id")
-  fromLocationId   BigInt?  @map("from_location_id")
-  toLocationId     BigInt?  @map("to_location_id")
-  fromCustodianId  BigInt?  @map("from_custodian_id")
-  toCustodianId    BigInt?  @map("to_custodian_id")
-  note             String?  @db.Text
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id               BigInt    @id @default(autoincrement())
+  transactionId    BigInt    @map("transaction_id")
+  assetId          BigInt    @map("asset_id")
+  fromDepartmentId BigInt?   @map("from_department_id")
+  toDepartmentId   BigInt?   @map("to_department_id")
+  fromLocationId   BigInt?   @map("from_location_id")
+  toLocationId     BigInt?   @map("to_location_id")
+  fromCustodianId  BigInt?   @map("from_custodian_id")
+  toCustodianId    BigInt?   @map("to_custodian_id")
+  note             String?   @db.Text
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   // SQL CHECK: GOOD, DEGRADED, BROKEN, UNKNOWN, or NULL.
   // Observation at handover only; never automatically overwrite Asset.conditionStatus.
-  conditionAfter   String?  @map("condition_after") @db.VarChar(20)
+  conditionAfter   String?   @map("condition_after") @db.VarChar(20)
+  // Item-level physical inspection before transfer handover (DEGRADED / UNKNOWN).
+  // SQL CHECK: ELIGIBLE_FOR_TRANSFER, NOT_ELIGIBLE, or NULL.
+  inspectedBy      BigInt?   @map("inspected_by")
+  inspectedAt      DateTime? @map("inspected_at") @db.Timestamptz(6)
+  inspectionResult String?   @map("inspection_result") @db.VarChar(30)
+  inspectionNote   String?   @map("inspection_note") @db.Text
 
   transaction    AssetTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   asset          Asset            @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -397,8 +432,10 @@ model AssetTransactionItem {
   toLocation     Location?        @relation("AssetTransactionItemToLocation", fields: [toLocationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   fromCustodian  User?            @relation("AssetTransactionItemFromCustodian", fields: [fromCustodianId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   toCustodian    User?            @relation("AssetTransactionItemToCustodian", fields: [toCustodianId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  inspector      User?            @relation("AssetTransactionItemInspector", fields: [inspectedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@unique([transactionId, assetId], map: "asset_transaction_items_transaction_id_asset_id_key")
   @@index([assetId], map: "asset_transaction_items_asset_id_idx")
+  @@index([inspectedBy], map: "asset_transaction_items_inspected_by_idx")
   @@map("asset_transaction_items")
 }
