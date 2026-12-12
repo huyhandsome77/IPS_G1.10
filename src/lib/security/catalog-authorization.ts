@@ -4,7 +4,7 @@ import { AppError } from "../errors";
 import { prisma } from "../../app/api/_lib/prisma";
 import { allocationPolicy, type AllocationPolicy } from "../../modules/asset-allocation/allocation.policy";
 import type { Prisma } from "@prisma/client";
-import type { SecurityDb } from "./grants";
+import { isPermissionEnabled, type SecurityDb } from "./grants";
 
 export type CatalogPermission = "category.read" | "category.create" | "model.read" | "model.create";
 const CATALOG_AUTH_BRAND = Symbol("CatalogAuthorization");
@@ -38,6 +38,9 @@ export async function requireCatalogAuthorization<P extends CatalogPermission>(
   permission: P,
   policy: AllocationPolicy = allocationPolicy
 ): Promise<CatalogAuthorization<P>> {
+  if (policy === allocationPolicy && !isPermissionEnabled(permission)) {
+    throw new AppError("Permission is disabled by authorization policy.", 403, "FORBIDDEN");
+  }
   const access = await policy.authorize(db, actorId, permission);
   if (!access || !access.assets || typeof access.assets !== "object" || Object.keys(access.assets).length !== 0) {
     throw new AppError("Catalog access requires ALL scope.", 403, "FORBIDDEN");

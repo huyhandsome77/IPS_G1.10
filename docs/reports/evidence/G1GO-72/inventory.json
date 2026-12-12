@@ -1,0 +1,5183 @@
+{
+  "mode": "READ_ONLY_INVENTORY",
+  "generatedAt": "2026-12-10T06:15:11.944Z",
+  "contractVersion": "1.0.0",
+  "summary": {
+    "rolesCount": 6,
+    "permissionsCount": 18,
+    "grantsCount": 527,
+    "findingsCount": 180,
+    "criticalFindings": 120,
+    "highFindings": 48,
+    "recommendationsCount": 128
+  },
+  "roles": [
+    {
+      "id": "6",
+      "roleCode": "NVQLTS",
+      "roleName": "Nhan vien quan ly tai san",
+      "isActive": true,
+      "canonicalRole": "NVQLTS",
+      "classification": "CANONICAL"
+    },
+    {
+      "id": "7",
+      "roleCode": "ASSET_MANAGER",
+      "roleName": "Asset Manager alias",
+      "isActive": true,
+      "canonicalRole": "NVQLTS",
+      "classification": "APPROVED_ALIAS"
+    },
+    {
+      "id": "8",
+      "roleCode": "NVKT",
+      "roleName": "Nhan vien ky thuat",
+      "isActive": true,
+      "canonicalRole": "NVKT",
+      "classification": "CANONICAL"
+    },
+    {
+      "id": "9",
+      "roleCode": "NPT",
+      "roleName": "Nguoi phu trach",
+      "isActive": true,
+      "canonicalRole": "NPT",
+      "classification": "CANONICAL"
+    },
+    {
+      "id": "10",
+      "roleCode": "NQL",
+      "roleName": "Nguoi quan ly",
+      "isActive": true,
+      "canonicalRole": "NQL",
+      "classification": "CANONICAL"
+    },
+    {
+      "id": "11",
+      "roleCode": "ADMIN",
+      "roleName": "Quan tri vien",
+      "isActive": true,
+      "canonicalRole": "ADMIN",
+      "classification": "CANONICAL"
+    }
+  ],
+  "permissions": [
+    {
+      "id": "3",
+      "permissionCode": "asset.allocation.create",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "4",
+      "permissionCode": "asset.read",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "5",
+      "permissionCode": "asset.create",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "6",
+      "permissionCode": "category.read",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "7",
+      "permissionCode": "model.read",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "8",
+      "permissionCode": "asset.allocation.read",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "10",
+      "permissionCode": "asset.allocation.update",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "11",
+      "permissionCode": "asset.allocation.represent",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "12",
+      "permissionCode": "asset.handover.read",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "13",
+      "permissionCode": "asset.handover.create",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "14",
+      "permissionCode": "asset.handover.deliver",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "15",
+      "permissionCode": "asset.handover.receive",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "16",
+      "permissionCode": "asset.allocation.history.read",
+      "isActive": true,
+      "classification": "ENABLED"
+    },
+    {
+      "id": "17",
+      "permissionCode": "asset.update",
+      "isActive": true,
+      "classification": "BLOCKED"
+    },
+    {
+      "id": "18",
+      "permissionCode": "asset.delete",
+      "isActive": true,
+      "classification": "BLOCKED"
+    },
+    {
+      "id": "19",
+      "permissionCode": "category.create",
+      "isActive": true,
+      "classification": "BLOCKED"
+    },
+    {
+      "id": "20",
+      "permissionCode": "model.create",
+      "isActive": true,
+      "classification": "BLOCKED"
+    },
+    {
+      "id": "21",
+      "permissionCode": "asset.allocation.cancel",
+      "isActive": true,
+      "classification": "BLOCKED"
+    }
+  ],
+  "grantsByRole": {
+    "NVQLTS": {
+      "canonicalRole": "NVQLTS",
+      "totalGrants": 194,
+      "effectiveGrants": 146,
+      "staleGrants": 8,
+      "invalidContractGrants": 40,
+      "scopesByPermission": {
+        "asset.read": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "14",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "7"
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "35",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "19"
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "71",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "33"
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.read": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.create": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "14",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "7"
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "35",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "19"
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "71",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "33"
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.update": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.handover.read": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.handover.create": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.handover.deliver": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.handover.receive": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.history.read": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.represent": [
+          {
+            "userId": "7",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "category.read": [
+          {
+            "userId": "7",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "model.read": [
+          {
+            "userId": "7",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "28",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "64",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "asset.create": [
+          {
+            "userId": "8",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "29",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "37",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "44",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "51",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "65",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "73",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "80",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ]
+      }
+    },
+    "NVKT": {
+      "canonicalRole": "NVKT",
+      "totalGrants": 64,
+      "effectiveGrants": 64,
+      "staleGrants": 0,
+      "invalidContractGrants": 0,
+      "scopesByPermission": {
+        "asset.read": [
+          {
+            "userId": "9",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "30",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "38",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "45",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "52",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "66",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "74",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "81",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "asset.allocation.read": [
+          {
+            "userId": "9",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "30",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "38",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "45",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "52",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "66",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "74",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "81",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "asset.handover.read": [
+          {
+            "userId": "9",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "30",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "38",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "45",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "52",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "66",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "74",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "81",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "asset.allocation.history.read": [
+          {
+            "userId": "9",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "30",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "38",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "45",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "52",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "66",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "74",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "81",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "asset.handover.receive": [
+          {
+            "userId": "9",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "30",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "38",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "45",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "52",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "66",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "74",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "81",
+            "scopeType": "SELF",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.represent": [
+          {
+            "userId": "9",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "5"
+          },
+          {
+            "userId": "30",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "17"
+          },
+          {
+            "userId": "38",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "45",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "52",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "66",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "31"
+          },
+          {
+            "userId": "74",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "81",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "category.read": [
+          {
+            "userId": "9",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "30",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "38",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "45",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "52",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "66",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "74",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "81",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "model.read": [
+          {
+            "userId": "9",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "30",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "38",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "45",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "52",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "66",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "74",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "81",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ]
+      }
+    },
+    "NPT": {
+      "canonicalRole": "NPT",
+      "totalGrants": 66,
+      "effectiveGrants": 58,
+      "staleGrants": 0,
+      "invalidContractGrants": 8,
+      "scopesByPermission": {
+        "asset.read": [
+          {
+            "userId": "10",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "31",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "39",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "46",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "53",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "67",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "75",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "82",
+            "scopeType": "SELF",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.read": [
+          {
+            "userId": "10",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "31",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "39",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "46",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "53",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "67",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "75",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "82",
+            "scopeType": "SELF",
+            "departmentId": null
+          }
+        ],
+        "asset.handover.read": [
+          {
+            "userId": "10",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "31",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "39",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "46",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "53",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "67",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "75",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "82",
+            "scopeType": "SELF",
+            "departmentId": null
+          }
+        ],
+        "asset.handover.receive": [
+          {
+            "userId": "10",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "31",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "39",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "46",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "53",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "67",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "75",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "82",
+            "scopeType": "SELF",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.history.read": [
+          {
+            "userId": "10",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "31",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "39",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "46",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "53",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "67",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "75",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "82",
+            "scopeType": "SELF",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.represent": [
+          {
+            "userId": "10",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "5"
+          },
+          {
+            "userId": "31",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "17"
+          },
+          {
+            "userId": "39",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "46",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "53",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "67",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "31"
+          },
+          {
+            "userId": "75",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "82",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "category.read": [
+          {
+            "userId": "39",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "46",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "53",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "75",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "82",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "model.read": [
+          {
+            "userId": "39",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "46",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "53",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "75",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "82",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ]
+      }
+    },
+    "NQL": {
+      "canonicalRole": "NQL",
+      "totalGrants": 64,
+      "effectiveGrants": 61,
+      "staleGrants": 3,
+      "invalidContractGrants": 0,
+      "scopesByPermission": {
+        "asset.read": [
+          {
+            "userId": "11",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "14",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "5"
+          },
+          {
+            "userId": "32",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "35",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "17"
+          },
+          {
+            "userId": "40",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "47",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "54",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "68",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "71",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "31"
+          },
+          {
+            "userId": "76",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "83",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "asset.allocation.read": [
+          {
+            "userId": "11",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "32",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "40",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "47",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "54",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "68",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "76",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "83",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "asset.handover.read": [
+          {
+            "userId": "11",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "32",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "40",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "47",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "54",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "68",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "76",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "83",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "asset.allocation.history.read": [
+          {
+            "userId": "11",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "5"
+          },
+          {
+            "userId": "32",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "17"
+          },
+          {
+            "userId": "40",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "47",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "54",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "68",
+            "scopeType": "DEPARTMENT_TREE",
+            "departmentId": "31"
+          },
+          {
+            "userId": "76",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "83",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "asset.handover.receive": [
+          {
+            "userId": "11",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "32",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "40",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "47",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "54",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "68",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "76",
+            "scopeType": "SELF",
+            "departmentId": null
+          },
+          {
+            "userId": "83",
+            "scopeType": "SELF",
+            "departmentId": null
+          }
+        ],
+        "asset.allocation.represent": [
+          {
+            "userId": "11",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "5"
+          },
+          {
+            "userId": "32",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "17"
+          },
+          {
+            "userId": "40",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "21"
+          },
+          {
+            "userId": "47",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "23"
+          },
+          {
+            "userId": "54",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "25"
+          },
+          {
+            "userId": "68",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "31"
+          },
+          {
+            "userId": "76",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "35"
+          },
+          {
+            "userId": "83",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "37"
+          }
+        ],
+        "category.read": [
+          {
+            "userId": "40",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "47",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "54",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "76",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "83",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ],
+        "model.read": [
+          {
+            "userId": "40",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "47",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "54",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "76",
+            "scopeType": "ALL",
+            "departmentId": null
+          },
+          {
+            "userId": "83",
+            "scopeType": "ALL",
+            "departmentId": null
+          }
+        ]
+      }
+    },
+    "ADMIN": {
+      "canonicalRole": "ADMIN",
+      "totalGrants": 120,
+      "effectiveGrants": 0,
+      "staleGrants": 0,
+      "invalidContractGrants": 120,
+      "scopesByPermission": {}
+    },
+    "ASSET_MANAGER": {
+      "canonicalRole": "NVQLTS",
+      "totalGrants": 19,
+      "effectiveGrants": 19,
+      "staleGrants": 0,
+      "invalidContractGrants": 0,
+      "scopesByPermission": {
+        "asset.read": [
+          {
+            "userId": "13",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "7"
+          },
+          {
+            "userId": "34",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "19"
+          },
+          {
+            "userId": "42",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "22"
+          },
+          {
+            "userId": "49",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "24"
+          },
+          {
+            "userId": "56",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "26"
+          },
+          {
+            "userId": "70",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "33"
+          },
+          {
+            "userId": "78",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "36"
+          },
+          {
+            "userId": "85",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "38"
+          }
+        ],
+        "asset.allocation.create": [
+          {
+            "userId": "13",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "7"
+          },
+          {
+            "userId": "34",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "19"
+          },
+          {
+            "userId": "42",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "22"
+          },
+          {
+            "userId": "49",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "24"
+          },
+          {
+            "userId": "56",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "26"
+          },
+          {
+            "userId": "70",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "33"
+          },
+          {
+            "userId": "78",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "36"
+          },
+          {
+            "userId": "85",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "38"
+          }
+        ],
+        "asset.allocation.read": [
+          {
+            "userId": "13",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "7"
+          },
+          {
+            "userId": "34",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "19"
+          },
+          {
+            "userId": "70",
+            "scopeType": "DEPARTMENT",
+            "departmentId": "33"
+          }
+        ]
+      }
+    }
+  },
+  "findings": [
+    {
+      "code": "APPROVED_ROLE_ALIAS",
+      "severity": "INFO",
+      "roleCode": "ASSET_MANAGER",
+      "canonicalRole": "NVQLTS",
+      "detail": "Role ASSET_MANAGER is mapped as an approved alias for NVQLTS; do not auto-rename on shared databases."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "24",
+      "userId": "7",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.update is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "25",
+      "userId": "7",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.delete",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.delete is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "26",
+      "userId": "7",
+      "roleCode": "NVQLTS",
+      "permissionCode": "category.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission category.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "27",
+      "userId": "7",
+      "roleCode": "NVQLTS",
+      "permissionCode": "model.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission model.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "28",
+      "userId": "7",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.allocation.cancel",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.allocation.cancel is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "DISALLOWED_ROLE_SCOPE",
+      "severity": "HIGH",
+      "grantId": "55",
+      "userId": "10",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "allowedScopes": [
+        "SELF"
+      ],
+      "activeInDb": true,
+      "detail": "Role NPT (NPT) grant asset.read has disallowed scope ALL (allowed: SELF)."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "63",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "64",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "65",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission category.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "66",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission model.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "67",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "68",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "69",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.update (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "70",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.represent (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "71",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "72",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "73",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.deliver (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "74",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.receive (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "75",
+      "userId": "12",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.history.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "76",
+      "userId": "13",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "77",
+      "userId": "13",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "84",
+      "userId": "15",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "reasons": [
+        "inactive_user"
+      ],
+      "detail": "Grant #84 is inactive/stale (inactive_user)."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "85",
+      "userId": "11",
+      "roleCode": "NQL",
+      "permissionCode": "asset.read",
+      "scopeType": "DEPARTMENT",
+      "departmentId": "8",
+      "reasons": [
+        "inactive_or_revoked_or_expired_grant",
+        "inactive_scope_department"
+      ],
+      "detail": "Grant #85 is inactive/stale (inactive_or_revoked_or_expired_grant, inactive_scope_department)."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "110",
+      "userId": "28",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.update is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "111",
+      "userId": "28",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.delete",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.delete is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "112",
+      "userId": "28",
+      "roleCode": "NVQLTS",
+      "permissionCode": "category.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission category.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "113",
+      "userId": "28",
+      "roleCode": "NVQLTS",
+      "permissionCode": "model.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission model.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "114",
+      "userId": "28",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.allocation.cancel",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.allocation.cancel is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "DISALLOWED_ROLE_SCOPE",
+      "severity": "HIGH",
+      "grantId": "141",
+      "userId": "31",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "allowedScopes": [
+        "SELF"
+      ],
+      "activeInDb": true,
+      "detail": "Role NPT (NPT) grant asset.read has disallowed scope ALL (allowed: SELF)."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "149",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "150",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "151",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission category.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "152",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission model.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "153",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "154",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "155",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.update (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "156",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.represent (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "157",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "158",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "159",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.deliver (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "160",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.receive (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "161",
+      "userId": "33",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.history.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "162",
+      "userId": "34",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "163",
+      "userId": "34",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "170",
+      "userId": "36",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "reasons": [
+        "inactive_user"
+      ],
+      "detail": "Grant #170 is inactive/stale (inactive_user)."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "171",
+      "userId": "32",
+      "roleCode": "NQL",
+      "permissionCode": "asset.read",
+      "scopeType": "DEPARTMENT",
+      "departmentId": "20",
+      "reasons": [
+        "inactive_or_revoked_or_expired_grant",
+        "inactive_scope_department"
+      ],
+      "detail": "Grant #171 is inactive/stale (inactive_or_revoked_or_expired_grant, inactive_scope_department)."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "185",
+      "userId": "37",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.update is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "186",
+      "userId": "37",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.delete",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.delete is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "187",
+      "userId": "37",
+      "roleCode": "NVQLTS",
+      "permissionCode": "category.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission category.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "188",
+      "userId": "37",
+      "roleCode": "NVQLTS",
+      "permissionCode": "model.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission model.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "189",
+      "userId": "37",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.allocation.cancel",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.allocation.cancel is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "DISALLOWED_ROLE_SCOPE",
+      "severity": "HIGH",
+      "grantId": "214",
+      "userId": "39",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "allowedScopes": [
+        "SELF"
+      ],
+      "activeInDb": true,
+      "detail": "Role NPT (NPT) grant asset.read has disallowed scope ALL (allowed: SELF)."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "215",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "216",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "217",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission category.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "218",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission model.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "219",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "220",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "221",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.update (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "222",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.represent (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "223",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "224",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "225",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.deliver (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "226",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.receive (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "227",
+      "userId": "41",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.history.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "228",
+      "userId": "42",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "229",
+      "userId": "42",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "232",
+      "userId": "43",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "reasons": [
+        "inactive_user"
+      ],
+      "detail": "Grant #232 is inactive/stale (inactive_user)."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "246",
+      "userId": "44",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.update is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "247",
+      "userId": "44",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.delete",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.delete is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "248",
+      "userId": "44",
+      "roleCode": "NVQLTS",
+      "permissionCode": "category.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission category.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "249",
+      "userId": "44",
+      "roleCode": "NVQLTS",
+      "permissionCode": "model.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission model.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "250",
+      "userId": "44",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.allocation.cancel",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.allocation.cancel is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "DISALLOWED_ROLE_SCOPE",
+      "severity": "HIGH",
+      "grantId": "275",
+      "userId": "46",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "allowedScopes": [
+        "SELF"
+      ],
+      "activeInDb": true,
+      "detail": "Role NPT (NPT) grant asset.read has disallowed scope ALL (allowed: SELF)."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "276",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "277",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "278",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission category.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "279",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission model.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "280",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "281",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "282",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.update (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "283",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.represent (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "284",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "285",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "286",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.deliver (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "287",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.receive (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "288",
+      "userId": "48",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.history.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "289",
+      "userId": "49",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "290",
+      "userId": "49",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "293",
+      "userId": "50",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "reasons": [
+        "inactive_user"
+      ],
+      "detail": "Grant #293 is inactive/stale (inactive_user)."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "307",
+      "userId": "51",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.update is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "308",
+      "userId": "51",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.delete",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.delete is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "309",
+      "userId": "51",
+      "roleCode": "NVQLTS",
+      "permissionCode": "category.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission category.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "310",
+      "userId": "51",
+      "roleCode": "NVQLTS",
+      "permissionCode": "model.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission model.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "311",
+      "userId": "51",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.allocation.cancel",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.allocation.cancel is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "DISALLOWED_ROLE_SCOPE",
+      "severity": "HIGH",
+      "grantId": "336",
+      "userId": "53",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "allowedScopes": [
+        "SELF"
+      ],
+      "activeInDb": true,
+      "detail": "Role NPT (NPT) grant asset.read has disallowed scope ALL (allowed: SELF)."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "337",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "338",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "339",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission category.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "340",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission model.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "341",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "342",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "343",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.update (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "344",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.represent (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "345",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "346",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "347",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.deliver (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "348",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.receive (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "349",
+      "userId": "55",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.history.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "350",
+      "userId": "56",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "351",
+      "userId": "56",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "354",
+      "userId": "57",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "reasons": [
+        "inactive_user"
+      ],
+      "detail": "Grant #354 is inactive/stale (inactive_user)."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "378",
+      "userId": "64",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.update is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "379",
+      "userId": "64",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.delete",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.delete is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "380",
+      "userId": "64",
+      "roleCode": "NVQLTS",
+      "permissionCode": "category.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission category.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "381",
+      "userId": "64",
+      "roleCode": "NVQLTS",
+      "permissionCode": "model.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission model.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "382",
+      "userId": "64",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.allocation.cancel",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.allocation.cancel is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "DISALLOWED_ROLE_SCOPE",
+      "severity": "HIGH",
+      "grantId": "409",
+      "userId": "67",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "allowedScopes": [
+        "SELF"
+      ],
+      "activeInDb": true,
+      "detail": "Role NPT (NPT) grant asset.read has disallowed scope ALL (allowed: SELF)."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "417",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "418",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "419",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission category.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "420",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission model.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "421",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "422",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "423",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.update (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "424",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.represent (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "425",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "426",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "427",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.deliver (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "428",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.receive (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "429",
+      "userId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.history.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "430",
+      "userId": "70",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "431",
+      "userId": "70",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "438",
+      "userId": "72",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "reasons": [
+        "inactive_user"
+      ],
+      "detail": "Grant #438 is inactive/stale (inactive_user)."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "439",
+      "userId": "68",
+      "roleCode": "NQL",
+      "permissionCode": "asset.read",
+      "scopeType": "DEPARTMENT",
+      "departmentId": "34",
+      "reasons": [
+        "inactive_or_revoked_or_expired_grant",
+        "inactive_scope_department"
+      ],
+      "detail": "Grant #439 is inactive/stale (inactive_or_revoked_or_expired_grant, inactive_scope_department)."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "453",
+      "userId": "73",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.update is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "454",
+      "userId": "73",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.delete",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.delete is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "455",
+      "userId": "73",
+      "roleCode": "NVQLTS",
+      "permissionCode": "category.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission category.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "456",
+      "userId": "73",
+      "roleCode": "NVQLTS",
+      "permissionCode": "model.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission model.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "457",
+      "userId": "73",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.allocation.cancel",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.allocation.cancel is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "DISALLOWED_ROLE_SCOPE",
+      "severity": "HIGH",
+      "grantId": "482",
+      "userId": "75",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "allowedScopes": [
+        "SELF"
+      ],
+      "activeInDb": true,
+      "detail": "Role NPT (NPT) grant asset.read has disallowed scope ALL (allowed: SELF)."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "483",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "484",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "485",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission category.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "486",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission model.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "487",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "488",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "489",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.update (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "490",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.represent (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "491",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "492",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "493",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.deliver (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "494",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.receive (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "495",
+      "userId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.history.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "496",
+      "userId": "78",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "497",
+      "userId": "78",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "500",
+      "userId": "79",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "reasons": [
+        "inactive_user"
+      ],
+      "detail": "Grant #500 is inactive/stale (inactive_user)."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "514",
+      "userId": "80",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.update is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "515",
+      "userId": "80",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.delete",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.delete is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "516",
+      "userId": "80",
+      "roleCode": "NVQLTS",
+      "permissionCode": "category.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission category.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "517",
+      "userId": "80",
+      "roleCode": "NVQLTS",
+      "permissionCode": "model.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission model.create is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "BLOCKED_PERMISSION_GRANT",
+      "severity": "HIGH",
+      "grantId": "518",
+      "userId": "80",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.allocation.cancel",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "Permission asset.allocation.cancel is BLOCKED by permission contract; grant is denied at runtime."
+    },
+    {
+      "code": "DISALLOWED_ROLE_SCOPE",
+      "severity": "HIGH",
+      "grantId": "543",
+      "userId": "82",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "allowedScopes": [
+        "SELF"
+      ],
+      "activeInDb": true,
+      "detail": "Role NPT (NPT) grant asset.read has disallowed scope ALL (allowed: SELF)."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "544",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "545",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "546",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission category.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "547",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission model.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "548",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "549",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "550",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.update (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "551",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.represent (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "552",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "553",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "554",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.deliver (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "555",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.handover.receive (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "556",
+      "userId": "84",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.history.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "557",
+      "userId": "85",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.read (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "ADMIN_BUSINESS_GRANT",
+      "severity": "CRITICAL",
+      "grantId": "558",
+      "userId": "85",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "activeInDb": true,
+      "detail": "ADMIN role holds business permission asset.allocation.create (ALL); stripped at runtime and must be revoked."
+    },
+    {
+      "code": "STALE_GRANT",
+      "severity": "MEDIUM",
+      "grantId": "561",
+      "userId": "86",
+      "roleCode": "NVQLTS",
+      "permissionCode": "asset.read",
+      "scopeType": "ALL",
+      "departmentId": null,
+      "reasons": [
+        "inactive_user"
+      ],
+      "detail": "Grant #561 is inactive/stale (inactive_user)."
+    }
+  ],
+  "recommendations": [
+    {
+      "action": "REPLACE_WITH_LEAST_PRIVILEGE_SCOPE",
+      "grantId": "55",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "allowedScopes": [
+        "SELF"
+      ],
+      "reason": "Scope ALL exceeds ceiling for NPT on asset.read."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "63",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "64",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "65",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "66",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "67",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "68",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "69",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "70",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "71",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "72",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "73",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "74",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "75",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "76",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "77",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REPLACE_WITH_LEAST_PRIVILEGE_SCOPE",
+      "grantId": "141",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "allowedScopes": [
+        "SELF"
+      ],
+      "reason": "Scope ALL exceeds ceiling for NPT on asset.read."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "149",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "150",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "151",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "152",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "153",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "154",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "155",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "156",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "157",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "158",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "159",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "160",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "161",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "162",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "163",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REPLACE_WITH_LEAST_PRIVILEGE_SCOPE",
+      "grantId": "214",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "allowedScopes": [
+        "SELF"
+      ],
+      "reason": "Scope ALL exceeds ceiling for NPT on asset.read."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "215",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "216",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "217",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "218",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "219",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "220",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "221",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "222",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "223",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "224",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "225",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "226",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "227",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "228",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "229",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REPLACE_WITH_LEAST_PRIVILEGE_SCOPE",
+      "grantId": "275",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "allowedScopes": [
+        "SELF"
+      ],
+      "reason": "Scope ALL exceeds ceiling for NPT on asset.read."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "276",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "277",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "278",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "279",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "280",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "281",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "282",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "283",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "284",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "285",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "286",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "287",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "288",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "289",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "290",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REPLACE_WITH_LEAST_PRIVILEGE_SCOPE",
+      "grantId": "336",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "allowedScopes": [
+        "SELF"
+      ],
+      "reason": "Scope ALL exceeds ceiling for NPT on asset.read."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "337",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "338",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "339",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "340",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "341",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "342",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "343",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "344",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "345",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "346",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "347",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "348",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "349",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "350",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "351",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REPLACE_WITH_LEAST_PRIVILEGE_SCOPE",
+      "grantId": "409",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "allowedScopes": [
+        "SELF"
+      ],
+      "reason": "Scope ALL exceeds ceiling for NPT on asset.read."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "417",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "418",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "419",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "420",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "421",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "422",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "423",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "424",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "425",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "426",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "427",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "428",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "429",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "430",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "431",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REPLACE_WITH_LEAST_PRIVILEGE_SCOPE",
+      "grantId": "482",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "allowedScopes": [
+        "SELF"
+      ],
+      "reason": "Scope ALL exceeds ceiling for NPT on asset.read."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "483",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "484",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "485",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "486",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "487",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "488",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "489",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "490",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "491",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "492",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "493",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "494",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "495",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "496",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "497",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REPLACE_WITH_LEAST_PRIVILEGE_SCOPE",
+      "grantId": "543",
+      "roleCode": "NPT",
+      "permissionCode": "asset.read",
+      "allowedScopes": [
+        "SELF"
+      ],
+      "reason": "Scope ALL exceeds ceiling for NPT on asset.read."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "544",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "545",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "546",
+      "roleCode": "ADMIN",
+      "permissionCode": "category.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "547",
+      "roleCode": "ADMIN",
+      "permissionCode": "model.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "548",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "549",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "550",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.update",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "551",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.represent",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "552",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "553",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "554",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.deliver",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "555",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.handover.receive",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "556",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.history.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "557",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.read",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    },
+    {
+      "action": "REVOKE_GRANT",
+      "grantId": "558",
+      "roleCode": "ADMIN",
+      "permissionCode": "asset.allocation.create",
+      "reason": "ADMIN must never hold FR-01..FR-03 business permissions."
+    }
+  ],
+  "guardrails": {
+    "readOnly": true,
+    "autoGrantAll": false,
+    "autoApply": false,
+    "autoRenameRoles": false
+  }
+}

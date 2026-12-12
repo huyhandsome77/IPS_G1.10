@@ -56,7 +56,7 @@ export function createAllocationController(service: AllocationService = allocati
     };
   return {
     assetSearch: endpoint("asset.read", async (actor, req) => paginated(await service.searchAssets(actor, AssetSearchSchema.parse(query(req))))),
-    eligible: endpoint("asset.allocation.read", async (actor, req) => paginated(await service.eligible(actor, EligibleQuerySchema.parse(query(req))))),
+    eligible: endpoint("asset.allocation.create", async (actor, req) => paginated(await service.eligible(actor, EligibleQuerySchema.parse(query(req))))),
     create: endpoint("asset.allocation.create", async (actor, req) => successResponse(await service.create(actor, CreateAllocationSchema.parse(await body(req))), "Allocation created.", 201)),
     list: endpoint("asset.allocation.read", async (actor, req) => paginated(await service.list(actor, AllocationQuerySchema.parse(query(req))))),
     detail: endpoint("asset.allocation.read", async (actor, _req, ctx) => successResponse(await service.detail(actor, BigInt(IdSchema.parse((await ctx.params).id))))),

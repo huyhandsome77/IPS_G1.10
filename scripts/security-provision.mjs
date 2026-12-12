@@ -5,11 +5,29 @@ import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { resolveDeploymentTarget, safeFailureMessage } from '../prisma/deployment-safety.mjs';
 
-// Reviewed permission catalog, never role-name based authorization.
-export const CODES = ['asset.read', 'asset.create', 'asset.update', 'asset.delete', 'category.read', 'category.create',
-  'model.read', 'model.create', 'asset.allocation.read', 'asset.allocation.create', 'asset.allocation.update',
-  'asset.allocation.represent', 'asset.handover.read', 'asset.handover.create', 'asset.handover.deliver',
-  'asset.handover.receive', 'asset.allocation.history.read'];
+const contract = JSON.parse(
+  readFileSync(new URL('../src/lib/security/permission-contract.json', import.meta.url), 'utf8')
+);
+
+const ROLE_ALIAS_MAP = new Map();
+for (const [canonicalRole, spec] of Object.entries(contract.roles)) {
+  ROLE_ALIAS_MAP.set(canonicalRole, canonicalRole);
+  for (const alias of spec.aliases ?? []) {
+    ROLE_ALIAS_MAP.set(alias, canonicalRole);
+  }
+}
+
+export function resolveContractRole(roleCode) {
+  return ROLE_ALIAS_MAP.get(roleCode) ?? null;
+}
+
+// Reviewed active permission catalog from permission-contract.json.
+// Excludes blocked actions (asset.update, asset.delete, category.create, model.create,
+// asset.allocation.cancel) and all RESERVED_NOT_ENABLED FR-03 permissions.
+export const CODES = Object.entries(contract.permissions)
+  .filter(([, meta]) => meta.status === 'ENABLED')
+  .map(([code]) => code);
+
 export function validateProvision(input) {
   if (!input || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.authUserId ?? '') ||
       !/^[A-Z][A-Z0-9_]{0,49}$/.test(input.roleCode ?? '') || typeof input.roleName !== 'string' || !input.roleName.trim() || input.roleName.length > 150 ||
@@ -18,6 +36,14 @@ export function validateProvision(input) {
   if (Object.keys(input).some(key => !['userId','authUserId','roleCode','roleName','grants'].includes(key))) throw new Error('Unknown provisioning field.');
   if (input.userId !== undefined && (typeof input.userId !== 'string' || !/^[1-9]\d{0,18}$/.test(input.userId) || BigInt(input.userId) > 9223372036854775807n))
     throw new Error('Invalid internal user ID.');
+  const canonicalRole = resolveContractRole(input.roleCode);
+  if (!canonicalRole) {
+    throw new Error('Role code is not allowed by permission contract.');
+  }
+  const rolePolicy = contract.roles[canonicalRole];
+  if (!rolePolicy?.businessRole) {
+    throw new Error('Role cannot be provisioned with business permissions.');
+  }
   input.authUserId = input.authUserId.toLowerCase();
   const seen = new Set();
   for (const grant of input.grants) {
@@ -26,9 +52,12 @@ export function validateProvision(input) {
       throw new Error('Grant expiry must be a future timestamp with timezone.');
     const departmental = ['DEPARTMENT', 'DEPARTMENT_TREE'].includes(grant.scope);
     if (!CODES.includes(grant.permission) || !['ALL', 'SELF', 'DEPARTMENT', 'DEPARTMENT_TREE'].includes(grant.scope) ||
-        (departmental ? (typeof grant.departmentId !== 'string' || !/^[1-9]\d{0,18}$/.test(grant.departmentId) || BigInt(grant.departmentId) > 9223372036854775807n) : grant.departmentId != null) ||
-        (['asset.create', 'category.read', 'category.create', 'model.read', 'model.create'].includes(grant.permission) && grant.scope !== 'ALL'))
+        (departmental ? (typeof grant.departmentId !== 'string' || !/^[1-9]\d{0,18}$/.test(grant.departmentId) || BigInt(grant.departmentId) > 9223372036854775807n) : grant.departmentId != null))
       throw new Error('Invalid permission/scope combination.');
+    const allowedScopes = rolePolicy.allowedPermissions?.[grant.permission];
+    if (!Array.isArray(allowedScopes) || !allowedScopes.includes(grant.scope)) {
+      throw new Error('Grant exceeds role permission contract ceiling.');
+    }
     const key = JSON.stringify([grant.permission, grant.scope, grant.departmentId ?? null]);
     if (seen.has(key)) throw new Error('Duplicate grant.');
     seen.add(key);
@@ -78,7 +107,7 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.length < 1 || args.length > 2 || (args[1] && args[1] !== '--apply')) throw new Error('Usage: security-provision.mjs plan.json [--apply]');
   const input = validateProvision(JSON.parse(readFileSync(resolve(args[0]), 'utf8').replace(/^\uFEFF/, '')));
-  if (!args.includes('--apply')) { console.log(JSON.stringify({ mode: 'DRY_RUN', userId: input.userId ?? null, authUserId: input.authUserId, roleCode: input.roleCode, grants: input.grants }, null, 2)); return; }
+  if (!args.includes('--apply')) { console.log(JSON.stringify({ mode: 'DRY_RUN', userId: input.userId ?? null, authUserId: input.authUserId, roleCode: input.roleCode, canonicalRole: resolveContractRole(input.roleCode), grants: input.grants }, null, 2)); return; }
   const target = resolveDeploymentTarget(process.env);
   const db = new PrismaClient({ datasourceUrl: target.connectionString, log: [] });
   try {
@@ -98,9 +127,12 @@ const SAFE_PROVISION_ERRORS = new Set([
   'Invalid provisioning identity/role/grants.',
   'Unknown provisioning field.',
   'Invalid internal user ID.',
+  'Role code is not allowed by permission contract.',
+  'Role cannot be provisioned with business permissions.',
   'Unknown grant field.',
   'Grant expiry must be a future timestamp with timezone.',
   'Invalid permission/scope combination.',
+  'Grant exceeds role permission contract ceiling.',
   'Duplicate grant.',
   'Active internal user mapping is required.',
   'Create/review the active internal user mapping before granting permissions.',

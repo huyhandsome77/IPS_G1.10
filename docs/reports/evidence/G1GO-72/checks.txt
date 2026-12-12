@@ -1,0 +1,106 @@
+=== COMMAND: npx prisma validate ===
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+The schema at prisma\schema.prisma is valid 🚀
+EXIT_CODE=0
+
+=== COMMAND: npx prisma generate ===
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\node_modules\@prisma\client in 141ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+EXIT_CODE=0
+
+=== COMMAND: npm run typecheck ===
+
+> ips_g1.10@0.1.0 typecheck
+> next typegen && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+EXIT_CODE=0
+
+=== COMMAND: npm run lint ===
+
+> ips_g1.10@0.1.0 lint
+> eslint
+EXIT_CODE=0
+
+=== COMMAND: npm run build ===
+
+> ips_g1.10@0.1.0 build
+> prisma generate && next build
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\node_modules\@prisma\client in 149ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env
+✓ Running next.config.ts took 41ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1762ms
+  Running TypeScript ...
+  Finished TypeScript in 1893ms ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/27) ...
+  Generating static pages using 15 workers (6/27)
+  Generating static pages using 15 workers (13/27)
+  Generating static pages using 15 workers (20/27)
+✓ Generating static pages using 15 workers (27/27) in 600ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /allocations
+├   /allocations/[id]
+│ └ ◐ /allocations/[id]
+├ ○ /allocations/new
+├ ƒ /api/allocations
+├ ƒ /api/allocations/[id]
+├ ƒ /api/allocations/options
+├ ƒ /api/assets
+├ ƒ /api/assets/[id]
+├ ƒ /api/assets/[id]/allocation-history
+├ ƒ /api/assets/eligible-for-allocation
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/refresh
+├ ƒ /api/categories
+├ ƒ /api/categories/[id]
+├ ƒ /api/docs
+├ ƒ /api/handovers
+├ ƒ /api/handovers/[id]
+├ ƒ /api/handovers/[id]/receipt
+├ ƒ /api/health/db
+├ ƒ /api/models
+├ ƒ /api/models/[id]
+├ ○ /assets
+├   /assets/[id]
+│ └ ◐ /assets/[id]
+├ ○ /assets/new
+├ ○ /handovers
+├   /handovers/[id]
+│ └ ◐ /handovers/[id]
+├ ○ /handovers/history
+└ ○ /handovers/new
+
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+EXIT_CODE=0

@@ -100,16 +100,17 @@ test('Logout uses the current JWT and local scope; me returns permission-specifi
 });
 test('Database grant adapter uses its supplied client, exact parameters, all effective edges and shared locks', async () => {
   let sql; let params;
-  const tx = { $queryRaw: async (parts, ...values) => { sql = parts.join('?'); params = values; return [{ scope: 'DEPARTMENT', departmentId: 3n }]; } };
+  const tx = { $queryRaw: async (parts, ...values) => { sql = parts.join('?'); params = values; return [{ roleCode: 'NVQLTS', scope: 'DEPARTMENT', departmentId: 3n }]; } };
   const result = await databaseGrantSource.load(tx, 15n, 'asset.read');
   assert.deepEqual(params, [15n, 'asset.read']);
+  assert.ok(sql.includes('r.role_code AS "roleCode"'));
   for (const table of ['user_roles', 'role_permissions', 'roles', 'permissions', 'users']) assert.ok(sql.includes('public.' + table));
   for (const alias of ['ur', 'rp', 'g']) {
     assert.ok(sql.includes(alias + '.revoked_at IS NULL'));
     assert.ok(sql.includes(alias + '.expires_at > statement_timestamp()'));
   }
   assert.match(sql, /FOR SHARE OF g, ur, rp, r, p, u/);
-  assert.deepEqual(result, [{ permission: 'asset.read', scope: 'DEPARTMENT', departmentId: 3n }]);
+  assert.deepEqual(result, [{ permission: 'asset.read', scope: 'DEPARTMENT', roleCode: 'NVQLTS', departmentId: 3n }]);
   assert.deepEqual(await databaseGrantSource.load({ $queryRaw: async () => [] }, 15n, 'asset.read'), []);
 });
 test('Missing permission tables and connectivity failures deny without leaking SQL', async () => {
@@ -118,10 +119,11 @@ test('Missing permission tables and connectivity failures deny without leaking S
   await assert.rejects(databaseGrantSource.load({ $queryRaw: async () => { throw new Error('database password must not leak'); } }, 1n, 'asset.read'), { statusCode: 503, code: 'AUTHORIZATION_UNAVAILABLE' });
 });
 test('Persisted scope grants retain exact permission separation and SELF read restrictions', async () => {
-  const db = { $queryRaw: async (_parts, _id, permission) => permission === 'asset.read' ? [{ scope: 'SELF', departmentId: null }] : [],
+  const db = { $queryRaw: async (_parts, _id, permission) => permission === 'asset.read' ? [{ roleCode: 'NPT', scope: 'SELF', departmentId: null }] : [],
     user: { findFirst: async () => ({ id: 15n }) } };
   const policy = new RbacAllocationPolicy(databaseGrantSource);
-  const read = await policy.authorize(db, 15n, 'asset.read'); assert.deepEqual(read.assets, { OR: [{ custodianId: 15n }] });
+  const read = await policy.authorize(db, 15n, 'asset.read');
+  assert.deepEqual(read.assets, { OR: [{ AND: [{ custodianId: { not: null } }, { custodianId: 15n }] }] });
   await assert.rejects(policy.authorize(db, 15n, 'asset.create'), { code: 'FORBIDDEN' });
 });
 test('Profile creation requires ALL and profile mutations revalidate action scope after the row lock', async () => {
@@ -164,14 +166,26 @@ test('Security deploy history requires all five baseline checksums and no confli
   await assert.rejects(deploySecurity({ env, apply: true, preflight: async () => ({ pending: [...CURRENT_MIGRATIONS] }), spawn: () => { spawned = true; }, log() {} }), { code: 'LOCAL_CHAIN_MISMATCH' });
   assert.equal(spawned, false);
 });
-test('Provisioning accepts only explicit valid scopes and never reserved cancellation or role bypass', async () => {
-  const input = { authUserId: '00000000-0000-4000-8000-000000000001', roleCode: 'ADMIN', roleName: 'Administrator', grants: [{ permission: 'asset.read', scope: 'SELF' }] };
+test('Provisioning accepts only explicit valid scopes, enforces role contract and rejects blocked/ADMIN grants', async () => {
+  const input = { authUserId: '00000000-0000-4000-8000-000000000001', roleCode: 'NPT', roleName: 'Nguoi phu trach', grants: [{ permission: 'asset.read', scope: 'SELF' }] };
   assert.equal(validateProvision(input), input);
-  for (const grants of [[{ permission: 'asset.allocation.cancel', scope: 'ALL' }], [{ permission: 'asset.create', scope: 'SELF' }],
-    [{ permission: 'asset.read', scope: 'DEPARTMENT' }], [{ permission: 'asset.read', scope: 'ALL', departmentId: '3' }]])
+  // ADMIN and unknown roles must never be provisioned with business permissions.
+  for (const roleCode of ['ADMIN', 'UNKNOWN_ROLE']) {
+    assert.throws(() => validateProvision({ ...input, roleCode }), /contract|business/);
+  }
+  // NPT cannot be provisioned with ALL/DEPARTMENT asset.read or allocation create; blocked actions are rejected even for NVQLTS.
+  for (const grants of [[{ permission: 'asset.read', scope: 'ALL' }], [{ permission: 'asset.read', scope: 'DEPARTMENT', departmentId: '3' }],
+    [{ permission: 'asset.allocation.create', scope: 'SELF' }]]) {
     assert.throws(() => validateProvision({ ...input, grants }));
+  }
+  const manager = { ...input, roleCode: 'NVQLTS', roleName: 'Nhan vien QLTS' };
+  for (const grants of [[{ permission: 'asset.allocation.cancel', scope: 'ALL' }], [{ permission: 'asset.update', scope: 'ALL' }],
+    [{ permission: 'asset.delete', scope: 'ALL' }], [{ permission: 'category.create', scope: 'ALL' }], [{ permission: 'model.create', scope: 'ALL' }],
+    [{ permission: 'asset.create', scope: 'SELF' }], [{ permission: 'asset.read', scope: 'DEPARTMENT' }],
+    [{ permission: 'asset.read', scope: 'ALL', departmentId: '3' }], [{ permission: 'asset.transfer.create', scope: 'ALL' }]])
+    assert.throws(() => validateProvision({ ...manager, grants }));
   await assert.rejects(provision({ user: { findUnique: async () => null } }, input), /mapping/);
   await assert.rejects(provision({ user: { findUnique: async () => ({ id: 15n, isActive: true, authUserId: 'different-identity' }) } }, { ...input, userId: '15' }), /overwritten/);
-  const { PERMISSIONS } = require('../../src/lib/security/grants.ts');
-  assert.deepEqual(CODES.sort(), PERMISSIONS.filter(code => code !== 'asset.allocation.cancel').sort());
+  const { ENABLED_RUNTIME_PERMISSIONS } = require('../../src/lib/security/grants.ts');
+  assert.deepEqual([...CODES].sort(), [...ENABLED_RUNTIME_PERMISSIONS].sort());
 });

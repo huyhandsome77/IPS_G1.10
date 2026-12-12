@@ -2,45 +2,69 @@ openapi: 3.1.0
 info:
   title: IPS_G1.10 — API hồ sơ, phân bổ và bàn giao tài sản
   version: 1.0.0
-  description: |-
-    ### Quy ước chung
+  description: >-
+    ### Quy ước chung (G1GO-72 Backend Authorization)
 
-    - **Authentication:** dùng Authorize với Supabase Bearer token cho operation có biểu tượng khóa. Runtime xác minh tài khoản nội bộ và quyền/data scope; token hợp lệ chưa đủ quyền. Adapter quyền đọc từ database; cần áp dụng migration RBAC và cấp grant tường minh trước khi Try it out; thiếu migration trả 503 AUTHORIZATION_NOT_CONFIGURED; không có cách xác nhận thay hoặc bypass guard.
-    - **Response:** Sprint 3 trả {success, message, data} cho chi tiết/thao tác; danh sách trả {success, data, pagination} với pagination = {page, limit, total, totalPages}. Xem examples từng endpoint cho API hồ sơ/danh mục/mẫu.
-    - **Phân trang:** page mặc định 1, limit mặc định 20, tối đa 100. Các bộ lọc kết hợp AND; ngày lọc createdAt theo [fromDate, toDate), fromDate < toDate. Không gửi query lạ hoặc lặp.
-    - **Lỗi Sprint 3:** {success:false, message, error:{code,field,details}}. 400 VALIDATION_ERROR/MALFORMED_JSON: sửa input; 401 AUTH_REQUIRED/AUTH_INVALID_TOKEN: đăng nhập lại; 403 FORBIDDEN/AUTHORIZATION_NOT_CONFIGURED: kiểm tra quyền/cấu hình với quản trị; 503: thử lại sau khi dịch vụ sẵn sàng. Xem response từng endpoint để biết các biến thể thực tế.
-    - **ID và thời gian:** BIGINT là chuỗi số nguyên dương, tối đa 9223372036854775807; không ép sang JavaScript Number. Gửi ISO 8601 có timezone, response UTC; null nghĩa là chưa có giá trị.
-    - **Dữ liệu:** ví dụ hoàn toàn minh họa. Chỉ Try it out các thao tác ghi trên môi trường đã được phép. Chưa có endpoint Điều chuyển, Thu hồi hoặc hủy phiếu độc lập trong bản này.
+
+    - **Authentication:** dùng Authorize với Supabase Bearer token cho mọi operation có biểu tượng khóa. Header
+    `x-user-id` đã bị loại bỏ hoàn toàn ở mọi môi trường. Runtime xác minh JWT (JWKS + getUser), tài khoản nội bộ
+    `public.users.is_active`, chuỗi PostgreSQL RBAC và trần vai trò `permission-contract.json`; không có ADMIN bypass và
+    không cache quyền giữa các request.
+
+    - **Vai trò và phân quyền:** `NVQLTS` (hỗ trợ alias `ASSET_MANAGER`), `NVKT`, `NPT` (`SELF` cho hồ sơ và phiếu cá
+    nhân), `NQL`, và `ADMIN` (không mặc định có quyền nghiệp vụ FR-01..FR-03). Mọi action bị chặn (`PATCH/DELETE
+    /api/assets/{id}`, `POST /api/categories`, `POST /api/models`, `GET /api/allocations/options`) trả `403` và đánh dấu
+    `BLOCKED_OR_DENIED`.
+
+    - **Hiển thị phiếu FULL / PERSONAL:** Phiếu phân bổ/bàn giao/lịch sử trả trường `visibility: FULL | PERSONAL`.
+    `FULL` yêu cầu quyền bao phủ cả nguồn và đích của mọi item; `PERSONAL` che nguồn/đích ngoài phạm vi, `asset: null`,
+    `note/reason: null`, `allocationEvents: []`, và chặn suy luận `?departmentId=` / `?custodianId=`.
+
+    - **Response & Phân trang:** Chi tiết/thao tác trả `{success, message, data}`; danh sách phân trang trả `{success,
+    data, pagination}` với `page` mặc định 1, `limit` mặc định 20 (tối đa 100). Lọc ngày `createdAt` theo `[fromDate,
+    toDate)`.
+
+    - **Lỗi chuẩn:** `{success:false, message, error:{code,field,details}}`. 401: chưa xác thực/token lỗi; 403: không đủ
+    quyền/sai người nhận/action bị chặn; 404: không tìm thấy hoặc ngoài phạm vi; 409: xung đột trạng thái/cạnh tranh.
+
+    - **FR-03 (Luân chuyển/Biến động):** 16 quyền FR-03 mới ở trạng thái `RESERVED_NOT_ENABLED` trong
+    `src/lib/security/movement-contract.ts` (kèm `noSubstituteReceipt: true`, `actorId === expectedReceiverId`); chưa có
+    API FR-03 triển khai trong bản này.
 servers:
-- url: http://localhost:3005
-  description: Máy chủ kiểm thử tích hợp (Local Integration Test Server)
-- url: http://localhost:3000
-  description: Máy chủ phát triển mặc định (Local Next.js Development Server)
+  - url: http://localhost:3005
+    description: Máy chủ kiểm thử tích hợp (Local Integration Test Server)
+  - url: http://localhost:3000
+    description: Máy chủ phát triển mặc định (Local Next.js Development Server)
 tags:
-- name: Authentication
-  x-displayName: Đăng nhập và quyền truy cập
-  description: "Đăng nhập → lưu accessToken/refreshToken → đọc quyền qua me; refresh khi hết hạn, logout kết thúc phiên hiện tại. Không có API tự đăng ký/tạo tài khoản (User Management ngoài phạm vi); tài khoản do quản trị cấp trên Supabase Auth và ánh xạ vào public.users kèm quyền/scope qua scripts/security-provision.mjs."
-- name: Assets
-  x-displayName: Hồ sơ tài sản
-  description: "Tra cứu danh sách → chi tiết tài sản. Ghi cần asset.create/update/delete; tạo tài sản chưa phân bổ yêu cầu scope ALL."
-- name: Asset Allocations
-  x-displayName: Phân bổ tài sản
-  description: "Chọn tài sản → tạo DRAFT → sửa nháp → gửi bàn giao; hoặc tạo SUBMIT để đi thẳng PENDING."
-- name: Asset Handovers
-  x-displayName: Bàn giao tài sản
-  description: "Gửi DRAFT thành PENDING trên cùng phiếu → tra cứu → chuyển người nhận xác nhận."
-- name: Receipt Confirmation
-  x-displayName: Xác nhận tiếp nhận
-  description: "Người nhận được chỉ định phản hồi PENDING: RECEIVED → COMPLETED; NOT_RECEIVED → CANCELLED."
-- name: Allocation History
-  x-displayName: Lịch sử tài sản
-  description: "Tra cứu phân bổ và bàn giao theo mã tài sản sau khi xử lý phiếu; tên danh mục là tên hiện tại."
-- name: Categories
-  x-displayName: Danh mục tài sản
-  description: "Tra danh sách → chi tiết định nghĩa thông số; tạo danh mục khi cần dữ liệu tham chiếu."
-- name: Models
-  x-displayName: Mẫu tài sản
-  description: "Tra danh sách → chi tiết mẫu; tạo mẫu liên kết một danh mục đang hoạt động."
+  - name: Authentication
+    x-displayName: Đăng nhập và quyền truy cập
+    description: >-
+      Đăng nhập → lưu accessToken/refreshToken → đọc quyền qua me; refresh khi hết hạn, logout kết thúc phiên hiện tại.
+      Không có API tự đăng ký/tạo tài khoản (User Management ngoài phạm vi); tài khoản do quản trị cấp trên Supabase
+      Auth và ánh xạ vào public.users kèm quyền/scope qua scripts/security-provision.mjs.
+  - name: Assets
+    x-displayName: Hồ sơ tài sản
+    description: >-
+      Tra cứu danh sách → chi tiết tài sản. Ghi cần asset.create/update/delete; tạo tài sản chưa phân bổ yêu cầu scope
+      ALL.
+  - name: Asset Allocations
+    x-displayName: Phân bổ tài sản
+    description: Chọn tài sản → tạo DRAFT → sửa nháp → gửi bàn giao; hoặc tạo SUBMIT để đi thẳng PENDING.
+  - name: Asset Handovers
+    x-displayName: Bàn giao tài sản
+    description: Gửi DRAFT thành PENDING trên cùng phiếu → tra cứu → chuyển người nhận xác nhận.
+  - name: Receipt Confirmation
+    x-displayName: Xác nhận tiếp nhận
+    description: 'Người nhận được chỉ định phản hồi PENDING: RECEIVED → COMPLETED; NOT_RECEIVED → CANCELLED.'
+  - name: Allocation History
+    x-displayName: Lịch sử tài sản
+    description: Tra cứu phân bổ và bàn giao theo mã tài sản sau khi xử lý phiếu; tên danh mục là tên hiện tại.
+  - name: Categories
+    x-displayName: Danh mục tài sản
+    description: Tra danh sách → chi tiết định nghĩa thông số; tạo danh mục khi cần dữ liệu tham chiếu.
+  - name: Models
+    x-displayName: Mẫu tài sản
+    description: Tra danh sách → chi tiết mẫu; tạo mẫu liên kết một danh mục đang hoạt động.
 x-workflow:
   title: Luồng tích hợp phân bổ → bàn giao → tiếp nhận
   steps:
@@ -69,9 +93,7 @@ x-workflow:
       example: '#/components/examples/S3ReceivedRequest'
     - operationId: getAssetAllocationHistory
       input: Path assetCode="TS101" lấy từ hồ sơ tài sản; không dùng ID phiếu làm assetCode.
-      output: >-
-        data.history[].id="501" liên kết lại cùng phiếu; RECEIVED có ALLOCATED event. Làm mới lịch sử sau xác
-        nhận.
+      output: data.history[].id="501" liên kết lại cùng phiếu; RECEIVED có ALLOCATED event. Làm mới lịch sử sau xác nhận.
   note: >-
     Frontend gửi đích và dữ liệu nghiệp vụ; Backend xác định nguồn, ID/mã phiếu, actor và timestamp. Nếu tạo SUBMIT trực
     tiếp, kết quả đã PENDING: bỏ qua sửa nháp và gửi bàn giao. ID mẫu phải thay bằng dữ liệu thực tế trong môi trường
@@ -80,90 +102,103 @@ paths:
   /api/assets:
     get:
       tags:
-      - Assets
+        - Assets
       summary: Lấy danh sách hồ sơ tài sản hoặc tra cứu theo mã tài sản
-      description: |-
+      description: >-
         Tra cứu hồ sơ tài sản trong phạm vi được cấp.
-        - **Mode A** (không có query trả mảng; chỉ có `assetCode` trả một hồ sơ, 404 nếu không có): yêu cầu quyền `asset.read` và phạm vi tài sản.
-        - **Mode B** (bất kỳ tổ hợp filter/phân trang nào khác như `search`, `page`, `limit`, `departmentId`, `locationId`, `custodianId`, `allocationStatus`): yêu cầu đồng thời `asset.read` và `asset.allocation.read`; giao phạm vi hai quyền được áp dụng trước khi đếm/phân trang và trên các trường suy diễn từ giao dịch (`allocationStatus`, `assignmentStartedAt`).
+
+        - **Mode A** (không có query trả mảng; chỉ có `assetCode` trả một hồ sơ, 404 nếu không có): yêu cầu quyền
+        `asset.read` và phạm vi tài sản.
+
+        - **Mode B** (bất kỳ tổ hợp filter/phân trang nào khác như `search`, `page`, `limit`, `departmentId`,
+        `locationId`, `custodianId`, `allocationStatus`): yêu cầu đồng thời `asset.read` và `asset.allocation.read`;
+        giao phạm vi hai quyền được áp dụng trước khi đếm/phân trang và trên các trường suy diễn từ giao dịch
+        (`allocationStatus`, `assignmentStartedAt`).
+
 
         Mọi response đều gắn `Cache-Control: no-store`, `Vary: Authorization` (và `WWW-Authenticate: Bearer` khi 401).
 
+
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
-        | 404 | ASSET_NOT_FOUND | Lookup chỉ theo assetCode không tìm thấy tài sản | Kiểm tra mã; dùng tìm kiếm phân trang nếu cần danh sách rỗng. |
+
+        | 404 | ASSET_NOT_FOUND | Lookup chỉ theo assetCode không tìm thấy tài sản | Kiểm tra mã; dùng tìm kiếm phân
+        trang nếu cần danh sách rỗng. |
       x-order: 1
       operationId: getAssets
       parameters:
-      - name: search
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 200
-      - name: departmentId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: custodianId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: locationId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: allocationStatus
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - UNALLOCATED
-          - PENDING_RECEIPT
-          - ALLOCATED
-      - name: assetCode
-        in: query
-        required: false
-        description: Exact case-insensitive code lookup after trim. Code-only uses legacy detail semantics; in filtered
-          mode length must be 1-50 and the code is ANDed with all other filters.
-        schema:
-          type: string
-          example: AST-DELL-001
-      - name: page
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 1000000
-          default: 1
-        description: Presence activates scoped filtered-search mode.
-      - name: limit
-        in: query
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 100
-          default: 20
-        description: Presence activates scoped filtered-search mode.
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: custodianId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: allocationStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - UNALLOCATED
+              - PENDING_RECEIPT
+              - ALLOCATED
+        - name: assetCode
+          in: query
+          required: false
+          description: >-
+            Exact case-insensitive code lookup after trim. Code-only uses legacy detail semantics; in filtered mode
+            length must be 1-50 and the code is ANDed with all other filters.
+          schema:
+            type: string
+            example: AST-DELL-001
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+          description: Presence activates scoped filtered-search mode.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Presence activates scoped filtered-search mode.
       responses:
         '200':
-          description: Legacy array or legacy code-only detail, or paginated scoped search. Filtered empty results
-            return 200 with data=[] and total=0.
+          description: >-
+            Legacy array or legacy code-only detail, or paginated scoped search. Filtered empty results return 200 with
+            data=[] and total=0.
           content:
             application/json:
               schema:
                 oneOf:
-                - allOf:
-                  - $ref: '#/components/schemas/AssetListSuccessResponse'
-                  - not:
-                      required:
-                      - pagination
-                - $ref: '#/components/schemas/AssetSingleSuccessResponse'
-                - $ref: '#/components/schemas/S3AssetSearchResponse'
+                  - allOf:
+                      - $ref: '#/components/schemas/AssetListSuccessResponse'
+                      - not:
+                          required:
+                            - pagination
+                  - $ref: '#/components/schemas/AssetSingleSuccessResponse'
+                  - $ref: '#/components/schemas/S3AssetSearchResponse'
               examples:
                 listExample:
                   summary: Ví dụ trả về danh sách tài sản (khi không có query param assetCode)
@@ -171,36 +206,36 @@ paths:
                     success: true
                     message: Lấy danh sách hồ sơ tài sản thành công
                     data:
-                    - id: '10025'
-                      assetCode: AST-DELL-001
-                      assetName: Dell Latitude 5420
-                      serialNumber: SN-DL-88219
-                      description: Máy tính kỹ thuật cho phòng IT
-                      lifecycleStatus: IN_STOCK
-                      conditionStatus: UNKNOWN
-                      receivedDate: '2026-11-20'
-                      warrantyExpiryDate: '2028-11-20'
-                      departmentId: null
-                      locationId: null
-                      custodianId: null
-                      createdBy: '1'
-                      model:
-                        id: '3'
-                        modelCode: LATITUDE-5420
-                        modelName: Dell Latitude 5420
-                        category:
-                          id: '2'
-                          categoryCode: LAPTOP
-                          categoryName: Máy tính xách tay
-                      specifications:
-                      - definitionId: '5'
-                        key: RAM
-                        label: Dung lượng RAM
-                        dataType: NUMBER
-                        unit: GB
-                        value: '16'
-                      createdAt: '2026-11-24T09:00:00.000Z'
-                      updatedAt: '2026-11-24T09:00:00.000Z'
+                      - id: '10025'
+                        assetCode: AST-DELL-001
+                        assetName: Dell Latitude 5420
+                        serialNumber: SN-DL-88219
+                        description: Máy tính kỹ thuật cho phòng IT
+                        lifecycleStatus: IN_STOCK
+                        conditionStatus: UNKNOWN
+                        receivedDate: '2026-11-20'
+                        warrantyExpiryDate: '2028-11-20'
+                        departmentId: null
+                        locationId: null
+                        custodianId: null
+                        createdBy: '1'
+                        model:
+                          id: '3'
+                          modelCode: LATITUDE-5420
+                          modelName: Dell Latitude 5420
+                          category:
+                            id: '2'
+                            categoryCode: LAPTOP
+                            categoryName: Máy tính xách tay
+                        specifications:
+                          - definitionId: '5'
+                            key: RAM
+                            label: Dung lượng RAM
+                            dataType: NUMBER
+                            unit: GB
+                            value: '16'
+                        createdAt: '2026-11-24T09:00:00.000Z'
+                        updatedAt: '2026-11-24T09:00:00.000Z'
                 singleLookupExample:
                   summary: Ví dụ trả về khi tra cứu qua assetCode (khi có query param ?assetCode=...)
                   value:
@@ -229,12 +264,12 @@ paths:
                           categoryCode: LAPTOP
                           categoryName: Máy tính xách tay
                       specifications:
-                      - definitionId: '5'
-                        key: RAM
-                        label: Dung lượng RAM
-                        dataType: NUMBER
-                        unit: GB
-                        value: '16'
+                        - definitionId: '5'
+                          key: RAM
+                          label: Dung lượng RAM
+                          dataType: NUMBER
+                          unit: GB
+                          value: '16'
                       createdAt: '2026-11-24T09:00:00.000Z'
                       updatedAt: '2026-11-24T09:00:00.000Z'
                 filteredEmpty:
@@ -252,39 +287,39 @@ paths:
                   value:
                     success: true
                     data:
-                    - id: '101'
-                      assetCode: TS101
-                      assetName: Laptop
-                      serialNumber: null
-                      description: null
-                      lifecycleStatus: IN_STOCK
-                      conditionStatus: GOOD
-                      receivedDate: null
-                      warrantyExpiryDate: null
-                      departmentId: null
-                      departmentName: null
-                      locationId: '5'
-                      locationName: Warehouse
-                      custodianId: null
-                      custodianName: null
-                      createdBy: '10'
-                      createdByName: null
-                      model:
-                        id: '12'
-                        modelCode: null
-                        modelName: Model
-                        manufacturerName: null
-                        category:
-                          id: '3'
-                          categoryCode: CAT
-                          categoryName: Category
-                          parentId: null
-                          parentCategoryName: null
-                      specifications: []
-                      createdAt: '2026-12-04T00:00:00.000Z'
-                      updatedAt: '2026-12-04T00:00:00.000Z'
-                      allocationStatus: UNALLOCATED
-                      assignmentStartedAt: null
+                      - id: '101'
+                        assetCode: TS101
+                        assetName: Laptop
+                        serialNumber: null
+                        description: null
+                        lifecycleStatus: IN_STOCK
+                        conditionStatus: GOOD
+                        receivedDate: null
+                        warrantyExpiryDate: null
+                        departmentId: null
+                        departmentName: null
+                        locationId: '5'
+                        locationName: Warehouse
+                        custodianId: null
+                        custodianName: null
+                        createdBy: '10'
+                        createdByName: null
+                        model:
+                          id: '12'
+                          modelCode: null
+                          modelName: Model
+                          manufacturerName: null
+                          category:
+                            id: '3'
+                            categoryCode: CAT
+                            categoryName: Category
+                            parentId: null
+                            parentCategoryName: null
+                        specifications: []
+                        createdAt: '2026-12-04T00:00:00.000Z'
+                        updatedAt: '2026-12-04T00:00:00.000Z'
+                        allocationStatus: UNALLOCATED
+                        assignmentStartedAt: null
                     pagination:
                       page: 1
                       limit: 20
@@ -295,39 +330,39 @@ paths:
                   value:
                     success: true
                     data:
-                    - id: '101'
-                      assetCode: TS101
-                      assetName: Laptop
-                      serialNumber: null
-                      description: null
-                      lifecycleStatus: IN_USE
-                      conditionStatus: GOOD
-                      receivedDate: null
-                      warrantyExpiryDate: null
-                      departmentId: '3'
-                      departmentName: null
-                      locationId: '8'
-                      locationName: Warehouse
-                      custodianId: '15'
-                      custodianName: null
-                      createdBy: '10'
-                      createdByName: null
-                      model:
-                        id: '12'
-                        modelCode: null
-                        modelName: Model
-                        manufacturerName: null
-                        category:
-                          id: '3'
-                          categoryCode: CAT
-                          categoryName: Category
-                          parentId: null
-                          parentCategoryName: null
-                      specifications: []
-                      createdAt: '2026-12-04T00:00:00.000Z'
-                      updatedAt: '2026-12-04T00:00:00.000Z'
-                      allocationStatus: ALLOCATED
-                      assignmentStartedAt: '2026-12-02T00:00:00.000Z'
+                      - id: '101'
+                        assetCode: TS101
+                        assetName: Laptop
+                        serialNumber: null
+                        description: null
+                        lifecycleStatus: IN_USE
+                        conditionStatus: GOOD
+                        receivedDate: null
+                        warrantyExpiryDate: null
+                        departmentId: '3'
+                        departmentName: null
+                        locationId: '8'
+                        locationName: Warehouse
+                        custodianId: '15'
+                        custodianName: null
+                        createdBy: '10'
+                        createdByName: null
+                        model:
+                          id: '12'
+                          modelCode: null
+                          modelName: Model
+                          manufacturerName: null
+                          category:
+                            id: '3'
+                            categoryCode: CAT
+                            categoryName: Category
+                            parentId: null
+                            parentCategoryName: null
+                        specifications: []
+                        createdAt: '2026-12-04T00:00:00.000Z'
+                        updatedAt: '2026-12-04T00:00:00.000Z'
+                        allocationStatus: ALLOCATED
+                        assignmentStartedAt: '2026-12-02T00:00:00.000Z'
                     pagination:
                       page: 1
                       limit: 20
@@ -335,33 +370,6 @@ paths:
                       totalPages: 1
                 combinedAllocationFilters:
                   $ref: '#/components/examples/S3CombinedSearchResponse'
-        '404':
-          description: Legacy code-only lookup not found. Filtered-search absence returns 200 with empty data and
-            total=0.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiErrorResponse'
-              example:
-                success: false
-                message: Không tìm thấy tài sản với mã "NON-EXISTENT-CODE".
-                error:
-                  code: ASSET_NOT_FOUND
-                  field: null
-                  details: null
-        '500':
-          description: Lỗi máy chủ nội bộ.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiErrorResponse'
-              example:
-                success: false
-                message: Đã xảy ra lỗi nội bộ khi lấy dữ liệu tài sản.
-                error:
-                  code: INTERNAL_SERVER_ERROR
-                  field: null
-                  details: null
         '400':
           description: Invalid/repeated/unknown filtered-search parameters.
           content:
@@ -387,6 +395,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/S3Error'
+        '404':
+          description: Legacy code-only lookup not found. Filtered-search absence returns 200 with empty data and total=0.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Không tìm thấy tài sản với mã "NON-EXISTENT-CODE".
+                error:
+                  code: ASSET_NOT_FOUND
+                  field: null
+                  details: null
+        '500':
+          description: Lỗi máy chủ nội bộ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Đã xảy ra lỗi nội bộ khi lấy dữ liệu tài sản.
+                error:
+                  code: INTERNAL_SERVER_ERROR
+                  field: null
+                  details: null
         '503':
           description: Supabase configuration/provider or recognized database connectivity failure; details suppressed.
           content:
@@ -394,12 +428,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.read
+        - asset.allocation.read (Mode B only)
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: 'ALL | DEPARTMENT_TREE | DEPARTMENT | SELF (NPT: SELF only)'
+      x-implementation-status: IMPLEMENTED
     post:
       tags:
-      - Assets
+        - Assets
       summary: Tạo mới hồ sơ tài sản
-      description: "Tạo hồ sơ tài sản theo schema. Cần asset.create với scope ALL; actor do Backend xác định. Quyền được kiểm tra lại trong transaction trước khi ghi."
+      description: >-
+        Tạo hồ sơ tài sản theo schema. Cần asset.create với scope ALL; actor do Backend xác định. Quyền được kiểm tra
+        lại trong transaction trước khi ghi.
       x-order: 2
       operationId: createAsset
       parameters: []
@@ -419,10 +465,10 @@ paths:
               receivedDate: '2026-11-20'
               warrantyExpiryDate: '2028-11-20'
               specifications:
-              - definitionId: '5'
-                value: 16
-              - definitionId: '6'
-                value: 512GB SSD NVMe
+                - definitionId: '5'
+                  value: 16
+                - definitionId: '6'
+                  value: 512GB SSD NVMe
       responses:
         '201':
           description: Tạo hồ sơ tài sản thành công.
@@ -456,18 +502,18 @@ paths:
                       categoryCode: LAPTOP
                       categoryName: Máy tính xách tay
                   specifications:
-                  - definitionId: '5'
-                    key: RAM
-                    label: Dung lượng RAM
-                    dataType: NUMBER
-                    unit: GB
-                    value: '16'
-                  - definitionId: '6'
-                    key: STORAGE
-                    label: Bộ nhớ trong
-                    dataType: STRING
-                    unit: null
-                    value: 512GB SSD NVMe
+                    - definitionId: '5'
+                      key: RAM
+                      label: Dung lượng RAM
+                      dataType: NUMBER
+                      unit: GB
+                      value: '16'
+                    - definitionId: '6'
+                      key: STORAGE
+                      label: Bộ nhớ trong
+                      dataType: STRING
+                      unit: null
+                      value: 512GB SSD NVMe
                   createdAt: '2026-11-24T09:00:00.000Z'
                   updatedAt: '2026-11-24T09:00:00.000Z'
         '400':
@@ -510,6 +556,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/S3Error'
+        '403':
+          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
         '404':
           description: Không tìm thấy Model hoặc User.
           content:
@@ -536,6 +588,18 @@ paths:
                   code: ASSET_CODE_DUPLICATE
                   field: null
                   details: null
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 64 KiB.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
         '500':
           description: Lỗi máy chủ nội bộ hoặc lỗi giao dịch database.
           content:
@@ -549,24 +613,6 @@ paths:
                   code: INTERNAL_SERVER_ERROR
                   field: null
                   details: null
-        '403':
-          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/S3Error'
-        '413':
-          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 64 KiB.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/S3Error'
-        '415':
-          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/S3Error'
         '503':
           description: Supabase configuration/provider or recognized database connectivity failure; details suppressed.
           content:
@@ -574,29 +620,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.create
+      x-role-eligibility:
+        - NVQLTS
+      x-data-scope: ALL (Blocker B04)
+      x-implementation-status: IMPLEMENTED
   /api/assets/{id}:
     get:
       tags:
-      - Assets
+        - Assets
       summary: Lấy thông tin chi tiết hồ sơ tài sản theo ID
-      description: |-
-        Đọc hồ sơ tài sản theo ID trong phạm vi asset.read. Dùng ID từ danh sách hồ sơ; xem response 404 khi tài sản không tồn tại hoặc không thể truy cập.
+      description: >-
+        Đọc hồ sơ tài sản theo ID trong phạm vi asset.read. Dùng ID từ danh sách hồ sơ; xem response 404 khi tài sản
+        không tồn tại hoặc không thể truy cập.
+
 
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
+
         | 404 | ASSET_NOT_FOUND | Tài sản không tồn tại hoặc ngoài phạm vi | Kiểm tra ID và làm mới danh sách hồ sơ. |
       x-order: 3
       operationId: getAssetById
       parameters:
-      - name: id
-        in: path
-        required: true
-        description: Khóa chính BigInt của tài sản cần lấy chi tiết.
-        schema:
-          type: string
-          pattern: ^[1-9]\d*$
-          example: '10025'
+        - name: id
+          in: path
+          required: true
+          description: Khóa chính BigInt của tài sản cần lấy chi tiết.
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+            example: '10025'
       responses:
         '200':
           description: Lấy thông tin chi tiết tài sản thành công.
@@ -630,12 +686,12 @@ paths:
                       categoryCode: LAPTOP
                       categoryName: Máy tính xách tay
                   specifications:
-                  - definitionId: '5'
-                    key: RAM
-                    label: Dung lượng RAM
-                    dataType: NUMBER
-                    unit: GB
-                    value: '16'
+                    - definitionId: '5'
+                      key: RAM
+                      label: Dung lượng RAM
+                      dataType: NUMBER
+                      unit: GB
+                      value: '16'
                   createdAt: '2026-11-24T09:00:00.000Z'
                   updatedAt: '2026-11-24T09:00:00.000Z'
         '400':
@@ -651,6 +707,18 @@ paths:
                   code: INVALID_ASSET_ID
                   field: id
                   details: null
+        '401':
+          description: Missing/invalid/expired token or inactive/unmapped account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+        '403':
+          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
         '404':
           description: Không tìm thấy tài sản hoặc tài sản đã bị xóa mềm.
           content:
@@ -677,18 +745,6 @@ paths:
                   code: INTERNAL_SERVER_ERROR
                   field: null
                   details: null
-        '401':
-          description: Missing/invalid/expired token or inactive/unmapped account.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/S3Error'
-        '403':
-          description: Permission/scope denied (FORBIDDEN) or invalid grant configuration (INVALID_SECURITY_GRANT).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/S3Error'
         '503':
           description: Supabase configuration/provider or recognized database connectivity failure; details suppressed.
           content:
@@ -696,23 +752,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.read
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: 'ALL | DEPARTMENT_TREE | DEPARTMENT | SELF (NPT: SELF only)'
+      x-implementation-status: IMPLEMENTED
     patch:
       tags:
-      - Assets
+        - Assets
       summary: Cập nhật một phần hồ sơ tài sản
-      description: "Cập nhật các trường hồ sơ được phép theo schema. Cần asset.update và scope của tài sản; kiểm tra lại quyền sau khi khóa tài sản trong transaction. Ngoài scope trả ASSET_NOT_FOUND."
+      description: >-
+        BLOCKED_OR_DENIED (Blocker B02): Bị chặn fail-closed (`403 FORBIDDEN`) với mọi vai trò cho đến khi BA giải quyết
+        mâu thuẫn quyền sửa hồ sơ trong ma trận FR-01. Nghiêm cấm sửa trực tiếp departmentId, custodianId, locationId,
+        lifecycleStatus.
       x-order: 4
       operationId: updateAsset
       parameters:
-      - name: id
-        in: path
-        required: true
-        description: Khóa chính BigInt của tài sản.
-        schema:
-          type: string
-          pattern: ^[1-9]\d*$
-          example: '10025'
+        - name: id
+          in: path
+          required: true
+          description: Khóa chính BigInt của tài sản.
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+            example: '10025'
       requestBody:
         required: true
         content:
@@ -732,18 +800,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorResponse'
-        '404':
-          description: Không tìm thấy tài sản.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiErrorResponse'
-        '409':
-          description: Trùng lặp số serialNumber.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiErrorResponse'
         '401':
           description: Missing/invalid/expired token or inactive/unmapped account.
           content:
@@ -756,6 +812,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/S3Error'
+        '404':
+          description: Không tìm thấy tài sản.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '409':
+          description: Trùng lặp số serialNumber.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
         '413':
           description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 64 KiB.'
           content:
@@ -775,23 +843,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.update
+      x-role-eligibility: []
+      x-data-scope: BLOCKED (Blocker B02)
+      x-implementation-status: BLOCKED_OR_DENIED
     delete:
       tags:
-      - Assets
+        - Assets
       summary: Xóa mềm hồ sơ tài sản
-      description: "Xóa mềm hồ sơ tài sản theo ID. Cần asset.delete và scope; kiểm tra lại quyền sau khi khóa. Không xóa tài sản đã phân bổ hoặc có giao dịch PENDING."
+      description: >-
+        BLOCKED_OR_DENIED: Bị chặn fail-closed (`403 FORBIDDEN`) với mọi vai trò theo ma trận quyền FR-01; không cho
+        phép xóa hồ sơ hoặc lịch sử qua API nghiệp vụ.
       x-order: 5
       operationId: deleteAsset
       parameters:
-      - name: id
-        in: path
-        required: true
-        description: Khóa chính BigInt của tài sản cần xóa mềm.
-        schema:
-          type: string
-          pattern: ^[1-9]\d*$
-          example: '10025'
+        - name: id
+          in: path
+          required: true
+          description: Khóa chính BigInt của tài sản cần xóa mềm.
+          schema:
+            type: string
+            pattern: ^[1-9]\d*$
+            example: '10025'
       responses:
         '200':
           description: Xóa hồ sơ tài sản thành công.
@@ -801,12 +876,6 @@ paths:
                 $ref: '#/components/schemas/DeleteAssetSuccessResponse'
         '400':
           description: Tài sản đang được phân bổ / sử dụng (ASSET_IN_USE).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiErrorResponse'
-        '404':
-          description: Không tìm thấy tài sản hoặc đã bị xóa trước đó.
           content:
             application/json:
               schema:
@@ -823,6 +892,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/S3Error'
+        '404':
+          description: Không tìm thấy tài sản hoặc đã bị xóa trước đó.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
         '503':
           description: Supabase configuration/provider or recognized database connectivity failure; details suppressed.
           content:
@@ -830,7 +905,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/S3Error'
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
+      x-required-permissions:
+        - asset.delete
+      x-role-eligibility: []
+      x-data-scope: BLOCKED (Prohibited by FR-01 matrix)
+      x-implementation-status: BLOCKED_OR_DENIED
   /api/categories:
     get:
       tags:
@@ -883,19 +963,22 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       security:
         - SupabaseBearer: []
+      x-required-permissions:
+        - category.read
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: ALL (explicit)
+      x-implementation-status: IMPLEMENTED
     post:
       tags:
         - Categories
       summary: Tạo mới danh mục tài sản
       description: >-
-        Tạo danh mục tài sản cùng định nghĩa thông số kỹ thuật ban đầu. Dùng dữ liệu trả về khi tạo mẫu hoặc hồ sơ tài
-        sản.
-        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
-        |---|---|---|---|
-        | 409 | CATEGORY_CODE_DUPLICATE | Mã danh mục đã tồn tại | Chọn mã khác hoặc dùng danh mục đã có. |
-        | 404 | PARENT_CATEGORY_NOT_FOUND | Không tìm thấy danh mục cha | Chọn lại parentId từ danh sách. |
-        | 400 | PARENT_CATEGORY_INACTIVE | Danh mục cha không hoạt động | Chọn danh mục cha đang hoạt động. | Cần
-        category.create với scope ALL.
+        BLOCKED_OR_DENIED (Blocker B03): Bị chặn fail-closed (`403 FORBIDDEN`) do chưa có ma trận CRUD danh mục được BA
+        xác nhận.
       x-order: 3
       operationId: createCategory
       requestBody:
@@ -935,18 +1018,21 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       security:
         - SupabaseBearer: []
+      x-required-permissions:
+        - category.create
+      x-role-eligibility: []
+      x-data-scope: BLOCKED (Blocker B03)
+      x-implementation-status: BLOCKED_OR_DENIED
   /api/categories/{id}:
     get:
       tags:
         - Categories
       summary: Lấy chi tiết danh mục tài sản
       description: >-
-        Đọc chi tiết danh mục và các định nghĩa thông số kỹ thuật theo ID lấy từ danh sách.
-        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
-        |---|---|---|---|
-        | 400 | INVALID_CATEGORY_ID | ID sai định dạng | Dùng chuỗi BIGINT dương hợp lệ. |
-        | 404 | CATEGORY_NOT_FOUND | Danh mục không tồn tại | Làm mới danh sách danh mục. | Cần category.read với scope
-        ALL.
+        Đọc chi tiết danh mục và các định nghĩa thông số kỹ thuật theo ID lấy từ danh sách. | HTTP Status | Error Code |
+        Nguyên nhân | Cách xử lý | |---|---|---|---| | 400 | INVALID_CATEGORY_ID | ID sai định dạng | Dùng chuỗi BIGINT
+        dương hợp lệ. | | 404 | CATEGORY_NOT_FOUND | Danh mục không tồn tại | Làm mới danh sách danh mục. | Cần
+        category.read với scope ALL.
       x-order: 2
       operationId: getCategoryById
       parameters:
@@ -977,6 +1063,15 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       security:
         - SupabaseBearer: []
+      x-required-permissions:
+        - category.read
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: ALL (explicit)
+      x-implementation-status: IMPLEMENTED
   /api/models:
     get:
       tags:
@@ -1030,18 +1125,22 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       security:
         - SupabaseBearer: []
+      x-required-permissions:
+        - model.read
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: ALL (explicit)
+      x-implementation-status: IMPLEMENTED
     post:
       tags:
         - Models
       summary: Tạo mới mẫu tài sản
       description: >-
-        Tạo mẫu tài sản liên kết với một danh mục đang hoạt động. Dùng ID danh mục từ API danh mục tài sản.
-        | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
-        |---|---|---|---|
-        | 404 | CATEGORY_NOT_FOUND | Danh mục liên kết không tồn tại | Chọn categoryId từ danh sách danh mục. |
-        | 400 | CATEGORY_INACTIVE | Danh mục liên kết không hoạt động | Chọn danh mục đang hoạt động. |
-        | 409 | MODEL_CODE_DUPLICATE | Mã mẫu trùng trong cùng nhà sản xuất | Chọn mã khác hoặc dùng mẫu đã có. | Cần
-        model.create với scope ALL.
+        BLOCKED_OR_DENIED (Blocker B03): Bị chặn fail-closed (`403 FORBIDDEN`) do chưa có ma trận CRUD danh mục/mẫu tài
+        sản được BA xác nhận.
       x-order: 3
       operationId: createModel
       requestBody:
@@ -1081,6 +1180,11 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       security:
         - SupabaseBearer: []
+      x-required-permissions:
+        - model.create
+      x-role-eligibility: []
+      x-data-scope: BLOCKED (Blocker B03)
+      x-implementation-status: BLOCKED_OR_DENIED
   /api/models/{id}:
     get:
       tags:
@@ -1122,54 +1226,71 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       security:
         - SupabaseBearer: []
+      x-required-permissions:
+        - model.read
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: ALL (explicit)
+      x-implementation-status: IMPLEMENTED
   /api/assets/eligible-for-allocation:
     get:
       tags:
-      - Asset Allocations
+        - Asset Allocations
       summary: Danh sách tài sản đủ điều kiện phân bổ
-      description: |-
-        Lấy tài sản có thể chọn cho phiếu phân bổ. Dùng data[].id làm assetId khi tạo phiếu.
+      description: >-
+        Lấy tài sản có thể chọn cho phiếu phân bổ. Dùng `data[].id` làm `assetId` khi tạo phiếu.
 
-        Tài sản phải IN_STOCK, chưa có custodian, chưa xóa, không BROKEN và không có giao dịch PENDING. DEGRADED/UNKNOWN vẫn được chọn nhưng có warning; DRAFT không giữ chỗ. Kết quả sắp id tăng dần.
+
+        **Phân quyền (G1GO-72):** Chỉ vai trò `NVQLTS` (hoặc alias `ASSET_MANAGER`) có quyền `asset.allocation.create`
+        và phạm vi tương ứng mới được truy cập. Không sử dụng `asset.read + asset.allocation.read`; các vai trò `NVKT`,
+        `NPT`, `NQL`, `ADMIN` thuần túy bị từ chối `403 FORBIDDEN`. Stale grant từ `ADMIN` bị loại bỏ ngay tại role
+        edge.
+
+
+        Tài sản phải `IN_STOCK`, chưa có custodian, chưa xóa, không `BROKEN` và không có giao dịch `PENDING`.
+        `DEGRADED`/`UNKNOWN` vẫn được chọn nhưng có warning; `DRAFT` không giữ chỗ. Kết quả sắp `id` tăng dần.
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.allocation.read
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.allocation.create
+      x-implementation-status: IMPLEMENTED
       parameters:
-      - $ref: '#/components/parameters/S3Page'
-      - $ref: '#/components/parameters/S3Limit'
-      - name: search
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 200
-      - name: categoryId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: modelId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: locationId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: conditionStatus
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - GOOD
-          - DEGRADED
-          - BROKEN
-          - UNKNOWN
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: modelId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: conditionStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - GOOD
+              - DEGRADED
+              - BROKEN
+              - UNKNOWN
       responses:
         '200':
           description: Success after auth/RBAC integration.
@@ -1196,63 +1317,69 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       x-order: 1
       operationId: listEligibleAllocationAssets
+      x-role-eligibility:
+        - NVQLTS
+      x-data-scope: ALL | DEPARTMENT_TREE | DEPARTMENT | SELF (scope riêng của asset.allocation.create)
   /api/allocations:
     get:
       tags:
-      - Asset Allocations
+        - Asset Allocations
       summary: Danh sách phân bổ tài sản
-      description: |-
-        Tra cứu các phiếu ALLOCATION trong phạm vi được cấp, bao gồm DRAFT. Dùng data[].id để đọc chi tiết hoặc xử lý phiếu.
+      description: >-
+        Tra cứu các phiếu ALLOCATION trong phạm vi được cấp, bao gồm DRAFT. Dùng data[].id để đọc chi tiết hoặc xử lý
+        phiếu.
 
-        Các filter kết hợp AND; sắp createdAt giảm dần, sau đó id giảm dần. Danh sách rỗng trả 200 với data=[] và total=0.
+
+        Các filter kết hợp AND; sắp createdAt giảm dần, sau đó id giảm dần. Danh sách rỗng trả 200 với data=[] và
+        total=0.
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.allocation.read
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.allocation.read
+      x-implementation-status: IMPLEMENTED
       parameters:
-      - $ref: '#/components/parameters/S3Page'
-      - $ref: '#/components/parameters/S3Limit'
-      - name: search
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 200
-      - name: assetId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: departmentId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: custodianId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: assetCode
-        in: query
-        required: false
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 50
-      - $ref: '#/components/parameters/S3TransactionStatus'
-      - name: allocationType
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - DEPARTMENT
-          - INDIVIDUAL
-      - $ref: '#/components/parameters/S3ReceiptResult'
-      - $ref: '#/components/parameters/S3FromDate'
-      - $ref: '#/components/parameters/S3ToDate'
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: assetId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: custodianId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: assetCode
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+        - $ref: '#/components/parameters/S3TransactionStatus'
+        - name: allocationType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - DEPARTMENT
+              - INDIVIDUAL
+        - $ref: '#/components/parameters/S3ReceiptResult'
+        - $ref: '#/components/parameters/S3FromDate'
+        - $ref: '#/components/parameters/S3ToDate'
       responses:
         '200':
           description: Success after auth/RBAC integration.
@@ -1280,37 +1407,66 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       x-order: 3
       operationId: listAssetAllocations
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: FULL (nguồn & đích) | PERSONAL (phiếu liên quan; ?departmentId chỉ lọc phiếu FULL)
     post:
       tags:
-      - Asset Allocations
+        - Asset Allocations
       summary: Tạo phân bổ tài sản
-      description: |-
+      description: >-
         Tạo phiếu phân bổ cho đúng một tài sản. Chọn mode=DRAFT để lưu nháp hoặc SUBMIT (mặc định) để gửi ngay.
 
-        DEPARTMENT cần departmentId và người nhận thuộc đơn vị; INDIVIDUAL không tự suy đơn vị. SUBMIT cần người giao, thời gian dự kiến và quyền asset.handover.create. Backend tự xác định nguồn, mã phiếu, người tạo và timestamp. Thành công trả data.id: dùng cùng ID cho sửa nháp, bàn giao và tiếp nhận; trách nhiệm tài sản chỉ thay đổi sau RECEIVED.
+
+        DEPARTMENT cần departmentId và người nhận thuộc đơn vị; INDIVIDUAL không tự suy đơn vị. SUBMIT cần người giao,
+        thời gian dự kiến và quyền asset.handover.create. Backend tự xác định nguồn, mã phiếu, người tạo và timestamp.
+        Thành công trả data.id: dùng cùng ID cho sửa nháp, bàn giao và tiếp nhận; trách nhiệm tài sản chỉ thay đổi sau
+        RECEIVED.
+
 
         **Lỗi nghiệp vụ**
 
+
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
-        | 409 | TRANSACTION_CONFLICT | Dữ liệu thay đổi trong khi tạo phiếu | Làm mới danh sách và kiểm tra trạng thái trước khi thử lại. |
+
+        | 409 | TRANSACTION_CONFLICT | Dữ liệu thay đổi trong khi tạo phiếu | Làm mới danh sách và kiểm tra trạng thái
+        trước khi thử lại. |
+
         | 404 | ASSET_NOT_FOUND | Tài sản không tồn tại hoặc ngoài phạm vi | Làm mới danh sách tài sản đủ điều kiện. |
+
         | 409 | ASSET_ALREADY_ALLOCATED | Tài sản đã có người quản lý | Chọn tài sản khác. |
-        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ trước. |
+
+        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ
+        trước. |
+
         | 422 | ASSET_NOT_ELIGIBLE | Tài sản đã xóa hoặc không còn IN_STOCK | Chọn lại tài sản. |
+
         | 422 | ASSET_CONDITION_BLOCKED | Tình trạng lưu trữ là BROKEN | Chọn tài sản có tình trạng cho phép. |
+
         | 422 | INVALID_RECIPIENT | Người nhận không hợp lệ hoặc không hoạt động | Chọn người nhận đang hoạt động. |
+
         | 422 | INVALID_DEPARTMENT | Đơn vị đích không hợp lệ hoặc không hoạt động | Chọn lại đơn vị. |
+
         | 422 | RECIPIENT_DEPARTMENT_MISMATCH | Người nhận không thuộc đơn vị đích | Chọn đại diện thuộc đơn vị. |
+
         | 422 | INVALID_LOCATION | Vị trí đích không hợp lệ hoặc không hoạt động | Chọn lại vị trí. |
-        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động, kiểm tra thời gian gửi. |
-        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người thực hiện. |
+
+        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động,
+        kiểm tra thời gian gửi. |
+
+        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người
+        thực hiện. |
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.allocation.create
-      - asset.handover.create (SUBMIT only)
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.allocation.create
+        - asset.handover.create (SUBMIT only)
+      x-implementation-status: IMPLEMENTED
       parameters: []
       responses:
         '201':
@@ -1356,6 +1512,10 @@ paths:
                   $ref: '#/components/examples/S3PendingConflictExample'
                 assigned:
                   $ref: '#/components/examples/S3AlreadyAllocatedExample'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '422':
           description: Asset/recipient/destination failed business validation.
           content:
@@ -1369,10 +1529,6 @@ paths:
                   $ref: '#/components/examples/S3ConditionBlockedExample'
                 recipient:
                   $ref: '#/components/examples/S3InvalidRecipientExample'
-        '413':
-          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
-        '415':
-          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '500':
           $ref: '#/components/responses/S3InternalFailure'
         '503':
@@ -1394,26 +1550,35 @@ paths:
                 $ref: '#/components/examples/S3SubmitAllocationRequest'
       x-order: 2
       operationId: createAssetAllocation
+      x-role-eligibility:
+        - NVQLTS
+      x-data-scope: FULL (tài sản hiện tại + nguồn & đích)
   /api/allocations/{id}:
     get:
       tags:
-      - Asset Allocations
+        - Asset Allocations
       summary: Chi tiết phân bổ tài sản
-      description: |-
-        Đọc chi tiết một phiếu phân bổ, kể cả DRAFT. Dùng để khôi phục màn hình chỉnh sửa hoặc làm mới trạng thái sau một thao tác.
+      description: >-
+        Đọc chi tiết một phiếu phân bổ, kể cả DRAFT. Dùng để khôi phục màn hình chỉnh sửa hoặc làm mới trạng thái sau
+        một thao tác.
+
 
         **Lỗi nghiệp vụ**
 
+
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
-        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách. |
+
+        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách.
+        |
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.allocation.read
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.allocation.read
+      x-implementation-status: IMPLEMENTED
       parameters:
-      - $ref: '#/components/parameters/S3TransactionId'
+        - $ref: '#/components/parameters/S3TransactionId'
       responses:
         '200':
           description: Success after auth/RBAC integration.
@@ -1493,47 +1658,48 @@ paths:
                     fullName: Recipient
                   conditionAfter: null
                   items:
-                  - id: '601'
-                    assetId: '101'
-                    asset:
-                      id: '101'
-                      assetCode: TS101
-                      assetName: Laptop
-                      serialNumber: null
-                      lifecycleStatus: IN_STOCK
-                      conditionStatus: GOOD
-                      model:
-                        id: '12'
-                        modelName: Model
-                        category:
-                          id: '3'
-                          categoryName: Category
-                    from:
-                      departmentId: null
-                      department: null
-                      locationId: '5'
-                      location:
-                        id: '5'
-                        locationName: Source
-                      custodianId: null
-                      custodian: null
-                    to:
-                      departmentId: null
-                      department: null
-                      locationId: '8'
-                      location:
-                        id: '8'
-                        locationName: Destination
-                      custodianId: '15'
-                      custodian:
+                    - id: '601'
+                      assetId: '101'
+                      asset:
+                        id: '101'
+                        assetCode: TS101
+                        assetName: Laptop
+                        serialNumber: null
+                        lifecycleStatus: IN_STOCK
+                        conditionStatus: GOOD
+                        model:
+                          id: '12'
+                          modelName: Model
+                          category:
+                            id: '3'
+                            categoryName: Category
+                      from:
+                        departmentId: null
+                        department: null
+                        locationId: '5'
+                        location:
+                          id: '5'
+                          locationName: Source
+                        custodianId: null
+                        custodian: null
+                      to:
+                        departmentId: null
+                        department: null
+                        locationId: '8'
+                        location:
+                          id: '8'
+                          locationName: Destination
+                        custodianId: '15'
+                        custodian:
+                          id: '15'
+                          fullName: Recipient
+                      designatedRecipient:
                         id: '15'
                         fullName: Recipient
-                    designatedRecipient:
-                      id: '15'
-                      fullName: Recipient
-                    conditionAfter: null
-                    note: null
-                    warnings: []
+                      conditionAfter: null
+                      note: null
+                      warnings: []
+                  visibility: FULL
         '400':
           $ref: '#/components/responses/S3ValidationError'
         '401':
@@ -1559,36 +1725,62 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       x-order: 4
       operationId: getAssetAllocation
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: FULL (nguồn & đích) | PERSONAL (che trường nhạy cảm)
     patch:
       tags:
-      - Asset Allocations
+        - Asset Allocations
       summary: Cập nhật bản nháp phân bổ
-      description: |-
-        Sửa một phần phiếu DRAFT; cần gửi ít nhất một trường. Backend kiểm tra dữ liệu sau khi ghép với bản nháp hiện tại.
+      description: >-
+        Sửa một phần phiếu DRAFT; cần gửi ít nhất một trường. Backend kiểm tra dữ liệu sau khi ghép với bản nháp hiện
+        tại.
 
-        Không đổi assetId, nguồn, mã phiếu, trạng thái hoặc metadata tiếp nhận. Lưu nháp không giữ chỗ; dùng API gửi bàn giao để chuyển sang PENDING.
+
+        Không đổi assetId, nguồn, mã phiếu, trạng thái hoặc metadata tiếp nhận. Lưu nháp không giữ chỗ; dùng API gửi bàn
+        giao để chuyển sang PENDING.
+
 
         **Lỗi nghiệp vụ**
 
+
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
-        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách. |
+
+        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách.
+        |
+
         | 409 | ALLOCATION_NOT_EDITABLE | Phiếu không còn DRAFT | Đọc lại chi tiết; chỉ cho sửa bản nháp. |
-        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi xử lý tiếp. |
+
+        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi
+        xử lý tiếp. |
+
         | 404 | ASSET_NOT_FOUND | Tài sản không còn trong phạm vi | Làm mới phiếu và kiểm tra quyền. |
+
         | 422 | INVALID_RECIPIENT | Người nhận không hợp lệ hoặc không hoạt động | Chọn người nhận đang hoạt động. |
+
         | 422 | INVALID_DEPARTMENT | Đơn vị đích không hợp lệ hoặc không hoạt động | Chọn lại đơn vị. |
+
         | 422 | RECIPIENT_DEPARTMENT_MISMATCH | Người nhận không thuộc đơn vị đích | Chọn đại diện thuộc đơn vị. |
+
         | 422 | INVALID_LOCATION | Vị trí đích không hợp lệ hoặc không hoạt động | Chọn lại vị trí. |
-        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động, kiểm tra thời gian gửi. |
-        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người thực hiện. |
+
+        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động,
+        kiểm tra thời gian gửi. |
+
+        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người
+        thực hiện. |
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.allocation.update
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.allocation.update
+      x-implementation-status: IMPLEMENTED
       parameters:
-      - $ref: '#/components/parameters/S3TransactionId'
+        - $ref: '#/components/parameters/S3TransactionId'
       responses:
         '200':
           description: Success after auth/RBAC integration.
@@ -1627,9 +1819,14 @@ paths:
               examples:
                 notDraft:
                   $ref: '#/components/examples/S3NotEditableExample'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '422':
-          description: Destination/recipient/department/location/handover validation failure. PATCH does not recheck
-            eligibility; submission revalidates it.
+          description: >-
+            Destination/recipient/department/location/handover validation failure. PATCH does not recheck eligibility;
+            submission revalidates it.
           content:
             application/json:
               schema:
@@ -1637,10 +1834,6 @@ paths:
               examples:
                 recipient:
                   $ref: '#/components/examples/S3InvalidRecipientExample'
-        '413':
-          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
-        '415':
-          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '500':
           $ref: '#/components/responses/S3InternalFailure'
         '503':
@@ -1656,63 +1849,69 @@ paths:
                 $ref: '#/components/examples/S3PatchDraftRequest'
       x-order: 5
       operationId: updateAssetAllocationDraft
+      x-role-eligibility:
+        - NVQLTS
+      x-data-scope: FULL (tài sản hiện tại sau khóa + nguồn & đích)
   /api/handovers:
     get:
       tags:
-      - Asset Handovers
+        - Asset Handovers
       summary: Danh sách phiếu bàn giao
-      description: |-
-        Tra cứu phiếu ALLOCATION đã gửi để theo dõi tiếp nhận. Chỉ gồm PENDING, COMPLETED và CANCELLED có thông tin bàn giao.
+      description: >-
+        Tra cứu phiếu ALLOCATION đã gửi để theo dõi tiếp nhận. Chỉ gồm PENDING, COMPLETED và CANCELLED có thông tin bàn
+        giao.
 
-        DRAFT hoặc CANCELLED chưa gửi không xuất hiện. Query status=DRAFT hợp lệ nhưng cho danh sách rỗng; kết quả sắp createdAt giảm dần, sau đó id giảm dần.
+
+        DRAFT hoặc CANCELLED chưa gửi không xuất hiện. Query status=DRAFT hợp lệ nhưng cho danh sách rỗng; kết quả sắp
+        createdAt giảm dần, sau đó id giảm dần.
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.handover.read
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.handover.read
+      x-implementation-status: IMPLEMENTED
       parameters:
-      - $ref: '#/components/parameters/S3Page'
-      - $ref: '#/components/parameters/S3Limit'
-      - name: search
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 200
-      - name: assetId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: departmentId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: custodianId
-        in: query
-        required: false
-        schema:
-          $ref: '#/components/schemas/S3Id'
-      - name: assetCode
-        in: query
-        required: false
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 50
-      - $ref: '#/components/parameters/S3TransactionStatus'
-      - name: allocationType
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - DEPARTMENT
-          - INDIVIDUAL
-      - $ref: '#/components/parameters/S3ReceiptResult'
-      - $ref: '#/components/parameters/S3FromDate'
-      - $ref: '#/components/parameters/S3ToDate'
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: assetId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: departmentId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: custodianId
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/S3Id'
+        - name: assetCode
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+        - $ref: '#/components/parameters/S3TransactionStatus'
+        - name: allocationType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - DEPARTMENT
+              - INDIVIDUAL
+        - $ref: '#/components/parameters/S3ReceiptResult'
+        - $ref: '#/components/parameters/S3FromDate'
+        - $ref: '#/components/parameters/S3ToDate'
       responses:
         '200':
           description: Success after auth/RBAC integration.
@@ -1740,38 +1939,69 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       x-order: 2
       operationId: listAssetHandovers
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: FULL (nguồn & đích) | PERSONAL (phiếu liên quan; ?departmentId chỉ lọc phiếu FULL)
     post:
       tags:
-      - Asset Handovers
+        - Asset Handovers
       summary: Gửi phiếu bàn giao từ bản nháp
-      description: |-
-        Gửi một phiếu DRAFT đã có thành PENDING. allocationId lấy từ data.id của API tạo/chi tiết phân bổ; kết quả giữ nguyên ID và mã phiếu.
+      description: >-
+        Gửi một phiếu DRAFT đã có thành PENDING. allocationId lấy từ data.id của API tạo/chi tiết phân bổ; kết quả giữ
+        nguyên ID và mã phiếu.
 
-        Tài sản, người nhận, đơn vị, vị trí và quyền người giao được kiểm tra lại lúc gửi. Thao tác chưa thay đổi trách nhiệm tài sản; không gửi lại phiếu PENDING hoặc đã kết thúc.
+
+        Tài sản, người nhận, đơn vị, vị trí và quyền người giao được kiểm tra lại lúc gửi. Thao tác chưa thay đổi trách
+        nhiệm tài sản; không gửi lại phiếu PENDING hoặc đã kết thúc.
+
 
         **Lỗi nghiệp vụ**
 
+
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
-        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách. |
+
+        | 404 | ALLOCATION_NOT_FOUND | Không có phiếu phân bổ trong phạm vi được cấp | Kiểm tra ID và làm mới danh sách.
+        |
+
         | 409 | HANDOVER_ALREADY_CREATED | Phiếu không còn DRAFT | Đọc chi tiết bàn giao, không gửi lại. |
-        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi xử lý tiếp. |
+
+        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi
+        xử lý tiếp. |
+
         | 404 | ASSET_NOT_FOUND | Tài sản không tồn tại hoặc ngoài phạm vi | Làm mới danh sách tài sản đủ điều kiện. |
+
         | 409 | ASSET_ALREADY_ALLOCATED | Tài sản đã có người quản lý | Chọn tài sản khác. |
-        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ trước. |
+
+        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ
+        trước. |
+
         | 422 | ASSET_NOT_ELIGIBLE | Tài sản đã xóa hoặc không còn IN_STOCK | Chọn lại tài sản. |
+
         | 422 | ASSET_CONDITION_BLOCKED | Tình trạng lưu trữ là BROKEN | Chọn tài sản có tình trạng cho phép. |
+
         | 422 | INVALID_RECIPIENT | Người nhận không hợp lệ hoặc không hoạt động | Chọn người nhận đang hoạt động. |
+
         | 422 | INVALID_DEPARTMENT | Đơn vị đích không hợp lệ hoặc không hoạt động | Chọn lại đơn vị. |
+
         | 422 | RECIPIENT_DEPARTMENT_MISMATCH | Người nhận không thuộc đơn vị đích | Chọn đại diện thuộc đơn vị. |
+
         | 422 | INVALID_LOCATION | Vị trí đích không hợp lệ hoặc không hoạt động | Chọn lại vị trí. |
-        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động, kiểm tra thời gian gửi. |
-        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người thực hiện. |
+
+        | 422 | INVALID_HANDOVER_USER | Người giao không hợp lệ hoặc thiếu dữ liệu bàn giao | Chọn người giao hoạt động,
+        kiểm tra thời gian gửi. |
+
+        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người
+        thực hiện. |
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.handover.create
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.handover.create
+      x-implementation-status: IMPLEMENTED
       parameters: []
       responses:
         '200':
@@ -1813,6 +2043,10 @@ paths:
                   $ref: '#/components/examples/S3AlreadySentExample'
                 pending:
                   $ref: '#/components/examples/S3PendingConflictExample'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '422':
           description: Asset/recipient/destination failed business validation.
           content:
@@ -1826,10 +2060,6 @@ paths:
                   $ref: '#/components/examples/S3ConditionBlockedExample'
                 recipient:
                   $ref: '#/components/examples/S3InvalidRecipientExample'
-        '413':
-          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
-        '415':
-          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '500':
           $ref: '#/components/responses/S3InternalFailure'
         '503':
@@ -1845,26 +2075,35 @@ paths:
                 $ref: '#/components/examples/S3SubmitHandoverRequest'
       x-order: 1
       operationId: submitAssetHandover
+      x-role-eligibility:
+        - NVQLTS
+      x-data-scope: FULL (tài sản hiện tại sau khóa + nguồn & đích)
   /api/handovers/{id}:
     get:
       tags:
-      - Asset Handovers
+        - Asset Handovers
       summary: Chi tiết phiếu bàn giao
-      description: |-
-        Đọc chi tiết phiếu bàn giao đã gửi trong phạm vi được cấp. Dùng cùng ID của phân bổ; làm mới sau khi gửi hoặc xác nhận tiếp nhận.
+      description: >-
+        Đọc chi tiết phiếu bàn giao đã gửi trong phạm vi được cấp. Dùng cùng ID của phân bổ; làm mới sau khi gửi hoặc
+        xác nhận tiếp nhận.
+
 
         **Lỗi nghiệp vụ**
 
+
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
-        | 404 | HANDOVER_NOT_FOUND | Phiếu chưa gửi, không tồn tại hoặc ngoài phạm vi | Kiểm tra ID và làm mới danh sách bàn giao. |
+
+        | 404 | HANDOVER_NOT_FOUND | Phiếu chưa gửi, không tồn tại hoặc ngoài phạm vi | Kiểm tra ID và làm mới danh sách
+        bàn giao. |
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.handover.read
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.handover.read
+      x-implementation-status: IMPLEMENTED
       parameters:
-      - $ref: '#/components/parameters/S3TransactionId'
+        - $ref: '#/components/parameters/S3TransactionId'
       responses:
         '200':
           description: Success after auth/RBAC integration.
@@ -1944,47 +2183,48 @@ paths:
                     fullName: Recipient
                   conditionAfter: null
                   items:
-                  - id: '601'
-                    assetId: '101'
-                    asset:
-                      id: '101'
-                      assetCode: TS101
-                      assetName: Laptop
-                      serialNumber: null
-                      lifecycleStatus: IN_STOCK
-                      conditionStatus: GOOD
-                      model:
-                        id: '12'
-                        modelName: Model
-                        category:
-                          id: '3'
-                          categoryName: Category
-                    from:
-                      departmentId: null
-                      department: null
-                      locationId: '5'
-                      location:
-                        id: '5'
-                        locationName: Source
-                      custodianId: null
-                      custodian: null
-                    to:
-                      departmentId: null
-                      department: null
-                      locationId: '8'
-                      location:
-                        id: '8'
-                        locationName: Destination
-                      custodianId: '15'
-                      custodian:
+                    - id: '601'
+                      assetId: '101'
+                      asset:
+                        id: '101'
+                        assetCode: TS101
+                        assetName: Laptop
+                        serialNumber: null
+                        lifecycleStatus: IN_STOCK
+                        conditionStatus: GOOD
+                        model:
+                          id: '12'
+                          modelName: Model
+                          category:
+                            id: '3'
+                            categoryName: Category
+                      from:
+                        departmentId: null
+                        department: null
+                        locationId: '5'
+                        location:
+                          id: '5'
+                          locationName: Source
+                        custodianId: null
+                        custodian: null
+                      to:
+                        departmentId: null
+                        department: null
+                        locationId: '8'
+                        location:
+                          id: '8'
+                          locationName: Destination
+                        custodianId: '15'
+                        custodian:
+                          id: '15'
+                          fullName: Recipient
+                      designatedRecipient:
                         id: '15'
                         fullName: Recipient
-                    designatedRecipient:
-                      id: '15'
-                      fullName: Recipient
-                    conditionAfter: null
-                    note: null
-                    warnings: []
+                      conditionAfter: null
+                      note: null
+                      warnings: []
+                  visibility: FULL
         '400':
           $ref: '#/components/responses/S3ValidationError'
         '401':
@@ -2010,43 +2250,76 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       x-order: 3
       operationId: getAssetHandover
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: FULL (nguồn & đích) | PERSONAL (che trường nhạy cảm)
   /api/handovers/{id}/receipt:
     post:
       tags:
-      - Receipt Confirmation
+        - Receipt Confirmation
       summary: Xác nhận tiếp nhận hoặc từ chối bàn giao
-      description: |-
+      description: >-
         Người nhận được chỉ định phản hồi một phiếu PENDING chưa xác nhận. Không xác nhận thay người khác.
 
-        RECEIVED cần conditionAfter: chuyển COMPLETED, tài sản sang IN_USE và cập nhật đơn vị/vị trí/người quản lý, ghi lịch sử ALLOCATED. conditionAfter là tình trạng quan sát, không ghi đè conditionStatus đã lưu. NOT_RECEIVED cần note không trắng: chuyển CANCELLED, tài sản và lịch sử giữ nguyên. Backend tự ghi người phản hồi và thời gian; sau thành công làm mới chi tiết phiếu và danh sách tài sản.
+
+        RECEIVED cần conditionAfter: chuyển COMPLETED, tài sản sang IN_USE và cập nhật đơn vị/vị trí/người quản lý, ghi
+        lịch sử ALLOCATED. conditionAfter là tình trạng quan sát, không ghi đè conditionStatus đã lưu. NOT_RECEIVED cần
+        note không trắng: chuyển CANCELLED, tài sản và lịch sử giữ nguyên. Backend tự ghi người phản hồi và thời gian;
+        sau thành công làm mới chi tiết phiếu và danh sách tài sản.
+
 
         **Lỗi nghiệp vụ**
 
+
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
-        | 404 | HANDOVER_NOT_FOUND | Phiếu chưa gửi, không tồn tại hoặc ngoài phạm vi | Kiểm tra ID và làm mới danh sách bàn giao. |
+
+        | 404 | HANDOVER_NOT_FOUND | Phiếu chưa gửi, không tồn tại hoặc ngoài phạm vi | Kiểm tra ID và làm mới danh sách
+        bàn giao. |
+
         | 403 | RECEIPT_FORBIDDEN | Người gọi không phải người nhận được chỉ định | Đăng nhập đúng người nhận. |
+
         | 400 | RECEIPT_NOTE_REQUIRED | Từ chối tiếp nhận nhưng note trống | Nhập lý do từ chối rồi gửi lại. |
+
         | 409 | RECEIPT_ALREADY_CONFIRMED | Phiếu đã có phản hồi | Đọc lại kết quả đầu tiên, không gửi lại. |
+
         | 409 | INVALID_TRANSACTION_STATUS | Phiếu không ở PENDING | Đọc lại trạng thái phiếu. |
-        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi xử lý tiếp. |
+
+        | 409 | TRANSACTION_CONFLICT | Nguồn tài sản hoặc cấu trúc phiếu không còn phù hợp | Đọc lại chi tiết trước khi
+        xử lý tiếp. |
+
         | 404 | ASSET_NOT_FOUND | Tài sản không tồn tại hoặc ngoài phạm vi | Làm mới danh sách tài sản đủ điều kiện. |
+
         | 409 | ASSET_ALREADY_ALLOCATED | Tài sản đã có người quản lý | Chọn tài sản khác. |
-        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ trước. |
+
+        | 409 | ASSET_PENDING_TRANSACTION | Tài sản có giao dịch đang chờ | Làm mới danh sách, xử lý phiếu đang chờ
+        trước. |
+
         | 422 | ASSET_NOT_ELIGIBLE | Tài sản đã xóa hoặc không còn IN_STOCK | Chọn lại tài sản. |
+
         | 422 | ASSET_CONDITION_BLOCKED | Tình trạng lưu trữ là BROKEN | Chọn tài sản có tình trạng cho phép. |
+
         | 422 | INVALID_RECIPIENT | Người nhận không hợp lệ hoặc không hoạt động | Chọn người nhận đang hoạt động. |
+
         | 422 | INVALID_DEPARTMENT | Đơn vị đích không hợp lệ hoặc không hoạt động | Chọn lại đơn vị. |
+
         | 422 | RECIPIENT_DEPARTMENT_MISMATCH | Người nhận không thuộc đơn vị đích | Chọn đại diện thuộc đơn vị. |
+
         | 422 | INVALID_LOCATION | Vị trí đích không hợp lệ hoặc không hoạt động | Chọn lại vị trí. |
-        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người thực hiện. |
+
+        | 403 | AUTHORITY_FORBIDDEN | Ngữ cảnh phân bổ/người giao không được phép | Kiểm tra quyền và phạm vi của người
+        thực hiện. |
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.handover.receive
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.handover.receive
+      x-implementation-status: IMPLEMENTED
       parameters:
-      - $ref: '#/components/parameters/S3TransactionId'
+        - $ref: '#/components/parameters/S3TransactionId'
       responses:
         '200':
           description: Success after auth/RBAC integration.
@@ -2109,6 +2382,10 @@ paths:
                   $ref: '#/components/examples/S3StaleSourceExample'
                 state:
                   $ref: '#/components/examples/S3ReceiptStateExample'
+        '413':
+          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
+        '415':
+          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '422':
           description: Asset/recipient/destination failed business validation.
           content:
@@ -2122,10 +2399,6 @@ paths:
                   $ref: '#/components/examples/S3ConditionBlockedExample'
                 recipient:
                   $ref: '#/components/examples/S3InvalidRecipientExample'
-        '413':
-          description: 'PAYLOAD_TOO_LARGE: request body vượt quá giới hạn 32 KiB.'
-        '415':
-          description: 'UNSUPPORTED_MEDIA_TYPE: Content-Type không phải application/json.'
         '500':
           $ref: '#/components/responses/S3InternalFailure'
         '503':
@@ -2143,48 +2416,61 @@ paths:
                 $ref: '#/components/examples/S3NotReceivedRequest'
       x-order: 1
       operationId: confirmAssetHandoverReceipt
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: PERSONAL (chỉ đúng người nhận được chỉ định toCustodianId === actorId; cấm xác nhận thay)
   /api/assets/{assetCode}/allocation-history:
     get:
       tags:
-      - Allocation History
+        - Allocation History
       summary: Lịch sử phân bổ và bàn giao theo mã tài sản
-      description: |-
-        Tra lịch sử phân bổ/bàn giao theo assetCode từ hồ sơ tài sản. Dùng sau khi xử lý phiếu để hiển thị diễn biến và sự kiện ALLOCATED tương ứng.
+      description: >-
+        Tra lịch sử phân bổ/bàn giao theo assetCode từ hồ sơ tài sản. Dùng sau khi xử lý phiếu để hiển thị diễn biến và
+        sự kiện ALLOCATED tương ứng.
 
-        Nguồn/đích lấy từ snapshot của phiếu; namesAreCurrent=true nghĩa là tên danh mục hiện tại. sortOrder chọn asc/desc; mỗi phiếu hiển thị một dòng, các event gắn vào đúng transactionId.
+
+        Nguồn/đích lấy từ snapshot của phiếu; namesAreCurrent=true nghĩa là tên danh mục hiện tại. sortOrder chọn
+        asc/desc; mỗi phiếu hiển thị một dòng, các event gắn vào đúng transactionId.
+
 
         **Lỗi nghiệp vụ**
 
+
         | HTTP Status | Error Code | Nguyên nhân | Cách xử lý |
+
         |---|---|---|---|
+
         | 404 | ASSET_NOT_FOUND | Mã tài sản không tồn tại hoặc ngoài phạm vi | Kiểm tra mã và quyền xem tài sản. |
       security:
-      - SupabaseBearer: []
+        - SupabaseBearer: []
       x-required-permissions:
-      - asset.allocation.history.read
-      x-implementation-status: BLOCKED_AUTHORIZATION
+        - asset.allocation.history.read
+      x-implementation-status: IMPLEMENTED
       parameters:
-      - name: assetCode
-        in: path
-        required: true
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 50
-      - $ref: '#/components/parameters/S3Page'
-      - $ref: '#/components/parameters/S3Limit'
-      - $ref: '#/components/parameters/S3TransactionStatus'
-      - $ref: '#/components/parameters/S3FromDate'
-      - $ref: '#/components/parameters/S3ToDate'
-      - name: sortOrder
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - asc
-          - desc
-          default: desc
+        - name: assetCode
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+        - $ref: '#/components/parameters/S3Page'
+        - $ref: '#/components/parameters/S3Limit'
+        - $ref: '#/components/parameters/S3TransactionStatus'
+        - $ref: '#/components/parameters/S3FromDate'
+        - $ref: '#/components/parameters/S3ToDate'
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - asc
+              - desc
+            default: desc
       responses:
         '200':
           description: Success after auth/RBAC integration.
@@ -2220,6 +2506,12 @@ paths:
           $ref: '#/components/responses/S3ServiceUnavailable'
       x-order: 1
       operationId: getAssetAllocationHistory
+      x-role-eligibility:
+        - NVQLTS
+        - NVKT
+        - NPT
+        - NQL
+      x-data-scope: FULL (kèm allocationEvents) | PERSONAL (che nguồn/đích, allocationEvents=[])
   /api/auth/login:
     post:
       tags:
@@ -2273,6 +2565,10 @@ paths:
             example:
               email: user@example.invalid
               password: REPLACE_WITH_PASSWORD
+      x-required-permissions: []
+      x-role-eligibility:
+        - ACTIVE_MAPPED_USER
+      x-implementation-status: IMPLEMENTED
   /api/auth/refresh:
     post:
       tags:
@@ -2325,6 +2621,10 @@ paths:
               $ref: '#/components/schemas/AuthRefreshRequest'
             example:
               refreshToken: REPLACE_WITH_REFRESH_TOKEN
+      x-required-permissions: []
+      x-role-eligibility:
+        - ACTIVE_MAPPED_USER
+      x-implementation-status: IMPLEMENTED
   /api/auth/me:
     get:
       tags:
@@ -2363,14 +2663,19 @@ paths:
           $ref: '#/components/responses/S3AuthenticationRequired'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+      x-required-permissions: []
+      x-role-eligibility:
+        - ACTIVE_MAPPED_USER
+      x-data-scope: ENABLED runtime permissions filtered by permission-contract.json
+      x-implementation-status: IMPLEMENTED
   /api/auth/logout:
     post:
       tags:
         - Authentication
       summary: Đăng xuất phiên hiện tại
       description: >-
-        Dùng Bearer token; thu hồi refresh token của phiên hiện tại (local). Client xóa token đang giữ. JWT đã cấp có thể
-        còn hợp lệ đến expiresAt; logout không phải cơ chế revoke quyền nghiệp vụ.
+        Dùng Bearer token; thu hồi refresh token của phiên hiện tại (local). Client xóa token đang giữ. JWT đã cấp có
+        thể còn hợp lệ đến expiresAt; logout không phải cơ chế revoke quyền nghiệp vụ.
       operationId: logout
       x-order: 4
       security:
@@ -2393,14 +2698,57 @@ paths:
           $ref: '#/components/responses/S3AuthenticationRequired'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+      x-required-permissions: []
+      x-role-eligibility:
+        - ACTIVE_MAPPED_USER
+      x-implementation-status: IMPLEMENTED
+  /api/allocations/options:
+    get:
+      tags:
+        - Asset Allocations
+      summary: Danh mục lựa chọn phân bổ (Đang chặn — B05)
+      description: >-
+        Endpoint bị chặn fail-closed (`403 AUTHORIZATION_NOT_CONFIGURED`) do chưa có hợp đồng phân quyền phạm vi cho
+        danh bạ người dùng, email, đơn vị và vị trí (Blocker B05). Không trả danh bạ toàn hệ thống và không mở bằng
+        quyền đọc phiếu.
+      operationId: getAllocationOptions
+      x-order: 6
+      security:
+        - SupabaseBearer: []
+      x-required-permissions: []
+      x-role-eligibility: []
+      x-data-scope: BLOCKED_UNTIL_SCOPED_DIRECTORY_CONTRACT_APPROVED
+      x-implementation-status: BLOCKED_OR_DENIED
+      parameters: []
+      responses:
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          description: Endpoint bị chặn fail-closed (AUTHORIZATION_NOT_CONFIGURED — Blocker B05).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3Error'
+              example:
+                success: false
+                message: >-
+                  Allocation directory options are disabled until scoped directory and location permissions are
+                  approved.
+                error:
+                  code: AUTHORIZATION_NOT_CONFIGURED
+                  field: null
+                  details: null
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
 components:
   securitySchemes:
     SupabaseBearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Official Supabase SDK verification and current account lookup. No x-user-id bypass. Live acceptance
-        blocked by missing config/grant storage.
+      description: >-
+        Official Supabase SDK verification and current account lookup. No x-user-id bypass. Live acceptance blocked by
+        missing config/grant storage.
   schemas:
     AuthLoginRequest:
       type: object
@@ -2569,39 +2917,39 @@ components:
         fullName:
           type: string
       required:
-      - id
-      - fullName
+        - id
+        - fullName
     S3Place:
       type: object
       properties:
         departmentId:
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         locationId:
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         custodianId:
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         department:
           type:
-          - object
-          - 'null'
+            - object
+            - 'null'
         location:
           type:
-          - object
-          - 'null'
+            - object
+            - 'null'
         custodian:
           anyOf:
-          - $ref: '#/components/schemas/S3User'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3User'
+            - type: 'null'
       required:
-      - departmentId
-      - locationId
-      - custodianId
+        - departmentId
+        - locationId
+        - custodianId
     S3Asset:
       type: object
       properties:
@@ -2613,17 +2961,17 @@ components:
           type: string
         serialNumber:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
         lifecycleStatus:
           type: string
         conditionStatus:
           type: string
           enum:
-          - GOOD
-          - DEGRADED
-          - BROKEN
-          - UNKNOWN
+            - GOOD
+            - DEGRADED
+            - BROKEN
+            - UNKNOWN
         model:
           type: object
           properties:
@@ -2642,124 +2990,125 @@ components:
       type: object
       properties:
         assetId:
-          description: "ID từ danh sách tài sản đủ điều kiện."
+          description: ID từ danh sách tài sản đủ điều kiện.
           $ref: '#/components/schemas/S3Id'
         allocationType:
           type: string
           enum:
-          - DEPARTMENT
-          - INDIVIDUAL
+            - DEPARTMENT
+            - INDIVIDUAL
         departmentId:
-          description: "Bắt buộc, khác null khi allocationType=DEPARTMENT; INDIVIDUAL không tự suy đơn vị."
+          description: Bắt buộc, khác null khi allocationType=DEPARTMENT; INDIVIDUAL không tự suy đơn vị.
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         custodianId:
-          description: "Người nhận đang hoạt động; DEPARTMENT phải thuộc đơn vị đích."
+          description: Người nhận đang hoạt động; DEPARTMENT phải thuộc đơn vị đích.
           $ref: '#/components/schemas/S3Id'
         locationId:
-          description: "Vị trí đích đang hoạt động."
+          description: Vị trí đích đang hoạt động.
           $ref: '#/components/schemas/S3Id'
         reason:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 2000
         handoverBy:
-          description: "Bắt buộc, khác null khi mode=SUBMIT; người giao đang hoạt động."
+          description: Bắt buộc, khác null khi mode=SUBMIT; người giao đang hoạt động.
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         expectedHandoverAt:
-          description: "Bắt buộc, khác null khi mode=SUBMIT; ISO 8601 có timezone."
+          description: Bắt buộc, khác null khi mode=SUBMIT; ISO 8601 có timezone.
           anyOf:
-          - type: string
-            format: date-time
-            description: ISO 8601 with timezone, response UTC.
-          - type: 'null'
-        mode:
-          description: "DRAFT lưu nháp; SUBMIT gửi ngay thành PENDING."
-          type: string
-          enum:
-          - SUBMIT
-          - DRAFT
-          default: SUBMIT
-      required:
-      - assetId
-      - allocationType
-      - custodianId
-      - locationId
-      additionalProperties: false
-      description: DEPARTMENT requires non-null departmentId. SUBMIT (default) requires non-null handoverBy and
-        expectedHandoverAt. One asset only; source and actors are server-controlled.
-      allOf:
-      - if:
-          properties:
-            allocationType:
-              const: DEPARTMENT
-        then:
-          required:
-          - departmentId
-          properties:
-            departmentId:
-              $ref: '#/components/schemas/S3Id'
-      - if:
-          anyOf:
-          - not:
-              required:
-              - mode
-          - required:
-            - mode
-            properties:
-              mode:
-                const: SUBMIT
-        then:
-          required:
-          - handoverBy
-          - expectedHandoverAt
-          properties:
-            handoverBy:
-              $ref: '#/components/schemas/S3Id'
-            expectedHandoverAt:
-              type: string
+            - type: string
               format: date-time
               description: ISO 8601 with timezone, response UTC.
+            - type: 'null'
+        mode:
+          description: DRAFT lưu nháp; SUBMIT gửi ngay thành PENDING.
+          type: string
+          enum:
+            - SUBMIT
+            - DRAFT
+          default: SUBMIT
+      required:
+        - assetId
+        - allocationType
+        - custodianId
+        - locationId
+      additionalProperties: false
+      description: >-
+        DEPARTMENT requires non-null departmentId. SUBMIT (default) requires non-null handoverBy and expectedHandoverAt.
+        One asset only; source and actors are server-controlled.
+      allOf:
+        - if:
+            properties:
+              allocationType:
+                const: DEPARTMENT
+          then:
+            required:
+              - departmentId
+            properties:
+              departmentId:
+                $ref: '#/components/schemas/S3Id'
+        - if:
+            anyOf:
+              - not:
+                  required:
+                    - mode
+              - required:
+                  - mode
+                properties:
+                  mode:
+                    const: SUBMIT
+          then:
+            required:
+              - handoverBy
+              - expectedHandoverAt
+            properties:
+              handoverBy:
+                $ref: '#/components/schemas/S3Id'
+              expectedHandoverAt:
+                type: string
+                format: date-time
+                description: ISO 8601 with timezone, response UTC.
     S3PatchAllocation:
       type: object
       properties:
         allocationType:
           type: string
           enum:
-          - DEPARTMENT
-          - INDIVIDUAL
+            - DEPARTMENT
+            - INDIVIDUAL
         departmentId:
-          description: "DEPARTMENT cần đơn vị khác null sau khi ghép dữ liệu."
+          description: DEPARTMENT cần đơn vị khác null sau khi ghép dữ liệu.
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         custodianId:
-          description: "Người nhận đang hoạt động; kiểm tra lại với đơn vị sau khi ghép."
+          description: Người nhận đang hoạt động; kiểm tra lại với đơn vị sau khi ghép.
           $ref: '#/components/schemas/S3Id'
         locationId:
           $ref: '#/components/schemas/S3Id'
         reason:
-          description: "Gửi null để xóa lý do."
+          description: Gửi null để xóa lý do.
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 2000
         handoverBy:
-          description: "Người giao đang hoạt động nếu có giá trị."
+          description: Người giao đang hoạt động nếu có giá trị.
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         expectedHandoverAt:
-          description: "ISO 8601 có timezone; có thể null khi còn nháp."
+          description: ISO 8601 có timezone; có thể null khi còn nháp.
           anyOf:
-          - type: string
-            format: date-time
-            description: ISO 8601 with timezone, response UTC.
-          - type: 'null'
+            - type: string
+              format: date-time
+              description: ISO 8601 with timezone, response UTC.
+            - type: 'null'
       minProperties: 1
       additionalProperties: false
       description: DRAFT only; validate the merged record. assetId/source/status/receipt/actor fields are immutable.
@@ -2769,55 +3118,55 @@ components:
         result:
           type: string
           enum:
-          - RECEIVED
-          - NOT_RECEIVED
+            - RECEIVED
+            - NOT_RECEIVED
         conditionAfter:
-          description: "Bắt buộc, khác null khi result=RECEIVED. Tình trạng quan sát, không ghi đè conditionStatus."
+          description: Bắt buộc, khác null khi result=RECEIVED. Tình trạng quan sát, không ghi đè conditionStatus.
           anyOf:
-          - type: string
-            enum:
-            - GOOD
-            - DEGRADED
-            - BROKEN
-            - UNKNOWN
-          - type: 'null'
+            - type: string
+              enum:
+                - GOOD
+                - DEGRADED
+                - BROKEN
+                - UNKNOWN
+            - type: 'null'
         note:
-          description: "Bắt buộc, không trắng khi result=NOT_RECEIVED; có thể null khi RECEIVED."
+          description: Bắt buộc, không trắng khi result=NOT_RECEIVED; có thể null khi RECEIVED.
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 2000
       required:
-      - result
+        - result
       additionalProperties: false
       allOf:
-      - if:
-          properties:
-            result:
-              const: RECEIVED
-        then:
-          required:
-          - conditionAfter
-          properties:
-            conditionAfter:
-              type: string
-              enum:
-              - GOOD
-              - DEGRADED
-              - BROKEN
-              - UNKNOWN
-      - if:
-          properties:
-            result:
-              const: NOT_RECEIVED
-        then:
-          required:
-          - note
-          properties:
-            note:
-              type: string
-              pattern: .*\S.*
-              maxLength: 2000
+        - if:
+            properties:
+              result:
+                const: RECEIVED
+          then:
+            required:
+              - conditionAfter
+            properties:
+              conditionAfter:
+                type: string
+                enum:
+                  - GOOD
+                  - DEGRADED
+                  - BROKEN
+                  - UNKNOWN
+        - if:
+            properties:
+              result:
+                const: NOT_RECEIVED
+          then:
+            required:
+              - note
+            properties:
+              note:
+                type: string
+                pattern: .*\S.*
+                maxLength: 2000
     S3Handover:
       type: object
       properties:
@@ -2830,15 +3179,23 @@ components:
           format: date-time
           description: ISO 8601 with timezone, response UTC.
       required:
-      - allocationId
-      - handoverBy
-      - expectedHandoverAt
+        - allocationId
+        - handoverBy
+        - expectedHandoverAt
       additionalProperties: false
     S3Transaction:
       type: object
       properties:
         id:
           $ref: '#/components/schemas/S3Id'
+        visibility:
+          type: string
+          enum:
+            - FULL
+            - PERSONAL
+          description: >-
+            FULL khi quyền bao phủ cả nguồn và đích của mọi item; PERSONAL khi xem phiếu liên quan đến bản thân (các
+            trường nhạy cảm được che).
         transactionCode:
           type: string
         transactionType:
@@ -2846,83 +3203,83 @@ components:
         status:
           type: string
           enum:
-          - DRAFT
-          - PENDING
-          - COMPLETED
-          - CANCELLED
+            - DRAFT
+            - PENDING
+            - COMPLETED
+            - CANCELLED
         allocationType:
           anyOf:
-          - type: string
-            enum:
-            - DEPARTMENT
-            - INDIVIDUAL
-          - type: 'null'
+            - type: string
+              enum:
+                - DEPARTMENT
+                - INDIVIDUAL
+            - type: 'null'
         reason:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
         assetId:
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         assetCode:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
         assetName:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
         asset:
           anyOf:
-          - $ref: '#/components/schemas/S3Asset'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Asset'
+            - type: 'null'
         from:
           $ref: '#/components/schemas/S3Place'
         to:
           $ref: '#/components/schemas/S3Place'
         designatedRecipient:
           anyOf:
-          - $ref: '#/components/schemas/S3User'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3User'
+            - type: 'null'
         conditionAfter:
           anyOf:
-          - type: string
-            enum:
-            - GOOD
-            - DEGRADED
-            - BROKEN
-            - UNKNOWN
-          - type: 'null'
+            - type: string
+              enum:
+                - GOOD
+                - DEGRADED
+                - BROKEN
+                - UNKNOWN
+            - type: 'null'
         receiptResult:
           anyOf:
-          - type: string
-            enum:
-            - RECEIVED
-            - NOT_RECEIVED
-          - type: 'null'
+            - type: string
+              enum:
+                - RECEIVED
+                - NOT_RECEIVED
+            - type: 'null'
         receiptNote:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
         createdBy:
           $ref: '#/components/schemas/S3Id'
         handoverBy:
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         respondedBy:
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         receivedBy:
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         completedBy:
           anyOf:
-          - $ref: '#/components/schemas/S3Id'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3Id'
+            - type: 'null'
         createdAt:
           type: string
           format: date-time
@@ -2933,48 +3290,48 @@ components:
           description: ISO 8601 with timezone, response UTC.
         expectedHandoverAt:
           anyOf:
-          - type: string
-            format: date-time
-            description: ISO 8601 with timezone, response UTC.
-          - type: 'null'
+            - type: string
+              format: date-time
+              description: ISO 8601 with timezone, response UTC.
+            - type: 'null'
         respondedAt:
           anyOf:
-          - type: string
-            format: date-time
-            description: ISO 8601 with timezone, response UTC.
-          - type: 'null'
+            - type: string
+              format: date-time
+              description: ISO 8601 with timezone, response UTC.
+            - type: 'null'
         receivedAt:
           anyOf:
-          - type: string
-            format: date-time
-            description: ISO 8601 with timezone, response UTC.
-          - type: 'null'
+            - type: string
+              format: date-time
+              description: ISO 8601 with timezone, response UTC.
+            - type: 'null'
         completedAt:
           anyOf:
-          - type: string
-            format: date-time
-            description: ISO 8601 with timezone, response UTC.
-          - type: 'null'
+            - type: string
+              format: date-time
+              description: ISO 8601 with timezone, response UTC.
+            - type: 'null'
         creator:
           anyOf:
-          - $ref: '#/components/schemas/S3User'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3User'
+            - type: 'null'
         handover:
           anyOf:
-          - $ref: '#/components/schemas/S3User'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3User'
+            - type: 'null'
         responder:
           anyOf:
-          - $ref: '#/components/schemas/S3User'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3User'
+            - type: 'null'
         receiver:
           anyOf:
-          - $ref: '#/components/schemas/S3User'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3User'
+            - type: 'null'
         completer:
           anyOf:
-          - $ref: '#/components/schemas/S3User'
-          - type: 'null'
+            - $ref: '#/components/schemas/S3User'
+            - type: 'null'
         items:
           type: array
           items:
@@ -2985,28 +3342,30 @@ components:
               assetId:
                 $ref: '#/components/schemas/S3Id'
               asset:
-                $ref: '#/components/schemas/S3Asset'
+                anyOf:
+                  - $ref: '#/components/schemas/S3Asset'
+                  - type: 'null'
               from:
                 $ref: '#/components/schemas/S3Place'
               to:
                 $ref: '#/components/schemas/S3Place'
               conditionAfter:
                 anyOf:
-                - type: string
-                  enum:
-                  - GOOD
-                  - DEGRADED
-                  - BROKEN
-                  - UNKNOWN
-                - type: 'null'
+                  - type: string
+                    enum:
+                      - GOOD
+                      - DEGRADED
+                      - BROKEN
+                      - UNKNOWN
+                  - type: 'null'
               designatedRecipient:
                 anyOf:
-                - $ref: '#/components/schemas/S3User'
-                - type: 'null'
+                  - $ref: '#/components/schemas/S3User'
+                  - type: 'null'
               note:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
               warnings:
                 type: array
                 items:
@@ -3017,39 +3376,40 @@ components:
                     message:
                       type: string
       required:
-      - id
-      - transactionCode
-      - transactionType
-      - status
-      - allocationType
-      - reason
-      - assetId
-      - assetCode
-      - assetName
-      - asset
-      - from
-      - to
-      - designatedRecipient
-      - conditionAfter
-      - receiptResult
-      - receiptNote
-      - createdBy
-      - handoverBy
-      - respondedBy
-      - receivedBy
-      - completedBy
-      - createdAt
-      - updatedAt
-      - expectedHandoverAt
-      - respondedAt
-      - receivedAt
-      - completedAt
-      - creator
-      - handover
-      - responder
-      - receiver
-      - completer
-      - items
+        - id
+        - visibility
+        - transactionCode
+        - transactionType
+        - status
+        - allocationType
+        - reason
+        - assetId
+        - assetCode
+        - assetName
+        - asset
+        - from
+        - to
+        - designatedRecipient
+        - conditionAfter
+        - receiptResult
+        - receiptNote
+        - createdBy
+        - handoverBy
+        - respondedBy
+        - receivedBy
+        - completedBy
+        - createdAt
+        - updatedAt
+        - expectedHandoverAt
+        - respondedAt
+        - receivedAt
+        - completedAt
+        - creator
+        - handover
+        - responder
+        - receiver
+        - completer
+        - items
     S3Pagination:
       type: object
       properties:
@@ -3066,10 +3426,10 @@ components:
           type: integer
           minimum: 0
       required:
-      - page
-      - limit
-      - total
-      - totalPages
+        - page
+        - limit
+        - total
+        - totalPages
     S3Error:
       type: object
       properties:
@@ -3084,15 +3444,15 @@ components:
               type: string
             field:
               type:
-              - string
-              - 'null'
+                - string
+                - 'null'
             details: {}
           required:
-          - code
+            - code
       required:
-      - success
-      - message
-      - error
+        - success
+        - message
+        - error
     S3SingleResponse:
       type: object
       properties:
@@ -3103,8 +3463,8 @@ components:
         data:
           $ref: '#/components/schemas/S3Transaction'
       required:
-      - success
-      - data
+        - success
+        - data
     S3ListResponse:
       type: object
       properties:
@@ -3119,9 +3479,9 @@ components:
         pagination:
           $ref: '#/components/schemas/S3Pagination'
       required:
-      - success
-      - data
-      - pagination
+        - success
+        - data
+        - pagination
     S3EligibleResponse:
       type: object
       properties:
@@ -3133,35 +3493,35 @@ components:
           type: array
           items:
             allOf:
-            - $ref: '#/components/schemas/S3Asset'
-            - type: object
-              properties:
-                location:
-                  type:
-                  - object
-                  - 'null'
-                category:
-                  type: object
-                  properties:
-                    id:
-                      $ref: '#/components/schemas/S3Id'
-                    categoryName:
-                      type: string
-                warnings:
-                  type: array
-                  items:
+              - $ref: '#/components/schemas/S3Asset'
+              - type: object
+                properties:
+                  location:
+                    type:
+                      - object
+                      - 'null'
+                  category:
                     type: object
                     properties:
-                      code:
+                      id:
+                        $ref: '#/components/schemas/S3Id'
+                      categoryName:
                         type: string
-                      message:
-                        type: string
+                  warnings:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                        message:
+                          type: string
         pagination:
           $ref: '#/components/schemas/S3Pagination'
       required:
-      - success
-      - data
-      - pagination
+        - success
+        - data
+        - pagination
     S3HistoryResponse:
       type: object
       properties:
@@ -3180,47 +3540,47 @@ components:
               type: array
               items:
                 allOf:
-                - $ref: '#/components/schemas/S3Transaction'
-                - type: object
-                  properties:
-                    transactionId:
-                      $ref: '#/components/schemas/S3Id'
-                    allocationEvents:
-                      type: array
-                      items:
-                        type: object
-                        properties:
-                          id:
-                            $ref: '#/components/schemas/S3Id'
-                          referenceId:
-                            $ref: '#/components/schemas/S3Id'
-                          changedBy:
-                            anyOf:
-                            - $ref: '#/components/schemas/S3Id'
-                            - type: 'null'
-                          oldValue:
-                            type:
-                            - string
-                            - 'null'
-                          newValue:
-                            type:
-                            - string
-                            - 'null'
-                          createdAt:
-                            type: string
-                            format: date-time
-                            description: ISO 8601 with timezone, response UTC.
+                  - $ref: '#/components/schemas/S3Transaction'
+                  - type: object
+                    properties:
+                      transactionId:
+                        $ref: '#/components/schemas/S3Id'
+                      allocationEvents:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              $ref: '#/components/schemas/S3Id'
+                            referenceId:
+                              $ref: '#/components/schemas/S3Id'
+                            changedBy:
+                              anyOf:
+                                - $ref: '#/components/schemas/S3Id'
+                                - type: 'null'
+                            oldValue:
+                              type:
+                                - string
+                                - 'null'
+                            newValue:
+                              type:
+                                - string
+                                - 'null'
+                            createdAt:
+                              type: string
+                              format: date-time
+                              description: ISO 8601 with timezone, response UTC.
         pagination:
           $ref: '#/components/schemas/S3Pagination'
       required:
-      - success
-      - data
-      - pagination
+        - success
+        - data
+        - pagination
     SpecificationInputItem:
       type: object
       required:
-      - definitionId
-      - value
+        - definitionId
+        - value
       properties:
         definitionId:
           type: string
@@ -3230,18 +3590,18 @@ components:
         value:
           description: Giá trị thông số (có thể là chuỗi, số hoặc boolean).
           oneOf:
-          - type: string
-            example: 512GB SSD NVMe
-          - type: number
-            example: 16
-          - type: boolean
-            example: true
+            - type: string
+              example: 512GB SSD NVMe
+            - type: number
+              example: 16
+            - type: boolean
+              example: true
     CreateAssetRequest:
       type: object
       required:
-      - modelId
-      - assetCode
-      - assetName
+        - modelId
+        - assetCode
+        - assetName
       properties:
         modelId:
           type: string
@@ -3262,28 +3622,28 @@ components:
           example: Dell Latitude 5420 Workstation
         serialNumber:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 150
           description: Số serial duy nhất của nhà sản xuất (nếu có).
           example: SN-DL-88219
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: Mô tả chi tiết hoặc ghi chú về tài sản.
           example: Máy tính kỹ thuật cho phòng IT
         receivedDate:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
           description: Ngày tiếp nhận tài sản (định dạng YYYY-MM-DD theo lịch chuẩn).
           example: '2026-11-20'
         warrantyExpiryDate:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
           description: Ngày hết hạn bảo hành (định dạng YYYY-MM-DD theo lịch chuẩn).
           example: '2028-11-20'
@@ -3295,9 +3655,9 @@ components:
     AssetCategoryResponse:
       type: object
       required:
-      - id
-      - categoryCode
-      - categoryName
+        - id
+        - categoryCode
+        - categoryName
       properties:
         id:
           type: string
@@ -3314,9 +3674,9 @@ components:
     AssetModelResponse:
       type: object
       required:
-      - id
-      - modelName
-      - category
+        - id
+        - modelName
+        - category
       properties:
         id:
           type: string
@@ -3324,8 +3684,8 @@ components:
           example: '3'
         modelCode:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: Mã mẫu sản phẩm do nhà sản xuất quy định.
           example: LATITUDE-5420
         modelName:
@@ -3337,10 +3697,10 @@ components:
     AssetSpecificationResponse:
       type: object
       required:
-      - definitionId
-      - key
-      - label
-      - dataType
+        - definitionId
+        - key
+        - label
+        - dataType
       properties:
         definitionId:
           type: string
@@ -3357,37 +3717,37 @@ components:
         dataType:
           type: string
           enum:
-          - STRING
-          - NUMBER
-          - BOOLEAN
-          - DATE
+            - STRING
+            - NUMBER
+            - BOOLEAN
+            - DATE
           description: Kiểu dữ liệu kỹ thuật của thông số.
           example: NUMBER
         unit:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: Đơn vị đo lường (nếu có).
           example: GB
         value:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: Giá trị thông số kỹ thuật được lưu trữ và hiển thị dưới dạng chuỗi chuẩn tắc.
           example: '16'
     AssetResponse:
       type: object
       required:
-      - id
-      - assetCode
-      - assetName
-      - lifecycleStatus
-      - conditionStatus
-      - createdBy
-      - model
-      - specifications
-      - createdAt
-      - updatedAt
+        - id
+        - assetCode
+        - assetName
+        - lifecycleStatus
+        - conditionStatus
+        - createdBy
+        - model
+        - specifications
+        - createdAt
+        - updatedAt
       properties:
         id:
           type: string
@@ -3403,14 +3763,14 @@ components:
           example: Dell Latitude 5420 Workstation
         serialNumber:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: Số serial duy nhất của tài sản.
           example: SN-DL-88219
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: Ghi chú, mô tả tài sản.
           example: Máy tính kỹ thuật cho phòng IT
         lifecycleStatus:
@@ -3423,34 +3783,34 @@ components:
           example: UNKNOWN
         receivedDate:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
           description: Ngày tiếp nhận (YYYY-MM-DD).
           example: '2026-11-20'
         warrantyExpiryDate:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
           description: Ngày hết hạn bảo hành (YYYY-MM-DD).
           example: '2028-11-20'
         departmentId:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: ID phòng ban được phân bổ (null khi mới tạo).
           example: null
         locationId:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: ID vị trí tài sản (null khi mới tạo).
           example: null
         custodianId:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: ID người trực tiếp quản lý/sử dụng (null khi mới tạo).
           example: null
         createdBy:
@@ -3477,25 +3837,26 @@ components:
         allocationStatus:
           type: string
           enum:
-          - UNALLOCATED
-          - PENDING_RECEIPT
-          - ALLOCATED
+            - UNALLOCATED
+            - PENDING_RECEIPT
+            - ALLOCATED
           description: Required in filtered-search mode; absent in legacy responses.
         assignmentStartedAt:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date-time
-          description: Filtered search only. Latest visible effective ALLOCATION receipt matching current responsibility;
-            null when absent/unassigned. UTC. ALLOCATION-only matching receipt; does not reconstruct responsibility
-            continuity through future TRANSFER/RECOVERY workflows. It may be null or an older matching allocation
-            after out-of-module changes.
+          description: >-
+            Filtered search only. Latest visible effective ALLOCATION receipt matching current responsibility; null when
+            absent/unassigned. UTC. ALLOCATION-only matching receipt; does not reconstruct responsibility continuity
+            through future TRANSFER/RECOVERY workflows. It may be null or an older matching allocation after
+            out-of-module changes.
     AssetSingleSuccessResponse:
       type: object
       required:
-      - success
-      - message
-      - data
+        - success
+        - message
+        - data
       properties:
         success:
           type: boolean
@@ -3508,9 +3869,9 @@ components:
     AssetListSuccessResponse:
       type: object
       required:
-      - success
-      - message
-      - data
+        - success
+        - message
+        - data
       properties:
         success:
           type: boolean
@@ -3525,7 +3886,7 @@ components:
     ApiErrorDetail:
       type: object
       required:
-      - code
+        - code
       properties:
         code:
           type: string
@@ -3533,8 +3894,8 @@ components:
           example: VALIDATION_ERROR
         field:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: Tên trường dữ liệu gây ra lỗi (nếu có).
           example: assetName
         details:
@@ -3542,9 +3903,9 @@ components:
     ApiErrorResponse:
       type: object
       required:
-      - success
-      - message
-      - error
+        - success
+        - message
+        - error
       properties:
         success:
           type: boolean
@@ -3558,18 +3919,18 @@ components:
     CategoryResponse:
       type: object
       required:
-      - id
-      - categoryCode
-      - categoryName
-      - isActive
+        - id
+        - categoryCode
+        - categoryName
+        - isActive
       properties:
         id:
           type: string
           example: '2'
         parentId:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           example: null
         categoryCode:
           type: string
@@ -3599,8 +3960,8 @@ components:
                 example: NUMBER
               unit:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 example: GB
               isRequired:
                 type: boolean
@@ -3608,9 +3969,9 @@ components:
     CategorySingleSuccessResponse:
       type: object
       required:
-      - success
-      - message
-      - data
+        - success
+        - message
+        - data
       properties:
         success:
           type: boolean
@@ -3623,8 +3984,8 @@ components:
     CreateCategoryRequest:
       type: object
       required:
-      - categoryCode
-      - categoryName
+        - categoryCode
+        - categoryName
       properties:
         categoryCode:
           type: string
@@ -3634,8 +3995,8 @@ components:
           example: Máy chủ & Tủ Rack
         parentId:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           example: null
         isActive:
           type: boolean
@@ -3645,9 +4006,9 @@ components:
           items:
             type: object
             required:
-            - key
-            - label
-            - dataType
+              - key
+              - label
+              - dataType
             properties:
               key:
                 type: string
@@ -3658,15 +4019,15 @@ components:
               dataType:
                 type: string
                 enum:
-                - STRING
-                - NUMBER
-                - BOOLEAN
-                - DATE
+                  - STRING
+                  - NUMBER
+                  - BOOLEAN
+                  - DATE
                 example: NUMBER
               unit:
                 type:
-                - string
-                - 'null'
+                  - string
+                  - 'null'
                 example: Cores
               isRequired:
                 type: boolean
@@ -3674,18 +4035,18 @@ components:
     ModelResponse:
       type: object
       required:
-      - id
-      - modelName
-      - categoryId
-      - category
+        - id
+        - modelName
+        - categoryId
+        - category
       properties:
         id:
           type: string
           example: '3'
         modelCode:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           example: LATITUDE-5420
         modelName:
           type: string
@@ -3711,9 +4072,9 @@ components:
     ModelSingleSuccessResponse:
       type: object
       required:
-      - success
-      - message
-      - data
+        - success
+        - message
+        - data
       properties:
         success:
           type: boolean
@@ -3726,21 +4087,21 @@ components:
     CreateModelRequest:
       type: object
       required:
-      - categoryId
-      - modelName
+        - categoryId
+        - modelName
       properties:
         categoryId:
           type: string
           example: '2'
         manufacturerId:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           example: '1'
         modelCode:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           example: THINKPAD-X1
         modelName:
           type: string
@@ -3760,28 +4121,28 @@ components:
           example: Dell Latitude 5420 Workstation
         serialNumber:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           maxLength: 150
           description: Số serial duy nhất của nhà sản xuất (nếu có).
           example: SN-DL-88219
         description:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           description: Mô tả chi tiết hoặc ghi chú về tài sản.
           example: Máy tính kỹ thuật cho phòng IT
         receivedDate:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
           description: Ngày tiếp nhận tài sản (định dạng YYYY-MM-DD theo lịch chuẩn).
           example: '2026-11-20'
         warrantyExpiryDate:
           type:
-          - string
-          - 'null'
+            - string
+            - 'null'
           format: date
           description: Ngày hết hạn bảo hành (định dạng YYYY-MM-DD theo lịch chuẩn).
           example: '2028-11-20'
@@ -3796,8 +4157,8 @@ components:
     DeleteAssetSuccessResponse:
       type: object
       required:
-      - success
-      - data
+        - success
+        - data
       properties:
         success:
           const: true
@@ -3806,8 +4167,8 @@ components:
         data:
           type: object
           required:
-          - id
-          - deletedAt
+            - id
+            - deletedAt
           properties:
             id:
               type: string
@@ -3816,17 +4177,17 @@ components:
               format: date-time
     S3AssetSearchItem:
       allOf:
-      - $ref: '#/components/schemas/AssetResponse'
-      - type: object
-        required:
-        - allocationStatus
-        - assignmentStartedAt
+        - $ref: '#/components/schemas/AssetResponse'
+        - type: object
+          required:
+            - allocationStatus
+            - assignmentStartedAt
     S3AssetSearchResponse:
       type: object
       required:
-      - success
-      - data
-      - pagination
+        - success
+        - data
+        - pagination
       properties:
         success:
           const: true
@@ -3958,47 +4319,48 @@ components:
             fullName: Recipient
           conditionAfter: null
           items:
-          - id: '601'
-            assetId: '101'
-            asset:
-              id: '101'
-              assetCode: TS101
-              assetName: Laptop
-              serialNumber: null
-              lifecycleStatus: IN_STOCK
-              conditionStatus: GOOD
-              model:
-                id: '12'
-                modelName: Model
-                category:
-                  id: '3'
-                  categoryName: Category
-            from:
-              departmentId: null
-              department: null
-              locationId: '5'
-              location:
-                id: '5'
-                locationName: Source
-              custodianId: null
-              custodian: null
-            to:
-              departmentId: null
-              department: null
-              locationId: '8'
-              location:
-                id: '8'
-                locationName: Destination
-              custodianId: '15'
-              custodian:
+            - id: '601'
+              assetId: '101'
+              asset:
+                id: '101'
+                assetCode: TS101
+                assetName: Laptop
+                serialNumber: null
+                lifecycleStatus: IN_STOCK
+                conditionStatus: GOOD
+                model:
+                  id: '12'
+                  modelName: Model
+                  category:
+                    id: '3'
+                    categoryName: Category
+              from:
+                departmentId: null
+                department: null
+                locationId: '5'
+                location:
+                  id: '5'
+                  locationName: Source
+                custodianId: null
+                custodian: null
+              to:
+                departmentId: null
+                department: null
+                locationId: '8'
+                location:
+                  id: '8'
+                  locationName: Destination
+                custodianId: '15'
+                custodian:
+                  id: '15'
+                  fullName: Recipient
+              designatedRecipient:
                 id: '15'
                 fullName: Recipient
-            designatedRecipient:
-              id: '15'
-              fullName: Recipient
-            conditionAfter: null
-            note: null
-            warnings: []
+              conditionAfter: null
+              note: null
+              warnings: []
+          visibility: FULL
         message: Allocation created.
     S3DepartmentAllocationResponse:
       summary: PENDING cho đơn vị
@@ -4077,49 +4439,50 @@ components:
             fullName: Recipient
           conditionAfter: null
           items:
-          - id: '601'
-            assetId: '101'
-            asset:
-              id: '101'
-              assetCode: TS101
-              assetName: Laptop
-              serialNumber: null
-              lifecycleStatus: IN_STOCK
-              conditionStatus: GOOD
-              model:
-                id: '12'
-                modelName: Model
-                category:
+            - id: '601'
+              assetId: '101'
+              asset:
+                id: '101'
+                assetCode: TS101
+                assetName: Laptop
+                serialNumber: null
+                lifecycleStatus: IN_STOCK
+                conditionStatus: GOOD
+                model:
+                  id: '12'
+                  modelName: Model
+                  category:
+                    id: '3'
+                    categoryName: Category
+              from:
+                departmentId: null
+                department: null
+                locationId: '5'
+                location:
+                  id: '5'
+                  locationName: Source
+                custodianId: null
+                custodian: null
+              to:
+                departmentId: '3'
+                department:
                   id: '3'
-                  categoryName: Category
-            from:
-              departmentId: null
-              department: null
-              locationId: '5'
-              location:
-                id: '5'
-                locationName: Source
-              custodianId: null
-              custodian: null
-            to:
-              departmentId: '3'
-              department:
-                id: '3'
-                departmentName: Đơn vị minh họa
-              locationId: '8'
-              location:
-                id: '8'
-                locationName: Destination
-              custodianId: '15'
-              custodian:
+                  departmentName: Đơn vị minh họa
+                locationId: '8'
+                location:
+                  id: '8'
+                  locationName: Destination
+                custodianId: '15'
+                custodian:
+                  id: '15'
+                  fullName: Recipient
+              designatedRecipient:
                 id: '15'
                 fullName: Recipient
-            designatedRecipient:
-              id: '15'
-              fullName: Recipient
-            conditionAfter: null
-            note: null
-            warnings: []
+              conditionAfter: null
+              note: null
+              warnings: []
+          visibility: FULL
         message: Allocation created.
     S3DraftAllocationResponse:
       summary: Bản nháp đã lưu
@@ -4194,47 +4557,48 @@ components:
             fullName: Recipient
           conditionAfter: null
           items:
-          - id: '601'
-            assetId: '101'
-            asset:
-              id: '101'
-              assetCode: TS101
-              assetName: Laptop
-              serialNumber: null
-              lifecycleStatus: IN_STOCK
-              conditionStatus: GOOD
-              model:
-                id: '12'
-                modelName: Model
-                category:
-                  id: '3'
-                  categoryName: Category
-            from:
-              departmentId: null
-              department: null
-              locationId: '5'
-              location:
-                id: '5'
-                locationName: Source
-              custodianId: null
-              custodian: null
-            to:
-              departmentId: null
-              department: null
-              locationId: '8'
-              location:
-                id: '8'
-                locationName: Destination
-              custodianId: '15'
-              custodian:
+            - id: '601'
+              assetId: '101'
+              asset:
+                id: '101'
+                assetCode: TS101
+                assetName: Laptop
+                serialNumber: null
+                lifecycleStatus: IN_STOCK
+                conditionStatus: GOOD
+                model:
+                  id: '12'
+                  modelName: Model
+                  category:
+                    id: '3'
+                    categoryName: Category
+              from:
+                departmentId: null
+                department: null
+                locationId: '5'
+                location:
+                  id: '5'
+                  locationName: Source
+                custodianId: null
+                custodian: null
+              to:
+                departmentId: null
+                department: null
+                locationId: '8'
+                location:
+                  id: '8'
+                  locationName: Destination
+                custodianId: '15'
+                custodian:
+                  id: '15'
+                  fullName: Recipient
+              designatedRecipient:
                 id: '15'
                 fullName: Recipient
-            designatedRecipient:
-              id: '15'
-              fullName: Recipient
-            conditionAfter: null
-            note: null
-            warnings: []
+              conditionAfter: null
+              note: null
+              warnings: []
+          visibility: FULL
         message: Allocation created.
     S3PatchDraftRequest:
       summary: Chỉ sửa DRAFT
@@ -4315,47 +4679,48 @@ components:
             fullName: Recipient
           conditionAfter: null
           items:
-          - id: '601'
-            assetId: '101'
-            asset:
-              id: '101'
-              assetCode: TS101
-              assetName: Laptop
-              serialNumber: null
-              lifecycleStatus: IN_STOCK
-              conditionStatus: GOOD
-              model:
-                id: '12'
-                modelName: Model
-                category:
-                  id: '3'
-                  categoryName: Category
-            from:
-              departmentId: null
-              department: null
-              locationId: '5'
-              location:
-                id: '5'
-                locationName: Source
-              custodianId: null
-              custodian: null
-            to:
-              departmentId: null
-              department: null
-              locationId: '8'
-              location:
-                id: '8'
-                locationName: Destination
-              custodianId: '15'
-              custodian:
+            - id: '601'
+              assetId: '101'
+              asset:
+                id: '101'
+                assetCode: TS101
+                assetName: Laptop
+                serialNumber: null
+                lifecycleStatus: IN_STOCK
+                conditionStatus: GOOD
+                model:
+                  id: '12'
+                  modelName: Model
+                  category:
+                    id: '3'
+                    categoryName: Category
+              from:
+                departmentId: null
+                department: null
+                locationId: '5'
+                location:
+                  id: '5'
+                  locationName: Source
+                custodianId: null
+                custodian: null
+              to:
+                departmentId: null
+                department: null
+                locationId: '8'
+                location:
+                  id: '8'
+                  locationName: Destination
+                custodianId: '15'
+                custodian:
+                  id: '15'
+                  fullName: Recipient
+              designatedRecipient:
                 id: '15'
                 fullName: Recipient
-            designatedRecipient:
-              id: '15'
-              fullName: Recipient
-            conditionAfter: null
-            note: null
-            warnings: []
+              conditionAfter: null
+              note: null
+              warnings: []
+          visibility: FULL
         message: Thao tác thành công
     S3SubmitHandoverRequest:
       summary: Gửi bản nháp hiện hữu
@@ -4439,47 +4804,48 @@ components:
             fullName: Recipient
           conditionAfter: null
           items:
-          - id: '601'
-            assetId: '101'
-            asset:
-              id: '101'
-              assetCode: TS101
-              assetName: Laptop
-              serialNumber: null
-              lifecycleStatus: IN_STOCK
-              conditionStatus: GOOD
-              model:
-                id: '12'
-                modelName: Model
-                category:
-                  id: '3'
-                  categoryName: Category
-            from:
-              departmentId: null
-              department: null
-              locationId: '5'
-              location:
-                id: '5'
-                locationName: Source
-              custodianId: null
-              custodian: null
-            to:
-              departmentId: null
-              department: null
-              locationId: '8'
-              location:
-                id: '8'
-                locationName: Destination
-              custodianId: '15'
-              custodian:
+            - id: '601'
+              assetId: '101'
+              asset:
+                id: '101'
+                assetCode: TS101
+                assetName: Laptop
+                serialNumber: null
+                lifecycleStatus: IN_STOCK
+                conditionStatus: GOOD
+                model:
+                  id: '12'
+                  modelName: Model
+                  category:
+                    id: '3'
+                    categoryName: Category
+              from:
+                departmentId: null
+                department: null
+                locationId: '5'
+                location:
+                  id: '5'
+                  locationName: Source
+                custodianId: null
+                custodian: null
+              to:
+                departmentId: null
+                department: null
+                locationId: '8'
+                location:
+                  id: '8'
+                  locationName: Destination
+                custodianId: '15'
+                custodian:
+                  id: '15'
+                  fullName: Recipient
+              designatedRecipient:
                 id: '15'
                 fullName: Recipient
-            designatedRecipient:
-              id: '15'
-              fullName: Recipient
-            conditionAfter: null
-            note: null
-            warnings: []
+              conditionAfter: null
+              note: null
+              warnings: []
+          visibility: FULL
         message: Thao tác thành công
     S3ReceivedRequest:
       summary: Tiếp nhận, ghi nhận tình trạng quan sát
@@ -4576,47 +4942,48 @@ components:
             fullName: Recipient
           conditionAfter: BROKEN
           items:
-          - id: '601'
-            assetId: '101'
-            asset:
-              id: '101'
-              assetCode: TS101
-              assetName: Laptop
-              serialNumber: null
-              lifecycleStatus: IN_USE
-              conditionStatus: GOOD
-              model:
-                id: '12'
-                modelName: Model
-                category:
-                  id: '3'
-                  categoryName: Category
-            from:
-              departmentId: null
-              department: null
-              locationId: '5'
-              location:
-                id: '5'
-                locationName: Source
-              custodianId: null
-              custodian: null
-            to:
-              departmentId: null
-              department: null
-              locationId: '8'
-              location:
-                id: '8'
-                locationName: Destination
-              custodianId: '15'
-              custodian:
+            - id: '601'
+              assetId: '101'
+              asset:
+                id: '101'
+                assetCode: TS101
+                assetName: Laptop
+                serialNumber: null
+                lifecycleStatus: IN_USE
+                conditionStatus: GOOD
+                model:
+                  id: '12'
+                  modelName: Model
+                  category:
+                    id: '3'
+                    categoryName: Category
+              from:
+                departmentId: null
+                department: null
+                locationId: '5'
+                location:
+                  id: '5'
+                  locationName: Source
+                custodianId: null
+                custodian: null
+              to:
+                departmentId: null
+                department: null
+                locationId: '8'
+                location:
+                  id: '8'
+                  locationName: Destination
+                custodianId: '15'
+                custodian:
+                  id: '15'
+                  fullName: Recipient
+              designatedRecipient:
                 id: '15'
                 fullName: Recipient
-            designatedRecipient:
-              id: '15'
-              fullName: Recipient
-            conditionAfter: BROKEN
-            note: null
-            warnings: []
+              conditionAfter: BROKEN
+              note: null
+              warnings: []
+          visibility: FULL
         message: Thao tác thành công
     S3NotReceivedResponse:
       summary: CANCELLED/NOT_RECEIVED, asset giữ IN_STOCK
@@ -4695,47 +5062,48 @@ components:
             fullName: Recipient
           conditionAfter: null
           items:
-          - id: '601'
-            assetId: '101'
-            asset:
-              id: '101'
-              assetCode: TS101
-              assetName: Laptop
-              serialNumber: null
-              lifecycleStatus: IN_STOCK
-              conditionStatus: GOOD
-              model:
-                id: '12'
-                modelName: Model
-                category:
-                  id: '3'
-                  categoryName: Category
-            from:
-              departmentId: null
-              department: null
-              locationId: '5'
-              location:
-                id: '5'
-                locationName: Source
-              custodianId: null
-              custodian: null
-            to:
-              departmentId: null
-              department: null
-              locationId: '8'
-              location:
-                id: '8'
-                locationName: Destination
-              custodianId: '15'
-              custodian:
+            - id: '601'
+              assetId: '101'
+              asset:
+                id: '101'
+                assetCode: TS101
+                assetName: Laptop
+                serialNumber: null
+                lifecycleStatus: IN_STOCK
+                conditionStatus: GOOD
+                model:
+                  id: '12'
+                  modelName: Model
+                  category:
+                    id: '3'
+                    categoryName: Category
+              from:
+                departmentId: null
+                department: null
+                locationId: '5'
+                location:
+                  id: '5'
+                  locationName: Source
+                custodianId: null
+                custodian: null
+              to:
+                departmentId: null
+                department: null
+                locationId: '8'
+                location:
+                  id: '8'
+                  locationName: Destination
+                custodianId: '15'
+                custodian:
+                  id: '15'
+                  fullName: Recipient
+              designatedRecipient:
                 id: '15'
                 fullName: Recipient
-            designatedRecipient:
-              id: '15'
-              fullName: Recipient
-            conditionAfter: null
-            note: null
-            warnings: []
+              conditionAfter: null
+              note: null
+              warnings: []
+          visibility: FULL
         message: Thao tác thành công
     S3EligibleGoodResponse:
       summary: Tài sản GOOD đủ điều kiện
@@ -4743,25 +5111,25 @@ components:
       value:
         success: true
         data:
-        - id: '101'
-          assetCode: TS101
-          assetName: Laptop
-          serialNumber: null
-          conditionStatus: GOOD
-          lifecycleStatus: IN_STOCK
-          model:
-            id: '12'
-            modelName: Model
+          - id: '101'
+            assetCode: TS101
+            assetName: Laptop
+            serialNumber: null
+            conditionStatus: GOOD
+            lifecycleStatus: IN_STOCK
+            model:
+              id: '12'
+              modelName: Model
+              category:
+                id: '3'
+                categoryName: Category
             category:
               id: '3'
               categoryName: Category
-          category:
-            id: '3'
-            categoryName: Category
-          location:
-            id: '5'
-            locationName: Kho minh họa
-          warnings: []
+            location:
+              id: '5'
+              locationName: Kho minh họa
+            warnings: []
         pagination:
           page: 1
           limit: 20
@@ -4773,27 +5141,27 @@ components:
       value:
         success: true
         data:
-        - id: '101'
-          assetCode: TS101
-          assetName: Laptop
-          serialNumber: null
-          conditionStatus: DEGRADED
-          lifecycleStatus: IN_STOCK
-          model:
-            id: '12'
-            modelName: Model
+          - id: '101'
+            assetCode: TS101
+            assetName: Laptop
+            serialNumber: null
+            conditionStatus: DEGRADED
+            lifecycleStatus: IN_STOCK
+            model:
+              id: '12'
+              modelName: Model
+              category:
+                id: '3'
+                categoryName: Category
             category:
               id: '3'
               categoryName: Category
-          category:
-            id: '3'
-            categoryName: Category
-          location:
-            id: '5'
-            locationName: Kho minh họa
-          warnings:
-          - code: ASSET_CONDITION_DEGRADED
-            message: Asset condition is DEGRADED.
+            location:
+              id: '5'
+              locationName: Kho minh họa
+            warnings:
+              - code: ASSET_CONDITION_DEGRADED
+                message: Asset condition is DEGRADED.
         pagination:
           page: 1
           limit: 20
@@ -4805,27 +5173,27 @@ components:
       value:
         success: true
         data:
-        - id: '101'
-          assetCode: TS101
-          assetName: Laptop
-          serialNumber: null
-          conditionStatus: UNKNOWN
-          lifecycleStatus: IN_STOCK
-          model:
-            id: '12'
-            modelName: Model
+          - id: '101'
+            assetCode: TS101
+            assetName: Laptop
+            serialNumber: null
+            conditionStatus: UNKNOWN
+            lifecycleStatus: IN_STOCK
+            model:
+              id: '12'
+              modelName: Model
+              category:
+                id: '3'
+                categoryName: Category
             category:
               id: '3'
               categoryName: Category
-          category:
-            id: '3'
-            categoryName: Category
-          location:
-            id: '5'
-            locationName: Kho minh họa
-          warnings:
-          - code: ASSET_CONDITION_UNKNOWN
-            message: Asset condition is UNKNOWN.
+            location:
+              id: '5'
+              locationName: Kho minh họa
+            warnings:
+              - code: ASSET_CONDITION_UNKNOWN
+                message: Asset condition is UNKNOWN.
         pagination:
           page: 1
           limit: 20
@@ -4840,83 +5208,43 @@ components:
           assetCode: TS101
           namesAreCurrent: true
           history:
-          - id: '501'
-            transactionCode: PB-00000000-0000-4000-8000-000000000501
-            transactionType: ALLOCATION
-            status: COMPLETED
-            allocationType: INDIVIDUAL
-            reason: null
-            createdBy: '10'
-            creator:
-              id: '10'
-              fullName: Creator
-            handoverBy: '10'
-            handover:
-              id: '10'
-              fullName: Handover
-            respondedBy: '15'
-            responder:
-              id: '15'
-              fullName: Recipient
-            receivedBy: '15'
-            receiver:
-              id: '15'
-              fullName: Recipient
-            completedBy: '15'
-            completer:
-              id: '15'
-              fullName: Recipient
-            receiptResult: RECEIVED
-            receiptNote: Đã kiểm tra thiết bị
-            expectedHandoverAt: '2026-12-07T02:00:00.000Z'
-            respondedAt: '2026-12-07T02:00:00.000Z'
-            receivedAt: '2026-12-07T02:00:00.000Z'
-            completedAt: '2026-12-07T02:00:00.000Z'
-            createdAt: '2026-12-04T00:00:00.000Z'
-            updatedAt: '2026-12-07T02:00:00.000Z'
-            assetId: '101'
-            assetCode: TS101
-            assetName: Laptop
-            asset:
-              id: '101'
-              assetCode: TS101
-              assetName: Laptop
-              serialNumber: null
-              lifecycleStatus: IN_USE
-              conditionStatus: GOOD
-              model:
-                id: '12'
-                modelName: Model
-                category:
-                  id: '3'
-                  categoryName: Category
-            from:
-              departmentId: null
-              department: null
-              locationId: '5'
-              location:
-                id: '5'
-                locationName: Source
-              custodianId: null
-              custodian: null
-            to:
-              departmentId: null
-              department: null
-              locationId: '8'
-              location:
-                id: '8'
-                locationName: Destination
-              custodianId: '15'
-              custodian:
+            - id: '501'
+              transactionCode: PB-00000000-0000-4000-8000-000000000501
+              transactionType: ALLOCATION
+              status: COMPLETED
+              allocationType: INDIVIDUAL
+              reason: null
+              createdBy: '10'
+              creator:
+                id: '10'
+                fullName: Creator
+              handoverBy: '10'
+              handover:
+                id: '10'
+                fullName: Handover
+              respondedBy: '15'
+              responder:
                 id: '15'
                 fullName: Recipient
-            designatedRecipient:
-              id: '15'
-              fullName: Recipient
-            conditionAfter: BROKEN
-            items:
-            - id: '601'
+              receivedBy: '15'
+              receiver:
+                id: '15'
+                fullName: Recipient
+              completedBy: '15'
+              completer:
+                id: '15'
+                fullName: Recipient
+              receiptResult: RECEIVED
+              receiptNote: Đã kiểm tra thiết bị
+              expectedHandoverAt: '2026-12-07T02:00:00.000Z'
+              respondedAt: '2026-12-07T02:00:00.000Z'
+              receivedAt: '2026-12-07T02:00:00.000Z'
+              completedAt: '2026-12-07T02:00:00.000Z'
+              createdAt: '2026-12-04T00:00:00.000Z'
+              updatedAt: '2026-12-07T02:00:00.000Z'
               assetId: '101'
+              assetCode: TS101
+              assetName: Laptop
               asset:
                 id: '101'
                 assetCode: TS101
@@ -4954,16 +5282,57 @@ components:
                 id: '15'
                 fullName: Recipient
               conditionAfter: BROKEN
-              note: null
-              warnings: []
-            transactionId: '501'
-            allocationEvents:
-            - id: '701'
-              referenceId: '501'
-              changedBy: '15'
-              oldValue: '{"departmentId": null, "locationId": "5", "custodianId": null, "lifecycleStatus": "IN_STOCK"}'
-              newValue: '{"departmentId": null, "locationId": "8", "custodianId": "15", "lifecycleStatus": "IN_USE"}'
-              createdAt: '2026-12-07T02:00:00.000Z'
+              items:
+                - id: '601'
+                  assetId: '101'
+                  asset:
+                    id: '101'
+                    assetCode: TS101
+                    assetName: Laptop
+                    serialNumber: null
+                    lifecycleStatus: IN_USE
+                    conditionStatus: GOOD
+                    model:
+                      id: '12'
+                      modelName: Model
+                      category:
+                        id: '3'
+                        categoryName: Category
+                  from:
+                    departmentId: null
+                    department: null
+                    locationId: '5'
+                    location:
+                      id: '5'
+                      locationName: Source
+                    custodianId: null
+                    custodian: null
+                  to:
+                    departmentId: null
+                    department: null
+                    locationId: '8'
+                    location:
+                      id: '8'
+                      locationName: Destination
+                    custodianId: '15'
+                    custodian:
+                      id: '15'
+                      fullName: Recipient
+                  designatedRecipient:
+                    id: '15'
+                    fullName: Recipient
+                  conditionAfter: BROKEN
+                  note: null
+                  warnings: []
+              transactionId: '501'
+              allocationEvents:
+                - id: '701'
+                  referenceId: '501'
+                  changedBy: '15'
+                  oldValue: '{"departmentId": null, "locationId": "5", "custodianId": null, "lifecycleStatus": "IN_STOCK"}'
+                  newValue: '{"departmentId": null, "locationId": "8", "custodianId": "15", "lifecycleStatus": "IN_USE"}'
+                  createdAt: '2026-12-07T02:00:00.000Z'
+              visibility: FULL
         pagination:
           page: 1
           limit: 20
@@ -5185,48 +5554,48 @@ components:
       value:
         success: true
         data:
-        - id: '101'
-          assetCode: TS101
-          assetName: Laptop
-          serialNumber: null
-          description: null
-          lifecycleStatus: IN_USE
-          conditionStatus: GOOD
-          receivedDate: null
-          warrantyExpiryDate: null
-          departmentId: '3'
-          departmentName: null
-          locationId: '8'
-          locationName: Warehouse
-          custodianId: '15'
-          custodianName: null
-          createdBy: '10'
-          createdByName: null
-          model:
-            id: '12'
-            modelCode: null
-            modelName: Model
-            manufacturerName: null
-            category:
+          - id: '101'
+            assetCode: TS101
+            assetName: Laptop
+            serialNumber: null
+            description: null
+            lifecycleStatus: IN_USE
+            conditionStatus: GOOD
+            receivedDate: null
+            warrantyExpiryDate: null
+            departmentId: '3'
+            departmentName: null
+            locationId: '8'
+            locationName: Warehouse
+            custodianId: '15'
+            custodianName: null
+            createdBy: '10'
+            createdByName: null
+            model:
+              id: '12'
+              modelCode: null
+              modelName: Model
+              manufacturerName: null
+              category:
+                id: '3'
+                categoryCode: CAT
+                categoryName: Category
+                parentId: null
+                parentCategoryName: null
+            specifications: []
+            createdAt: '2026-12-04T00:00:00.000Z'
+            updatedAt: '2026-12-04T00:00:00.000Z'
+            allocationStatus: ALLOCATED
+            assignmentStartedAt: '2026-12-07T02:00:00.000Z'
+            department:
               id: '3'
-              categoryCode: CAT
-              categoryName: Category
-              parentId: null
-              parentCategoryName: null
-          specifications: []
-          createdAt: '2026-12-04T00:00:00.000Z'
-          updatedAt: '2026-12-04T00:00:00.000Z'
-          allocationStatus: ALLOCATED
-          assignmentStartedAt: '2026-12-07T02:00:00.000Z'
-          department:
-            id: '3'
-            departmentName: Đơn vị minh họa
-          location:
-            id: '8'
-            locationName: Vị trí minh họa
-          custodian:
-            id: '15'
-            fullName: Recipient
+              departmentName: Đơn vị minh họa
+            location:
+              id: '8'
+              locationName: Vị trí minh họa
+            custodian:
+              id: '15'
+              fullName: Recipient
         pagination:
           page: 1
           limit: 20
@@ -5312,10 +5681,10 @@ components:
       schema:
         type: string
         enum:
-        - DRAFT
-        - PENDING
-        - COMPLETED
-        - CANCELLED
+          - DRAFT
+          - PENDING
+          - COMPLETED
+          - CANCELLED
     S3ReceiptResult:
       name: receiptResult
       in: query
@@ -5323,8 +5692,8 @@ components:
       schema:
         type: string
         enum:
-        - RECEIVED
-        - NOT_RECEIVED
+          - RECEIVED
+          - NOT_RECEIVED
     S3FromDate:
       name: fromDate
       in: query

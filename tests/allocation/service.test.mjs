@@ -158,11 +158,12 @@ test('write failure escapes interactive transaction rather than committing parti
   await assert.rejects(service(f).receipt(15n, 501n, { result: 'RECEIVED', conditionAfter: 'GOOD' }), /injected failure/);
   assert.equal(f.calls.at(-1)[0], 'rejected'); assert.ok(!f.calls.some(([n]) => n === 'commit'));
 });
-test('eligible list and count share scope and filters before pagination', async () => {
+test('eligible list and count share asset.allocation.create scope and filters before pagination', async () => {
   const f = fixture(); const result = await service(f).eligible(10n, EligibleQuerySchema.parse({ page: '2', limit: '1', categoryId: '3', search: 'Laptop' }));
   const list = f.calls.find(([n]) => n === 'asset.findMany')[1];
   const count = f.calls.find(([n]) => n === 'asset.count')[1];
-  assert.deepEqual(list.where, count.where); assert.deepEqual(list.where.AND[1], { AND: [f.scope.assets, f.scope.assets] });
+  assert.deepEqual(f.calls.filter(([n]) => n === 'authorize').map(([, , , p]) => p), ['asset.allocation.create']);
+  assert.deepEqual(list.where, count.where); assert.deepEqual(list.where.AND[1], f.scope.assets);
   assert.equal(list.skip, 1); assert.equal(list.take, 1); assert.equal(list.where.AND[2].model.categoryId, 3n);
   assert.equal(result.pagination.page, 2); assert.equal(result.pagination.total, 1); assert.deepEqual(result.data, []);
 });

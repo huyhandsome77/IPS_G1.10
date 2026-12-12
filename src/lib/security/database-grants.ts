@@ -1,7 +1,13 @@
 import { Prisma } from "@prisma/client";
 import { AppError } from "../errors";
 import { databaseUnavailableError } from "../prisma-errors";
-import type { Permission, PermissionGrantSource, ScopeGrant } from "./grants";
+import {
+  isPermissionEnabled,
+  isRoleGrantAllowed,
+  type Permission,
+  type PermissionGrantSource,
+  type ScopeGrant,
+} from "./grants";
 
 function handleGrantStorageError(error: unknown): never {
   const unavailable = databaseUnavailableError(error);
@@ -14,11 +20,13 @@ function handleGrantStorageError(error: unknown): never {
 
 // Parameterized statements using THIS client and database clock.
 // No cross-request cache: revoke/expiry is re-read on the next authorization.
+// Role-contract filtering drops invalid/stale grants at the issuing role edge.
 export const databaseGrantSource: PermissionGrantSource = {
   async load(db, userId, permission) {
+    if (!isPermissionEnabled(permission)) return [];
     try {
-      const rows = await db.$queryRaw<{ scope: ScopeGrant["scope"]; departmentId: bigint | null }[]>`
-        SELECT g.scope_type AS scope, g.department_id AS "departmentId"
+      const rows = await db.$queryRaw<{ roleCode: string; scope: ScopeGrant["scope"]; departmentId: bigint | null }[]>`
+        SELECT r.role_code AS "roleCode", g.scope_type AS scope, g.department_id AS "departmentId"
         FROM public.permission_scope_grants g
         JOIN public.user_roles ur ON ur.id = g.user_role_id AND ur.role_id = g.role_id
         JOIN public.role_permissions rp ON rp.id = g.role_permission_id AND rp.role_id = g.role_id
@@ -31,8 +39,19 @@ export const databaseGrantSource: PermissionGrantSource = {
           AND rp.is_active AND rp.revoked_at IS NULL AND (rp.expires_at IS NULL OR rp.expires_at > statement_timestamp())
           AND g.is_active AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > statement_timestamp())
         FOR SHARE OF g, ur, rp, r, p, u`;
-      return rows.map(row => ({ permission, scope: row.scope,
-        ...(row.departmentId !== null ? { departmentId: row.departmentId } : {}) }));
+      const result: ScopeGrant[] = [];
+      for (const row of rows) {
+        if (typeof row.roleCode !== "string" || !isRoleGrantAllowed(row.roleCode, permission, row.scope)) {
+          continue;
+        }
+        result.push({
+          permission,
+          scope: row.scope,
+          roleCode: row.roleCode,
+          ...(row.departmentId !== null ? { departmentId: row.departmentId } : {}),
+        });
+      }
+      return result;
     } catch (error) {
       handleGrantStorageError(error);
     }
@@ -40,11 +59,11 @@ export const databaseGrantSource: PermissionGrantSource = {
   // Read-only batch query for /api/auth/me display only; never used in place of
   // locked per-permission authorization inside business transactions.
   async loadAll(db, userId, permissions) {
-    if (!permissions.length) return [];
-    const codes = [...permissions];
+    const codes = permissions.filter((code) => isPermissionEnabled(code));
+    if (!codes.length) return [];
     try {
-      const rows = await db.$queryRaw<{ permission: Permission; scope: ScopeGrant["scope"]; departmentId: bigint | null }[]>`
-        SELECT p.permission_code AS permission, g.scope_type AS scope, g.department_id AS "departmentId"
+      const rows = await db.$queryRaw<{ roleCode: string; permission: Permission; scope: ScopeGrant["scope"]; departmentId: bigint | null }[]>`
+        SELECT r.role_code AS "roleCode", p.permission_code AS permission, g.scope_type AS scope, g.department_id AS "departmentId"
         FROM public.permission_scope_grants g
         JOIN public.user_roles ur ON ur.id = g.user_role_id AND ur.role_id = g.role_id
         JOIN public.role_permissions rp ON rp.id = g.role_permission_id AND rp.role_id = g.role_id
@@ -56,8 +75,19 @@ export const databaseGrantSource: PermissionGrantSource = {
           AND ur.is_active AND ur.revoked_at IS NULL AND (ur.expires_at IS NULL OR ur.expires_at > statement_timestamp())
           AND rp.is_active AND rp.revoked_at IS NULL AND (rp.expires_at IS NULL OR rp.expires_at > statement_timestamp())
           AND g.is_active AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > statement_timestamp())`;
-      return rows.map(row => ({ permission: row.permission, scope: row.scope,
-        ...(row.departmentId !== null ? { departmentId: row.departmentId } : {}) }));
+      const result: ScopeGrant[] = [];
+      for (const row of rows) {
+        if (typeof row.roleCode !== "string" || !isRoleGrantAllowed(row.roleCode, row.permission, row.scope)) {
+          continue;
+        }
+        result.push({
+          permission: row.permission,
+          scope: row.scope,
+          roleCode: row.roleCode,
+          ...(row.departmentId !== null ? { departmentId: row.departmentId } : {}),
+        });
+      }
+      return result;
     } catch (error) {
       handleGrantStorageError(error);
     }

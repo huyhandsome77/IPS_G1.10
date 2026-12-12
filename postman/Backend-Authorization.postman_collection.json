@@ -1,0 +1,628 @@
+{
+  "info": {
+    "_postman_id": "g1go-72-backend-authorization-collection",
+    "name": "Backend Authorization Verification (G1GO-72)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Bộ kịch bản kiểm thử phân quyền Backend (G1GO-72) cho FR-01, danh mục và FR-02.\n\n**Bảo vệ an toàn:**\n- Mặc định khóa toàn bộ request ghi (`allowWriteTests=false`, `databaseIsolatedConfirmed=false`). Tuyệt đối không bật ghi trên Supabase dùng chung.\n- Chỉ dùng Supabase Bearer JWT hợp lệ trên môi trường test cô lập; không dùng header `x-user-id` (có negative case kiểm chứng `x-user-id` bị từ chối 401).\n- Các biến token (`nvqltsToken`, `nvktToken`, `nptToken`, `nqlToken`, `adminToken`, `dualRoleToken`, `otherUserToken`) luôn để trống ở file mẫu."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "isolatedTestBaseUrl", "value": "http://localhost:3000" },
+    { "key": "testTarget", "value": "unverified" },
+    { "key": "allowWriteTests", "value": "false" },
+    { "key": "databaseIsolatedConfirmed", "value": "false" },
+    { "key": "nvqltsToken", "value": "" },
+    { "key": "nvktToken", "value": "" },
+    { "key": "nptToken", "value": "" },
+    { "key": "nqlToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "dualRoleToken", "value": "" },
+    { "key": "otherUserToken", "value": "" },
+    { "key": "inScopeAssetId", "value": "101" },
+    { "key": "outOfScopeAssetId", "value": "999999" },
+    { "key": "outOfScopeAssetCode", "value": "OUT-OF-SCOPE-CODE" },
+    { "key": "personalAllocationId", "value": "501" },
+    { "key": "pendingHandoverId", "value": "501" },
+    { "key": "redactedDepartmentId", "value": "9" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(() => {",
+          "  function skip(reason) {",
+          "    console.warn(reason);",
+          "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Postman runtime must support pm.execution.skipRequest.');",
+          "    pm.execution.skipRequest();",
+          "  }",
+          "  if (pm.request.auth && pm.request.auth.type === 'bearer') {",
+          "    const tokenEntry = (pm.request.auth.bearer || []).find(e => e.key === 'token');",
+          "    const rawRef = tokenEntry ? String(tokenEntry.value) : '';",
+          "    const match = rawRef.match(/^\\{\\{(\\w+)\\}\\}$/);",
+          "    if (match) {",
+          "      const tokenVal = pm.variables.get(match[1]);",
+          "      if (!tokenVal || String(tokenVal).trim() === '' || /^Bearer\\s+/i.test(String(tokenVal).trim())) {",
+          "        skip('Missing or malformed raw JWT for variable ' + match[1] + '.');",
+          "        return;",
+          "      }",
+          "    }",
+          "  }",
+          "  if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(pm.request.method)) return;",
+          "  let sameTarget = false;",
+          "  try {",
+          "    const base = new URL(pm.variables.get('baseUrl'));",
+          "    const isolated = new URL(pm.variables.get('isolatedTestBaseUrl'));",
+          "    sameTarget = base.href.replace(/\\/$/, '') === isolated.href.replace(/\\/$/, '') &&",
+          "      !base.username && !base.password && !base.search && !base.hash && base.pathname === '/' &&",
+          "      ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);",
+          "  } catch { sameTarget = false; }",
+          "  if (pm.variables.get('allowWriteTests') !== 'true' || pm.variables.get('testTarget') !== 'isolated-test' ||",
+          "      pm.variables.get('databaseIsolatedConfirmed') !== 'true' || !sameTarget) {",
+          "    skip('Write requests are blocked by default; enable only against an explicitly isolated local test database.');",
+          "  }",
+          "})();"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication & Header Hardening",
+      "item": [
+        {
+          "name": "AUTH-01: Missing Bearer token on /api/assets rejected (401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets", "host": ["{{baseUrl}}"], "path": ["api", "assets"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('401 AUTH_REQUIRED with security headers', function () {",
+                "  pm.expect(pm.response.code).to.eql(401);",
+                "  pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer');",
+                "  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                "  pm.expect(pm.response.json().error.code).to.eql('AUTH_REQUIRED');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "AUTH-02: Legacy x-user-id header without Bearer rejected (401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "x-user-id", "value": "1" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/assets", "host": ["{{baseUrl}}"], "path": ["api", "assets"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('x-user-id never authenticates', function () {",
+                "  pm.expect(pm.response.code).to.eql(401);",
+                "  pm.expect(pm.response.json().error.code).to.eql('AUTH_REQUIRED');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "AUTH-03: Invalid/forged JWT signature rejected (401)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "invalid.jwt.signature", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Forged JWT rejected with 401', function () {",
+                "  pm.expect(pm.response.code).to.eql(401);",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "2. Admin No-Bypass & /api/auth/me Contract",
+      "item": [
+        {
+          "name": "ADMIN-01: Pure ADMIN /api/auth/me returns permissions=[] (200)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Pure ADMIN receives zero business permissions', function () {",
+                "  pm.expect(pm.response.code).to.eql(200);",
+                "  pm.expect(pm.response.json().data.permissions).to.eql([]);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "ADMIN-02: Pure ADMIN denied on GET /api/assets (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets", "host": ["{{baseUrl}}"], "path": ["api", "assets"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('ADMIN denied 403 FORBIDDEN on FR-01 assets', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "ADMIN-03: Pure ADMIN denied on GET /api/categories (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/categories", "host": ["{{baseUrl}}"], "path": ["api", "categories"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('ADMIN denied 403 on categories', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "ME-01: NVQLTS /api/auth/me never advertises blocked actions",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nvqltsToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Blocked actions never advertised in /api/auth/me', function () {",
+                "  pm.expect(pm.response.code).to.eql(200);",
+                "  const perms = pm.response.json().data.permissions.map(p => p.permission);",
+                "  for (const blocked of ['asset.update', 'asset.delete', 'category.create', 'model.create', 'asset.allocation.cancel']) {",
+                "    pm.expect(perms).to.not.include(blocked);",
+                "  }",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "3. Eligible-for-Allocation Role Gate (NVQLTS Only)",
+      "item": [
+        {
+          "name": "ELIG-01: NVQLTS with asset.allocation.create allowed (200)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nvqltsToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets/eligible-for-allocation", "host": ["{{baseUrl}}"], "path": ["api", "assets", "eligible-for-allocation"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('NVQLTS allowed on eligible-for-allocation', function () {",
+                "  pm.expect(pm.response.code).to.eql(200);",
+                "  pm.expect(pm.response.json().success).to.eql(true);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "ELIG-02: NVKT denied on eligible-for-allocation (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nvktToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets/eligible-for-allocation", "host": ["{{baseUrl}}"], "path": ["api", "assets", "eligible-for-allocation"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('NVKT denied 403 FORBIDDEN', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "ELIG-03: NPT denied on eligible-for-allocation (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nptToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets/eligible-for-allocation", "host": ["{{baseUrl}}"], "path": ["api", "assets", "eligible-for-allocation"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('NPT denied 403 FORBIDDEN', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "ELIG-04: NQL denied on eligible-for-allocation (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nqlToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets/eligible-for-allocation", "host": ["{{baseUrl}}"], "path": ["api", "assets", "eligible-for-allocation"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('NQL denied 403 FORBIDDEN', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "ELIG-05: Pure ADMIN denied on eligible-for-allocation (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets/eligible-for-allocation", "host": ["{{baseUrl}}"], "path": ["api", "assets", "eligible-for-allocation"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('ADMIN denied 403 FORBIDDEN', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "4. Blocked Actions Fail-Closed (B02, B03, B05)",
+      "item": [
+        {
+          "name": "BLK-01: GET /api/allocations/options fail-closed (403)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nvqltsToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/allocations/options", "host": ["{{baseUrl}}"], "path": ["api", "allocations", "options"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Allocation options blocked fail-closed (403)', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('AUTHORIZATION_NOT_CONFIGURED');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "BLK-02: PATCH /api/assets/{id} fail-closed (403, isolated only)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nvqltsToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"assetName\":\"Blocked Update\"}" },
+            "url": { "raw": "{{baseUrl}}/api/assets/{{inScopeAssetId}}", "host": ["{{baseUrl}}"], "path": ["api", "assets", "{{inScopeAssetId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('asset.update blocked 403 FORBIDDEN (B02)', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "BLK-03: DELETE /api/assets/{id} fail-closed (403, isolated only)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nvqltsToken}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets/{{inScopeAssetId}}", "host": ["{{baseUrl}}"], "path": ["api", "assets", "{{inScopeAssetId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('asset.delete blocked 403 FORBIDDEN', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "BLK-04: POST /api/categories fail-closed (403, isolated only)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nvqltsToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"categoryCode\":\"BLK\",\"categoryName\":\"Blocked\"}" },
+            "url": { "raw": "{{baseUrl}}/api/categories", "host": ["{{baseUrl}}"], "path": ["api", "categories"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('category.create blocked 403 FORBIDDEN (B03)', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "BLK-05: POST /api/models fail-closed (403, isolated only)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nvqltsToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"categoryId\":\"1\",\"modelName\":\"Blocked\"}" },
+            "url": { "raw": "{{baseUrl}}/api/models", "host": ["{{baseUrl}}"], "path": ["api", "models"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('model.create blocked 403 FORBIDDEN (B03)', function () {",
+                "  pm.expect(pm.response.code).to.eql(403);",
+                "  pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN');",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "5. Data Scope, Direct ID Protection & FULL/PERSONAL Anti-Inference",
+      "item": [
+        {
+          "name": "SCOPE-01: Direct ID lookup outside NPT scope returns 404",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nptToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/assets/{{outOfScopeAssetId}}", "host": ["{{baseUrl}}"], "path": ["api", "assets", "{{outOfScopeAssetId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Out-of-scope direct ID lookup returns 404 ASSET_NOT_FOUND', function () {",
+                "  pm.expect(pm.response.code).to.eql(404);",
+                "  pm.expect(pm.response.json().error.code).to.eql('ASSET_NOT_FOUND');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "SCOPE-02: Asset code lookup outside NPT scope returns 404",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nptToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/assets?assetCode={{outOfScopeAssetCode}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "assets"],
+              "query": [{ "key": "assetCode", "value": "{{outOfScopeAssetCode}}" }]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Out-of-scope assetCode lookup returns 404 ASSET_NOT_FOUND', function () {",
+                "  pm.expect(pm.response.code).to.eql(404);",
+                "  pm.expect(pm.response.json().error.code).to.eql('ASSET_NOT_FOUND');",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "VIS-01: NPT personal allocation detail returns visibility=PERSONAL with redacted fields",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nptToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/allocations/{{personalAllocationId}}", "host": ["{{baseUrl}}"], "path": ["api", "allocations", "{{personalAllocationId}}"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('PERSONAL ticket masks source, dept, nested asset, reason, item note', function () {",
+                "  pm.expect(pm.response.code).to.eql(200);",
+                "  const d = pm.response.json().data;",
+                "  pm.expect(d.visibility).to.eql('PERSONAL');",
+                "  pm.expect(d.asset).to.eql(null);",
+                "  pm.expect(d.reason).to.eql(null);",
+                "  pm.expect(d.from.departmentId).to.eql(null);",
+                "  pm.expect(d.to.departmentId).to.eql(null);",
+                "  pm.expect(d.items[0].asset).to.eql(null);",
+                "  pm.expect(d.items[0].note).to.eql(null);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "VIS-02: Anti-inference ?departmentId on /api/allocations returns total=0 for PERSONAL",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nptToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/allocations?departmentId={{redactedDepartmentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "allocations"],
+              "query": [{ "key": "departmentId", "value": "{{redactedDepartmentId}}" }]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Cannot infer redacted departmentId on /api/allocations', function () {",
+                "  pm.expect(pm.response.code).to.eql(200);",
+                "  pm.expect(pm.response.json().pagination.total).to.eql(0);",
+                "  pm.expect(pm.response.json().data).to.eql([]);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "VIS-03: Anti-inference ?departmentId on /api/handovers returns total=0 for PERSONAL",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{nptToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/handovers?departmentId={{redactedDepartmentId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "handovers"],
+              "query": [{ "key": "departmentId", "value": "{{redactedDepartmentId}}" }]
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Cannot infer redacted departmentId on /api/handovers', function () {",
+                "  pm.expect(pm.response.code).to.eql(200);",
+                "  pm.expect(pm.response.json().pagination.total).to.eql(0);",
+                "  pm.expect(pm.response.json().data).to.eql([]);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "RCPT-01: Wrong recipient / substitute receipt rejected (403/404, isolated only)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{otherUserToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"result\":\"RECEIVED\",\"conditionAfter\":\"GOOD\"}" },
+            "url": { "raw": "{{baseUrl}}/api/handovers/{{pendingHandoverId}}/receipt", "host": ["{{baseUrl}}"], "path": ["api", "handovers", "{{pendingHandoverId}}", "receipt"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('Substitute receipt strictly rejected', function () {",
+                "  pm.expect([403, 404]).to.include(pm.response.code);",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    }
+  ]
+}

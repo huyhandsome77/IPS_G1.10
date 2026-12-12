@@ -15,7 +15,7 @@ export const assetContract = z.object({
 });
 export const searchContract = assetContract.extend({ allocationStatus: z.enum(['UNALLOCATED', 'PENDING_RECEIPT', 'ALLOCATED']), assignmentStartedAt: time.nullable() });
 export const transactionContract = z.object({
-  id, transactionCode: z.string(), transactionType: z.literal('ALLOCATION'), status: z.enum(['DRAFT', 'PENDING', 'COMPLETED', 'CANCELLED']),
+  id, visibility: z.enum(['FULL', 'PERSONAL']), transactionCode: z.string(), transactionType: z.literal('ALLOCATION'), status: z.enum(['DRAFT', 'PENDING', 'COMPLETED', 'CANCELLED']),
   allocationType: z.enum(['INDIVIDUAL', 'DEPARTMENT']).nullable(), reason: z.string().nullable(),
   assetId: id, assetCode: z.string(), assetName: z.string(), from: place, to: place,
   createdBy: id, handoverBy: id.nullable(), respondedBy: id.nullable(), receivedBy: id.nullable(), completedBy: id.nullable(),
