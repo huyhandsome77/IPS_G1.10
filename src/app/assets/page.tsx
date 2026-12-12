@@ -12,10 +12,7 @@ import AssetFilterBar, {
 
 import AssetTable from "@/components/assets/AssetTable";
 
-import {
-  initialAssets,
-  type Asset,
-} from "@/components/assets/mockData";
+import { type Asset } from "@/components/assets/mockData";
 
 import {
   fetchAssetCatalogs,
@@ -26,15 +23,6 @@ import type {
   UICategoryOption,
   UILocationOption,
 } from "@/types/asset";
-
-const departmentNames: Record<string, string> = {
-  "1": "Kỹ thuật",
-  "2": "Bảo vệ",
-};
-
-const custodianNames: Record<string, string> = {
-  "1": "Test Engineer",
-};
 
 // Kiểm tra các trường lọc đã được xóa hết chưa
 function areFiltersEmpty(filters: AssetFilters): boolean {
@@ -50,6 +38,8 @@ function AssetsPageContent() {
     UILocationOption[]
   >([]);
   const [isReady, setIsReady] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -66,10 +56,15 @@ function AssetsPageContent() {
         setAssets(apiAssets);
         setCatalogCategories(catalogs.categories);
         setCatalogLocations(catalogs.locations);
-      } catch {
-        // Dự phòng về dữ liệu mẫu nếu máy chủ gặp sự cố kết nối tạm thời
+        setLoadError("");
+      } catch (err) {
         if (!isMounted) return;
-        setAssets(initialAssets);
+        setAssets([]);
+        setLoadError(
+          err instanceof Error
+            ? err.message
+            : "Không thể tải danh sách tài sản từ máy chủ."
+        );
       } finally {
         if (isMounted) {
           setIsReady(true);
@@ -77,12 +72,34 @@ function AssetsPageContent() {
       }
     }
 
-    loadAssetsAndCatalogs();
+    void loadAssetsAndCatalogs();
 
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const departmentOptions = useMemo(() => {
+    const names = Array.from(
+      new Set(
+        assets
+          .map((asset) => asset.department_name?.trim())
+          .filter((name): name is string => Boolean(name))
+      )
+    ).sort((a, b) => a.localeCompare(b, "vi"));
+    return names.map((name) => ({ id: name, name }));
+  }, [assets]);
+
+  const custodianOptions = useMemo(() => {
+    const names = Array.from(
+      new Set(
+        assets
+          .map((asset) => asset.custodian_name?.trim())
+          .filter((name): name is string => Boolean(name))
+      )
+    ).sort((a, b) => a.localeCompare(b, "vi"));
+    return names.map((name) => ({ id: name, name }));
+  }, [assets]);
 
   // Giá trị người dùng đang nhập
   const [filters, setFilters] = useState<AssetFilters>({
@@ -137,14 +154,11 @@ function AssetsPageContent() {
 
       const matchesDepartment =
         !appliedFilters.department_id ||
-        asset.department_name ===
-          departmentNames[appliedFilters.department_id];
+        asset.department_name?.trim() === appliedFilters.department_id;
 
       const matchesCustodian =
         !appliedFilters.custodian_id ||
-        asset.custodian_name ===
-          custodianNames[appliedFilters.custodian_id] ||
-        asset.custodian_name === "Người phụ trách";
+        asset.custodian_name?.trim() === appliedFilters.custodian_id;
 
       const matchesCondition =
         !appliedFilters.condition_status ||
@@ -196,7 +210,28 @@ function AssetsPageContent() {
           onSearch={handleSearch}
           catalogCategories={catalogCategories}
           catalogLocations={catalogLocations}
+          catalogDepartments={departmentOptions}
+          catalogCustodians={custodianOptions}
         />
+
+        {loadError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setIsReady(false);
+                setReloadKey((k) => k + 1);
+              }}
+              className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+            >
+              Thử lại
+            </button>
+          </div>
+        )}
 
         {!isReady ? (
           <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
