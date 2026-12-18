@@ -1,0 +1,95 @@
+TAP version 13
+# Subtest: QR production HTTP integration using real JWT, non-owner PostgreSQL, FR-02 and FR-03
+    # Subtest: POST creates an asset and QR atomically, preserving the FR-01 fields
+    ok 1 - POST creates an asset and QR atomically, preserving the FR-01 fields
+      ---
+      duration_ms: 181.786
+      type: 'test'
+      ...
+    # Subtest: metadata + scan return matching IDs; Host header cannot control QR URL
+    ok 2 - metadata + scan return matching IDs; Host header cannot control QR URL
+      ---
+      duration_ms: 58.9999
+      type: 'test'
+      ...
+    # Subtest: PNG/SVG downloads, inline display, private headers and reprint stability
+    ok 3 - PNG/SVG downloads, inline display, private headers and reprint stability
+      ---
+      duration_ms: 152.3535
+      type: 'test'
+      ...
+    # Subtest: strict UUID/path/query validation returns JSON 400
+    ok 4 - strict UUID/path/query validation returns JSON 400
+      ---
+      duration_ms: 99.114
+      type: 'test'
+      ...
+    # Subtest: anonymous, invalid and expired JWTs rejected on all new endpoints
+    ok 5 - anonymous, invalid and expired JWTs rejected on all new endpoints
+      ---
+      duration_ms: 45.158
+      type: 'test'
+      ...
+    # Subtest: pure ADMIN with stale ALL grant is denied; inactive internal user is rejected
+    ok 6 - pure ADMIN with stale ALL grant is denied; inactive internal user is rejected
+      ---
+      duration_ms: 62.5298
+      type: 'test'
+      ...
+    # Subtest: outside scope and missing resources return indistinguishable not-found responses
+    ok 7 - outside scope and missing resources return indistinguishable not-found responses
+      ---
+      duration_ms: 41.5953
+      type: 'test'
+      ...
+    # Subtest: creating without asset.read does not disclose QR metadata; QR still persisted
+    ok 8 - creating without asset.read does not disclose QR metadata; QR still persisted
+      ---
+      duration_ms: 43.6786
+      type: 'test'
+      ...
+    # Subtest: POST rejects client QR fields and duplicate asset code; QR failure rolls back over HTTP
+    ok 9 - POST rejects client QR fields and duplicate asset code; QR failure rolls back over HTTP
+      ---
+      duration_ms: 77.8068
+      type: 'test'
+      ...
+    # Subtest: FR-02 allocation and handover preserve UUID and give custodian SELF access
+    ok 10 - FR-02 allocation and handover preserve UUID and give custodian SELF access
+      ---
+      duration_ms: 264.8567
+      type: 'test'
+      ...
+    # Subtest: FR-03 transfer preserves token; former custodian loses scope immediately after receipt
+    ok 11 - FR-03 transfer preserves token; former custodian loses scope immediately after receipt
+      ---
+      duration_ms: 242.8542
+      type: 'test'
+      ...
+    # Subtest: FR-03 location change and recovery preserve UUID
+    ok 12 - FR-03 location change and recovery preserve UUID
+      ---
+      duration_ms: 246.9646
+      type: 'test'
+      ...
+    # Subtest: soft-deleted asset, missing QR and revoked grants produce expected safe errors
+    ok 13 - soft-deleted asset, missing QR and revoked grants produce expected safe errors
+      ---
+      duration_ms: 80.9989
+      type: 'test'
+      ...
+    1..13
+ok 1 - QR production HTTP integration using real JWT, non-owner PostgreSQL, FR-02 and FR-03
+  ---
+  duration_ms: 10178.4103
+  type: 'test'
+  ...
+1..1
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10363.1057

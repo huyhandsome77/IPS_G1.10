@@ -1,0 +1,748 @@
+{
+  "targetBinding": "e2c1c9eacd39100fe5680dbecf8a097cf6daa4f14e20d2e7ce3e68b3421e07d5",
+  "profile": {
+    "version": "ips-qr-runtime/1.0.0-proposed",
+    "status": "PROPOSED_LOCAL_ONLY",
+    "approval": null,
+    "applicationAuthorization": "Backend JWT + permission contract 1.3.0 + current data scope; SQL credentials are server-only",
+    "rls": true,
+    "forceRls": false,
+    "owner": "ips_migration_owner_v1",
+    "roles": {
+      "runtime": "ips_app_runtime_v1",
+      "provisioner": "ips_security_provisioner_v1",
+      "backfill": "ips_qr_backfill_v1",
+      "migration": "ips_migration_login_v1"
+    },
+    "readTables": [
+      "asset_categories",
+      "asset_histories",
+      "asset_models",
+      "asset_qr_codes",
+      "asset_spec_definitions",
+      "asset_specifications",
+      "asset_transaction_items",
+      "asset_transactions",
+      "assets",
+      "departments",
+      "locations",
+      "manufacturers",
+      "permission_scope_grants",
+      "permissions",
+      "role_permissions",
+      "roles",
+      "user_roles",
+      "users"
+    ],
+    "insertTables": [
+      "assets",
+      "asset_specifications",
+      "asset_histories",
+      "asset_transactions",
+      "asset_transaction_items",
+      "asset_qr_codes"
+    ],
+    "updateColumns": {
+      "assets": [
+        "asset_name",
+        "serial_number",
+        "description",
+        "received_date",
+        "warranty_expiry_date",
+        "condition_status",
+        "lifecycle_status",
+        "department_id",
+        "location_id",
+        "custodian_id",
+        "updated_at",
+        "deleted_at"
+      ],
+      "asset_specifications": [
+        "value_text",
+        "updated_at"
+      ],
+      "asset_transactions": [
+        "status",
+        "reason",
+        "updated_at",
+        "completed_by",
+        "completed_at",
+        "received_by",
+        "received_at",
+        "handover_by",
+        "expected_receiver_id",
+        "expected_handover_at",
+        "allocation_type",
+        "receipt_result",
+        "receipt_note",
+        "responded_by",
+        "responded_at",
+        "reconciled_by",
+        "reconciled_at",
+        "reconcile_note",
+        "cancelled_by",
+        "cancelled_at",
+        "cancel_reason",
+        "exception_category"
+      ],
+      "asset_transaction_items": [
+        "from_department_id",
+        "to_department_id",
+        "from_location_id",
+        "to_location_id",
+        "from_custodian_id",
+        "to_custodian_id",
+        "note",
+        "condition_after",
+        "inspected_by",
+        "inspected_at",
+        "inspection_result",
+        "inspection_note"
+      ]
+    },
+    "lockOnlyTables": [
+      "users",
+      "roles",
+      "permissions",
+      "user_roles",
+      "role_permissions",
+      "permission_scope_grants"
+    ],
+    "lockOnlyColumn": "id",
+    "lockUpdatePolicy": {
+      "using": "true",
+      "withCheck": "false"
+    },
+    "deleteTables": [],
+    "runtimeSequenceUsage": [
+      "assets_id_seq",
+      "asset_specifications_id_seq",
+      "asset_histories_id_seq",
+      "asset_transactions_id_seq",
+      "asset_transaction_items_id_seq",
+      "asset_qr_codes_id_seq"
+    ],
+    "runtimeExecute": [
+      "insert_asset_qr_code(bigint,uuid)"
+    ],
+    "clientRoles": [
+      "anon",
+      "authenticated"
+    ],
+    "clientApplicationPrivileges": [],
+    "currentPreflight": "UNCHANGED: CATALOG_DRIFT on this proposal; production profile integration requires separate approval and implementation"
+  },
+  "count": 9,
+  "tableGrants": {
+    "ips_app_runtime_v1": [
+      "asset_categories:SELECT",
+      "asset_histories:SELECT",
+      "asset_models:SELECT",
+      "asset_qr_codes:SELECT",
+      "asset_spec_definitions:SELECT",
+      "asset_specifications:SELECT",
+      "asset_transaction_items:SELECT",
+      "asset_transactions:SELECT",
+      "assets:SELECT",
+      "departments:SELECT",
+      "locations:SELECT",
+      "manufacturers:SELECT",
+      "permission_scope_grants:SELECT",
+      "permissions:SELECT",
+      "role_permissions:SELECT",
+      "roles:SELECT",
+      "user_roles:SELECT",
+      "users:SELECT",
+      "assets:INSERT",
+      "asset_specifications:INSERT",
+      "asset_histories:INSERT",
+      "asset_transactions:INSERT",
+      "asset_transaction_items:INSERT",
+      "asset_qr_codes:INSERT"
+    ],
+    "ips_security_provisioner_v1": [
+      "users:SELECT",
+      "departments:SELECT",
+      "locations:SELECT",
+      "roles:SELECT",
+      "permissions:SELECT",
+      "user_roles:SELECT",
+      "role_permissions:SELECT",
+      "permission_scope_grants:SELECT",
+      "roles:INSERT",
+      "permissions:INSERT",
+      "user_roles:INSERT",
+      "role_permissions:INSERT",
+      "permission_scope_grants:INSERT"
+    ],
+    "ips_qr_backfill_v1": [
+      "assets:SELECT",
+      "asset_qr_codes:SELECT",
+      "asset_qr_codes:INSERT"
+    ]
+  },
+  "columnGrants": {
+    "ips_app_runtime_v1": [
+      "assets:asset_name:UPDATE",
+      "assets:serial_number:UPDATE",
+      "assets:description:UPDATE",
+      "assets:received_date:UPDATE",
+      "assets:warranty_expiry_date:UPDATE",
+      "assets:condition_status:UPDATE",
+      "assets:lifecycle_status:UPDATE",
+      "assets:department_id:UPDATE",
+      "assets:location_id:UPDATE",
+      "assets:custodian_id:UPDATE",
+      "assets:updated_at:UPDATE",
+      "assets:deleted_at:UPDATE",
+      "asset_specifications:value_text:UPDATE",
+      "asset_specifications:updated_at:UPDATE",
+      "asset_transactions:status:UPDATE",
+      "asset_transactions:reason:UPDATE",
+      "asset_transactions:updated_at:UPDATE",
+      "asset_transactions:completed_by:UPDATE",
+      "asset_transactions:completed_at:UPDATE",
+      "asset_transactions:received_by:UPDATE",
+      "asset_transactions:received_at:UPDATE",
+      "asset_transactions:handover_by:UPDATE",
+      "asset_transactions:expected_receiver_id:UPDATE",
+      "asset_transactions:expected_handover_at:UPDATE",
+      "asset_transactions:allocation_type:UPDATE",
+      "asset_transactions:receipt_result:UPDATE",
+      "asset_transactions:receipt_note:UPDATE",
+      "asset_transactions:responded_by:UPDATE",
+      "asset_transactions:responded_at:UPDATE",
+      "asset_transactions:reconciled_by:UPDATE",
+      "asset_transactions:reconciled_at:UPDATE",
+      "asset_transactions:reconcile_note:UPDATE",
+      "asset_transactions:cancelled_by:UPDATE",
+      "asset_transactions:cancelled_at:UPDATE",
+      "asset_transactions:cancel_reason:UPDATE",
+      "asset_transactions:exception_category:UPDATE",
+      "asset_transaction_items:from_department_id:UPDATE",
+      "asset_transaction_items:to_department_id:UPDATE",
+      "asset_transaction_items:from_location_id:UPDATE",
+      "asset_transaction_items:to_location_id:UPDATE",
+      "asset_transaction_items:from_custodian_id:UPDATE",
+      "asset_transaction_items:to_custodian_id:UPDATE",
+      "asset_transaction_items:note:UPDATE",
+      "asset_transaction_items:condition_after:UPDATE",
+      "asset_transaction_items:inspected_by:UPDATE",
+      "asset_transaction_items:inspected_at:UPDATE",
+      "asset_transaction_items:inspection_result:UPDATE",
+      "asset_transaction_items:inspection_note:UPDATE",
+      "users:id:UPDATE",
+      "roles:id:UPDATE",
+      "permissions:id:UPDATE",
+      "user_roles:id:UPDATE",
+      "role_permissions:id:UPDATE",
+      "permission_scope_grants:id:UPDATE"
+    ],
+    "ips_security_provisioner_v1": [
+      "users:auth_user_id:UPDATE",
+      "users:updated_at:UPDATE"
+    ],
+    "ips_qr_backfill_v1": [
+      "assets:id:UPDATE"
+    ]
+  },
+  "sequences": {
+    "ips_app_runtime_v1": [
+      "assets_id_seq:USAGE",
+      "asset_specifications_id_seq:USAGE",
+      "asset_histories_id_seq:USAGE",
+      "asset_transactions_id_seq:USAGE",
+      "asset_transaction_items_id_seq:USAGE",
+      "asset_qr_codes_id_seq:USAGE"
+    ],
+    "ips_security_provisioner_v1": [
+      "roles_id_seq:USAGE",
+      "permissions_id_seq:USAGE",
+      "user_roles_id_seq:USAGE",
+      "role_permissions_id_seq:USAGE",
+      "permission_scope_grants_id_seq:USAGE"
+    ],
+    "ips_qr_backfill_v1": [
+      "asset_qr_codes_id_seq:USAGE"
+    ]
+  },
+  "functions": {
+    "ips_app_runtime_v1": [
+      "insert_asset_qr_code:EXECUTE"
+    ],
+    "ips_security_provisioner_v1": [],
+    "ips_qr_backfill_v1": [
+      "insert_asset_qr_code:EXECUTE"
+    ]
+  },
+  "policies": [
+    {
+      "tablename": "asset_categories",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "asset_histories",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "asset_models",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "asset_qr_codes",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "asset_spec_definitions",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "asset_specifications",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "asset_transaction_items",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "asset_transactions",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "assets",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "departments",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "locations",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "manufacturers",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "permission_scope_grants",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "permissions",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "role_permissions",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "roles",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "user_roles",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "users",
+      "policyname": "ips_v1_runtime_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "assets",
+      "policyname": "ips_v1_runtime_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "asset_specifications",
+      "policyname": "ips_v1_runtime_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "asset_histories",
+      "policyname": "ips_v1_runtime_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "asset_transactions",
+      "policyname": "ips_v1_runtime_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "asset_transaction_items",
+      "policyname": "ips_v1_runtime_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "asset_qr_codes",
+      "policyname": "ips_v1_runtime_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "assets",
+      "policyname": "ips_v1_runtime_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "asset_specifications",
+      "policyname": "ips_v1_runtime_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "asset_transactions",
+      "policyname": "ips_v1_runtime_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "asset_transaction_items",
+      "policyname": "ips_v1_runtime_update",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "users",
+      "policyname": "ips_v1_runtime_lock",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "false"
+    },
+    {
+      "tablename": "roles",
+      "policyname": "ips_v1_runtime_lock",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "false"
+    },
+    {
+      "tablename": "permissions",
+      "policyname": "ips_v1_runtime_lock",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "false"
+    },
+    {
+      "tablename": "user_roles",
+      "policyname": "ips_v1_runtime_lock",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "false"
+    },
+    {
+      "tablename": "role_permissions",
+      "policyname": "ips_v1_runtime_lock",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "false"
+    },
+    {
+      "tablename": "permission_scope_grants",
+      "policyname": "ips_v1_runtime_lock",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_app_runtime_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "false"
+    },
+    {
+      "tablename": "users",
+      "policyname": "ips_v1_provision_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "departments",
+      "policyname": "ips_v1_provision_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "locations",
+      "policyname": "ips_v1_provision_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "roles",
+      "policyname": "ips_v1_provision_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "permissions",
+      "policyname": "ips_v1_provision_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "user_roles",
+      "policyname": "ips_v1_provision_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "role_permissions",
+      "policyname": "ips_v1_provision_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "permission_scope_grants",
+      "policyname": "ips_v1_provision_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "roles",
+      "policyname": "ips_v1_provision_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "permissions",
+      "policyname": "ips_v1_provision_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "user_roles",
+      "policyname": "ips_v1_provision_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "role_permissions",
+      "policyname": "ips_v1_provision_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "permission_scope_grants",
+      "policyname": "ips_v1_provision_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    },
+    {
+      "tablename": "users",
+      "policyname": "ips_v1_provision_identity",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_security_provisioner_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "assets",
+      "policyname": "ips_v1_backfill_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_qr_backfill_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "asset_qr_codes",
+      "policyname": "ips_v1_backfill_read",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_qr_backfill_v1}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "assets",
+      "policyname": "ips_v1_backfill_lock",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_qr_backfill_v1}",
+      "cmd": "UPDATE",
+      "qual": "true",
+      "with_check": "false"
+    },
+    {
+      "tablename": "asset_qr_codes",
+      "policyname": "ips_v1_backfill_insert",
+      "permissive": "PERMISSIVE",
+      "roles": "{ips_qr_backfill_v1}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "true"
+    }
+  ]
+}

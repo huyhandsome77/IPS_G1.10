@@ -1,0 +1,1679 @@
+{
+  "capturedAt": "2026-12-18T16:48:07.041Z",
+  "reason": "User requested removing redundant/intermediate evidence before feature-branch push.",
+  "before": {
+    "files": 419,
+    "bytes": 11332729
+  },
+  "removed": {
+    "files": 332,
+    "bytes": 8618401
+  },
+  "kept": {
+    "files": 87,
+    "bytes": 2714328
+  },
+  "localRecoveryDirectory": "archive/pre-push-evidence-cleanup-20261218",
+  "removedFiles": [
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-BROWSER-2026-12-18T14-41-36-199Z/login-desktop.png",
+      "bytes": 55705,
+      "sha256": "acad99b1d4e9ccd23ea8621f4333d2a60a29346a286000ee3bc4461bac5703ee"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-BROWSER-2026-12-18T14-41-36-199Z/server.txt",
+      "bytes": 155,
+      "sha256": "4bc0ac75c1bfe7168485a2cf6598b93ee2ec059c264cfa929dc518b7493427d0"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-BROWSER-2026-12-18T14-41-36-199Z/summary.json",
+      "bytes": 775,
+      "sha256": "88b47c6f88c8eb1e7843152a7353935820ad7f14de95d58db7429679f3ee087c"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-BROWSER-2026-12-18T14-42-55-096Z/failure.png",
+      "bytes": 96017,
+      "sha256": "65a3f985574708c0c90662ab0fabad2b376cf0bff868232b16fe4df6c798ae58"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-BROWSER-2026-12-18T14-42-55-096Z/login-desktop.png",
+      "bytes": 55705,
+      "sha256": "acad99b1d4e9ccd23ea8621f4333d2a60a29346a286000ee3bc4461bac5703ee"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-BROWSER-2026-12-18T14-42-55-096Z/permissions-desktop.png",
+      "bytes": 96017,
+      "sha256": "65a3f985574708c0c90662ab0fabad2b376cf0bff868232b16fe4df6c798ae58"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-BROWSER-2026-12-18T14-42-55-096Z/server.txt",
+      "bytes": 295,
+      "sha256": "3eefd01948cc41d47d3a4525b7e152ece9650aa753fa523a627c783659140bb9"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-BROWSER-2026-12-18T14-42-55-096Z/summary.json",
+      "bytes": 2768,
+      "sha256": "20ced32a07f1a10327425056799e482823b45d9fec9d842e2cdffa37f10082ff"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-UI-2026-12-18T14-38-19-738Z/summary.json",
+      "bytes": 96,
+      "sha256": "3f00be753f36328562d2b6842bd9efbe86b52130abb6bd33e8f0d5efba06c407"
+    },
+    {
+      "file": "docs/reports/evidence/LOGIN-PERMISSION-UI-2026-12-18T14-38-19-738Z/tests.txt",
+      "bytes": 5860,
+      "sha256": "179659fecc42c96fca1116eaf33e660c3b777c42a9095704e977d73075929e54"
+    },
+    {
+      "file": "docs/reports/evidence/QR-BACKFILL-PREFLIGHT-2026-12-18T16-00-02-015Z/preflight-initial.json",
+      "bytes": 10007,
+      "sha256": "50a974bd3820e26ad4d082806195eda20a795edc2a98e26e131bcde305c89da6"
+    },
+    {
+      "file": "docs/reports/evidence/QR-BACKFILL-PREFLIGHT-2026-12-18T16-00-02-015Z/verification.json",
+      "bytes": 371,
+      "sha256": "e5efeb712517a4de3610494331c7d89a40d6fff692a287338a7cba690a6f5752"
+    },
+    {
+      "file": "docs/reports/evidence/QR-LOCAL-HTTPS-CONFIG-2026-12-18T16-15-29-961Z/README.md",
+      "bytes": 2253,
+      "sha256": "dc0984cd9f463340ab45c6266857950f49cb08205697b65bc1edd29553645ac8"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/build.txt",
+      "bytes": 6680,
+      "sha256": "847416cc659c0752b67bc7e4d1ad529c9ed80c4b5a56a3bc788ac5d208e290fa"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/database-readiness.json",
+      "bytes": 1434,
+      "sha256": "f0267d856b3817e84197e7298cec6995e336f0746b8bac83f87cd7eae7d6070f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/final-audit.json",
+      "bytes": 223,
+      "sha256": "0bcf7ed82e7a60de7d420e7200fcb18253b49691bf70f91c7999c401d02bfd45"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/lint.txt",
+      "bytes": 546,
+      "sha256": "ac4b51e996fe4a6bc5d75d83196742447e0dd47401edd58d577e85e77f04569b"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/prisma-validate.txt",
+      "bytes": 148,
+      "sha256": "2c92365eb8e1963da20e88a2b88f5974f50c4eca08b34a1f2f83b7a9fd8bb6f3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/qr-tests.txt",
+      "bytes": 22920,
+      "sha256": "ea3b3e066cbd2dbc4c43a84c0d5f063874fb676275d5e0798da7afbd6d8a1aff"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/regression-authorization-http.txt",
+      "bytes": 5344,
+      "sha256": "1b8452f60ba3fd0f164fd3036fd553e67a58869ffdb60f404ec30df78865cb48"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/regression-migration.txt",
+      "bytes": 2940,
+      "sha256": "92fb608c62ebd41dc3cde0a3b50db030a316943157097098773f82e209fc958c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/regression-movement-http.txt",
+      "bytes": 1930,
+      "sha256": "550d59d98b2b864a520707514eba88d4a4cec5262a83609a262bb5ac9a5d4518"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/regression-offline.txt",
+      "bytes": 194516,
+      "sha256": "d48ff9ca0617be0dd77c1dd19bd0d8ec97375a12c9e4ea9c89af0c3e5ce08f7c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/regression-postgres.txt",
+      "bytes": 30266,
+      "sha256": "f3c43b8d3e44d54dab324a787c68e4116770460392190ff3bf08aced3da8c4f5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5/typecheck.txt",
+      "bytes": 250,
+      "sha256": "9b2413d37fbeb3ea01567324e628aa70cc837191a8fe9b8bcfebac3a15be0bd7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/approved-profile-local-result.json",
+      "bytes": 169,
+      "sha256": "d80764ed438c180fcbe0ae7d7d6dd22e9f1263ff95a2c9134fa709d82f5f3463"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/approved-profile.txt",
+      "bytes": 5182,
+      "sha256": "05c4e65b3040576dfddb6b8e4ec77e8d5ca6f373136dfcfcf6130ff4ce4a14c4"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/audit-production.json",
+      "bytes": 2211,
+      "sha256": "ef302b1f5de5ebbe9ea58f8343c22ccace7b81288eafef3a4dbef86c7a2ab9f1"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/lint-tooling.txt",
+      "bytes": 14,
+      "sha256": "7d1f29c33554f1f3d9e2bcc75251dbd09efefa887e9bb2ddf9fa97b30835df8d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/local-stage-8.sql",
+      "bytes": 81872,
+      "sha256": "ed10d1a91cc92c48ec5158d24c3cd9558711388a82fd2a7ff0b5e913832eb116"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/local-stage-9.sql",
+      "bytes": 87474,
+      "sha256": "6a3be2ad64cd9017fce5dae03ce319e5aab2a57555e3642cf028a059a685d4fe"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/maintenance-8-verification.json",
+      "bytes": 1078,
+      "sha256": "b11fa964780d55dcd7df3c9721f7988bc5b49d8910873279c66bbc7d22ae6dd5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/post-migration-9-verification.json",
+      "bytes": 1078,
+      "sha256": "49fbf69982f61bc735c14e621390ce4baf23213219967247bbf4c96179b897b5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/qr-authorization.txt",
+      "bytes": 9902,
+      "sha256": "01916b741ca857566a44510ecbc4f1a4655e5cf5803cabb444eb0658f9e1162d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/qr-database.txt",
+      "bytes": 6062,
+      "sha256": "2265456b917e4089bedfce5e53eb0aff70598810effcea42d481259c8908b89f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/qr-http.txt",
+      "bytes": 3467,
+      "sha256": "a3335d3e131b7fd22707f05461dd647fbb65598b18f226516d305752bdc2eecc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/qr-unit-contract.txt",
+      "bytes": 3346,
+      "sha256": "122ba599a65183228092d90c5fbcc30f45f0c07414a219937eecafba38c88e2e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/README.md",
+      "bytes": 6497,
+      "sha256": "d0d5e27d2fba68029c820bd02ac524dc4dbeca72e91e46493271e39f2c21f146"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/shared-approved-target-inspection.json",
+      "bytes": 232227,
+      "sha256": "1588e126a6f13025dc648d595947eab861042c1238003f7be0dc254dde946149"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/summary.json",
+      "bytes": 800,
+      "sha256": "16607c1d48a88afe4d28a6706b8718022066442ccbb016787d6590c06fcb381d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/supabase-review/maintenance-8.expectations.json",
+      "bytes": 19486,
+      "sha256": "36b8050fdf6d2ef3552643b6ee94ef1e298a8294d4ffd7b1b66f4965bbda226d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/supabase-review/maintenance-8.sql",
+      "bytes": 81812,
+      "sha256": "8eb0315e669fdcd6f34b3bbb15f45158949d2cf90991d33447ba7ea033c0ea2e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-24-02-078Z/verification-final.json",
+      "bytes": 1779,
+      "sha256": "6af075fb3929b330fdee1fb847b37d29ac59fec4cb02bfb2b6d5aff645809cbc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-25-34-839Z/qr-database.txt",
+      "bytes": 7975,
+      "sha256": "fa8e2c038ed4422a479f81fc17f9321a15b7a8b7894ed436c9ee3bf24ec79094"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-25-34-839Z/qr-unit-contract.txt",
+      "bytes": 3346,
+      "sha256": "33b6b8c42ee6e18b79d6a24140bf98a6c6594e5cbe6ca48e4447f760729499b1"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/existing-profile-regression.txt",
+      "bytes": 3016,
+      "sha256": "c29663af9047c43908615db9199ca49c00d0147db720047a095072ef84af15f0"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/local-profile-verification.json",
+      "bytes": 1139,
+      "sha256": "56b47f01b9419577e78697d2537d5832ffbf12811a7e228188fe1939f29bdd65"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/profile-backfill.json",
+      "bytes": 336,
+      "sha256": "03afe3377cf6022e64347cd529f0585042c72c691765272afeba80edb259b20e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/proposed-profile-compatibility.json",
+      "bytes": 769,
+      "sha256": "84ee19f96944007e8b2989e124d4dd50c31f712f419076d453af43a27e336143"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/qr-authorization.txt",
+      "bytes": 8163,
+      "sha256": "30d9cbb6df069728c90e230c3ba36849286e8f264a79d39964e6cbdf5fb4a6b5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/qr-ba-retired.txt",
+      "bytes": 2383,
+      "sha256": "0247aac98f3a208018a9e7f66024c0b2e5eab09e83d9b34f27ae822f0f215965"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/qr-database.txt",
+      "bytes": 6057,
+      "sha256": "6e09f75160f1919278b624cf6c3da195ecec470f4b913efc9b2355ff84816c9e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/qr-http.txt",
+      "bytes": 3465,
+      "sha256": "3747600a40076b1d051aa7239e692280c521dbbbcae2a994f62f3b32dfb41fd5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/qr-unit-contract.txt",
+      "bytes": 3345,
+      "sha256": "094fdb36281d5cdd28c4ace23aee3e7a62fb38851958e10c76c5707a3e94999c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-27-47-312Z/summary.json",
+      "bytes": 963,
+      "sha256": "e6592c284ab9232d9fac74edfd63754fded25961ecaa667cbb630c51c0b11160"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-28-55-515Z/approved-profile-local-result.json",
+      "bytes": 169,
+      "sha256": "50481ecce57e5cd1ae0180ab4ca45c2dc0f53140bdf51356daddd7d306378ab7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-28-55-515Z/approved-profile.txt",
+      "bytes": 5670,
+      "sha256": "218db83d538759d5b776dcd30144b78496e4dd8670e6b2be34b3f0cec18b1edd"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-28-55-515Z/local-stage-8.sql",
+      "bytes": 81872,
+      "sha256": "f5287a3ac6dddd066dc1ee3d089c1e90a8c60a25b42391856c11c929b4ef385f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-28-55-515Z/local-stage-9.sql",
+      "bytes": 87474,
+      "sha256": "68ece7ccbdafe4831edf1ec5e34cfd0911194e2f3b92fc59efb3c6a3b00aa05b"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-28-55-515Z/maintenance-8-verification.json",
+      "bytes": 1078,
+      "sha256": "b11fa964780d55dcd7df3c9721f7988bc5b49d8910873279c66bbc7d22ae6dd5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-28-55-515Z/post-migration-9-verification.json",
+      "bytes": 1078,
+      "sha256": "49fbf69982f61bc735c14e621390ce4baf23213219967247bbf4c96179b897b5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-28-55-515Z/summary.json",
+      "bytes": 296,
+      "sha256": "1eeec324c4921826c8ad481ad4d2b49d0c9bb8902d47070616556074210d3ef5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-31-57-105Z/approved-profile-local-result.json",
+      "bytes": 169,
+      "sha256": "50481ecce57e5cd1ae0180ab4ca45c2dc0f53140bdf51356daddd7d306378ab7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-31-57-105Z/approved-profile.txt",
+      "bytes": 5963,
+      "sha256": "2e504bd5f2437e9cf5d0f5d0b846170c08a2ee2b96f52d74b3d4966ec7494ae3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-31-57-105Z/dedicated-backfill-cli-dry-run.json",
+      "bytes": 125,
+      "sha256": "2b1c5525c71438dc9c62be6449e7d3e6f5977b42119799a7f027fd4e73ed7cf1"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-31-57-105Z/local-stage-8.sql",
+      "bytes": 81872,
+      "sha256": "405cd8f7d112143927d160f8104360a837fbc0b2ca0767c3f0c1832c7c0ce5fa"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-31-57-105Z/local-stage-9.sql",
+      "bytes": 87474,
+      "sha256": "d66e609bc84e0ee4906e57a10b7f47fcb57ac615008c671b494a27f21529ca6c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-31-57-105Z/maintenance-8-verification.json",
+      "bytes": 1078,
+      "sha256": "b11fa964780d55dcd7df3c9721f7988bc5b49d8910873279c66bbc7d22ae6dd5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-31-57-105Z/post-migration-9-verification.json",
+      "bytes": 1078,
+      "sha256": "49fbf69982f61bc735c14e621390ce4baf23213219967247bbf4c96179b897b5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-31-57-105Z/summary.json",
+      "bytes": 296,
+      "sha256": "bd6e412ed3f4d9bd277d122497d6463943a4f1867bb004103132e5d9486d819d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-07-806Z/qr-unit-contract.txt",
+      "bytes": 4149,
+      "sha256": "fcf94d07a7cb37fcf2fbc95a1870d8ff9c93e28d11b3fc3747dfd34c28061c4a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-07-806Z/summary.json",
+      "bytes": 360,
+      "sha256": "37e49dc6f4b687f1620ad1526ed7909cba4c3da3f7b7d24f4c8d780674c04e2e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/existing-profile-regression.txt",
+      "bytes": 3016,
+      "sha256": "378fa4d3ca11c74b7d3000c9e338b9d1318673aa5eb4b94ab3e1591fbc7146e4"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/local-profile-verification.json",
+      "bytes": 1139,
+      "sha256": "56b47f01b9419577e78697d2537d5832ffbf12811a7e228188fe1939f29bdd65"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/profile-backfill.json",
+      "bytes": 336,
+      "sha256": "03afe3377cf6022e64347cd529f0585042c72c691765272afeba80edb259b20e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/proposed-profile-compatibility.json",
+      "bytes": 769,
+      "sha256": "84ee19f96944007e8b2989e124d4dd50c31f712f419076d453af43a27e336143"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/qr-authorization.txt",
+      "bytes": 8167,
+      "sha256": "6fd1ea49c314038b8330b359710518bcc1c2741c57e461af16559b397adf9c49"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/qr-ba-retired.txt",
+      "bytes": 2383,
+      "sha256": "4cd93eca632d0fe788fc108ea5dcb977277f2b11171f39b081573c5606bdddfc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/qr-database.txt",
+      "bytes": 6055,
+      "sha256": "5fa9f1b2873fcb2aa6c8345ebd4d05dd87edee749a0a331e6019a70a8668b277"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/qr-http.txt",
+      "bytes": 3465,
+      "sha256": "3415365fd90825a5e2ba280ea3aa5ecf1ca63133632b7d206e98729b852b4d33"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/qr-unit-contract.txt",
+      "bytes": 3346,
+      "sha256": "50e32f833df0caa39117a92cb53d2139e07fe942db0517a32202136cfad9a987"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T13-32-26-924Z/summary.json",
+      "bytes": 963,
+      "sha256": "213b7a4d614b5d3be3b379a36398327bc8693cf0ec97147436a5420cf103c327"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/existing-profile-regression.txt",
+      "bytes": 3017,
+      "sha256": "d8d43b5d51a8aabdcbfb0b0dc2d10f91d770494f87bade561ed418ba5168ab5d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/local-profile-verification.json",
+      "bytes": 1139,
+      "sha256": "56b47f01b9419577e78697d2537d5832ffbf12811a7e228188fe1939f29bdd65"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/profile-backfill.json",
+      "bytes": 336,
+      "sha256": "03afe3377cf6022e64347cd529f0585042c72c691765272afeba80edb259b20e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/proposed-profile-compatibility.json",
+      "bytes": 769,
+      "sha256": "84ee19f96944007e8b2989e124d4dd50c31f712f419076d453af43a27e336143"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/qr-authorization.txt",
+      "bytes": 8164,
+      "sha256": "b28a9868ba31183ff11ee855097620e8f60d84f99b409c0b88742b409f5b3b6c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/qr-ba-retired.txt",
+      "bytes": 2383,
+      "sha256": "ccc57a657564133a5217b73f03f12a905c40b063a228d89954b6c27c4a96e127"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/qr-database.txt",
+      "bytes": 6067,
+      "sha256": "95ce4019d1ef4babde643febdc08cf503b69244d84918b6faed844dd05fb2415"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/qr-http.txt",
+      "bytes": 3466,
+      "sha256": "586828859efa5020a3b30c0bb74288afea73a7e50b73450a4621425057cd3b34"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T14-04-53-207Z/qr-unit-contract.txt",
+      "bytes": 3345,
+      "sha256": "648af43e038a88cba1b578a9b66b83b4098eafbc0eddd74133eb258797424a46"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/ba-retired-http.txt",
+      "bytes": 2394,
+      "sha256": "2b3c2a68d7b3df9bea29d6a9c2afbce3e3c913846bea33a258b0432a0b432f42"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/baseline.json",
+      "bytes": 20355,
+      "sha256": "f304cbfb8727b77956e352742a407f1b07472c8686afb4cb6268b04bbd51be42"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/build-initial.txt",
+      "bytes": 6275,
+      "sha256": "e9b2e6c6c2ab737ddcb0df3b55cc537a4c84e39de35aa503f0892ff810682493"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/build.txt",
+      "bytes": 2712,
+      "sha256": "e17fec823c7fd6b69732233994764515bf60bc8dfbc04a54066f02029f404d40"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/commands.json",
+      "bytes": 1362,
+      "sha256": "6bfc19f8e069be58a683e2dd3da2df93e0677a0c727e168b8a716a3b273f4438"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/lint.txt",
+      "bytes": 243,
+      "sha256": "65c86288c9419045246cbefb24eed9b0e6dd1a12d222785047b5c8d55db60b11"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/preservation.json",
+      "bytes": 16664,
+      "sha256": "f546bf3ab5433eb945a6d9fab2e62a4afa8e41f5575d974323555e196204a554"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/qr-authorization.txt",
+      "bytes": 8181,
+      "sha256": "f04173963d771fb5ea2ade48a5fa7967a433a5b1b6b720cfc09c96038652a9e6"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/qr-database.txt",
+      "bytes": 6075,
+      "sha256": "1632d3950d93896c117c048c34ca30086bc5bac00519803f12101629c773570a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/qr-http.txt",
+      "bytes": 3475,
+      "sha256": "4aab9b33685f668bba7bb70706a50dff7688a7dfefdb74128bdaaea4365d3f45"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/qr-prepare.txt",
+      "bytes": 1947,
+      "sha256": "57a60eb43f69915747ca7f74e199c0a5d4a5b88a676365b314bf0ccd461b770c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/qr-unit-contract.txt",
+      "bytes": 3359,
+      "sha256": "7ca1df69173f582d6dcf45889845ef10aaed0efd976ade63629a694dac79ffea"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BA-DECISIONS/regression-offline.txt",
+      "bytes": 94799,
+      "sha256": "6f79062e336ee6e2a7ade38ebf7a80cc47449eb5800431f06c911a0b03323029"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BRANCH-CHECKPOINT-2026-12-18T16-39-49-952Z/api-postman-tests.txt",
+      "bytes": 30494,
+      "sha256": "354a53f05f0921e89f7764f94e7f78bad81d8e51ba47fe68ea973f8390f353b0"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BRANCH-CHECKPOINT-2026-12-18T16-39-49-952Z/build.txt",
+      "bytes": 817,
+      "sha256": "3360918c7b45548906965717b6009360ea1ad853324825e5856573a56c3c7de5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-BRANCH-CHECKPOINT-2026-12-18T16-39-49-952Z/README.md",
+      "bytes": 2768,
+      "sha256": "228ef092efafee1e507760275e4e76b36a83d36ee1f4d6c61f5b894e561bf2ae"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/audit-after-full.json",
+      "bytes": 6192,
+      "sha256": "8a037e5a2d5acabe2cdebc16588288dc91384919047511667f5b2c681408ee0c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/audit-after-production.json",
+      "bytes": 2112,
+      "sha256": "e6ea24c0a60782c25f2ba099137497d9db73bc5962fd681469338cd5676b78d7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/audit-before-full.json",
+      "bytes": 8848,
+      "sha256": "b7f7136a18ee9126c346795310cdd928a02c5df087524b4bb95b275380179e05"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/audit-before-production.json",
+      "bytes": 2931,
+      "sha256": "bb6bc0422525fd1da3075d2154c245e6ffe69ddd5b90483cd93fdb5971fd37e7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/audit-main-full.json",
+      "bytes": 8854,
+      "sha256": "fdb6c75c89f97b471b6e96b56a5481d7534e80d5f565f38c3e574f1c8f94feb3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/audit-main-production.json",
+      "bytes": 2931,
+      "sha256": "dd6daa80ae3efdad01df022f56e088cb113ed9dc8e31b0d5701bdd8460496079"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/backfill-apply.txt",
+      "bytes": 114,
+      "sha256": "2e47706fa88ae08bdf705e8ce6c254dbbe81a89a0c78bc96df494e41ffa0e178"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/backfill-dry-run.txt",
+      "bytes": 113,
+      "sha256": "9539785a261a65fdc577aaa58f1e65b03b49584124f7d44d0963ee76b1cea220"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/backfill-rerun.txt",
+      "bytes": 112,
+      "sha256": "167c2d7fb902992c0f48be935bcca1eabb2169959513fb93ad517cc61ec0f58c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/build.txt",
+      "bytes": 2713,
+      "sha256": "6f1412189483e1b6b5e49216b3841daf1331ecdcdfe16d8b68ae43759f581329"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/changed-files.json",
+      "bytes": 5778,
+      "sha256": "80f33b11ff321e7d1fb94717b2a8487e48d6606b80f639a397d6eeeb42f84ab4"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/commands.json",
+      "bytes": 4981,
+      "sha256": "3a3553f42ffcfff7d941e3398022699eb83046bfd7ae57757fc3409a90edffca"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/dependency-analysis.json",
+      "bytes": 10244,
+      "sha256": "b9056872c41ece76ef69bfc0c612c0908d78edcd86d301e4360327668f16d24c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/dependency-path-cross-spawn.json",
+      "bytes": 37381,
+      "sha256": "4665b4ba8cfcd528a10bdb6ed9597eda5a677fc422f4476d7bcddeec2be3e669"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/dependency-path-deepmerge-ts.json",
+      "bytes": 2127,
+      "sha256": "fa8b3d9db317f1441f4c828e7d3f112f622730fec8fc375cd83c3f07357bfe0d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/dependency-path-effect.json",
+      "bytes": 2167,
+      "sha256": "af08de844dcd0c8aac074c9b62fc613c612e9a77ba2987b9408ef4f68173948a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/dependency-path-minimatch.json",
+      "bytes": 142835,
+      "sha256": "e1a7df4de9c8870e1eb5e02a78abf94c7880881a237f86cb0e6c561f64ec9670"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/dependency-path-prisma.json",
+      "bytes": 1073,
+      "sha256": "6a0e2094dc3f9b2cb514ab8c13278fad8bd879d1a66a1ec6b9f90545e3be54ec"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/dependency-path-prisma_config.json",
+      "bytes": 1564,
+      "sha256": "68de434b05854af7d40b31d050a3229aa68df2f2d5f3479f39c8c3fa3877d545"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/dependency-path-qrcode.json",
+      "bytes": 493,
+      "sha256": "0da600226b30a24baa743878a9d8c593ca21e8ae957649729f69d9fee5fded85"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/final-contract-docs.txt",
+      "bytes": 12586,
+      "sha256": "92cc34a9590df0b26bf33e1ade2a084643b088ff6baf78bf575dc4a77bb8980f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/historical-extension.txt",
+      "bytes": 3445,
+      "sha256": "e2d24fa747f738804298fddc535f8e2820398be9149f9753b221a9d0cd9a93d1"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/historical-movement-initial.txt",
+      "bytes": 3084,
+      "sha256": "356ea31fabcb623bc678d5a0205bd2666382fdc8388f5819ce2b831c7c5ad13c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/historical-movement.txt",
+      "bytes": 2061,
+      "sha256": "b7acc691db4e4930e86e988b4d1cb91b39a3d1ac2c1b996ecf962d509f3d5284"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/history-prepare-extension.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/history-prepare-movement.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/lint.txt",
+      "bytes": 243,
+      "sha256": "65c86288c9419045246cbefb24eed9b0e6dd1a12d222785047b5c8d55db60b11"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/migration-checksums.json",
+      "bytes": 2221,
+      "sha256": "bef733d191c15a5b52d43a7bd4cddf364360e0875d973aaee6040a650b206960"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/migration-preflight.txt",
+      "bytes": 43,
+      "sha256": "42a1cd48212f95ab72f40ba43907cacc559bd5f8db5365d9fb7d6157832e8edc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/prisma-generate.txt",
+      "bytes": 385,
+      "sha256": "2769bb123ae0b331a83c278a83d9780f8f1c4e21953ac853c71fd7bcd1afb56e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/prisma-validate.txt",
+      "bytes": 148,
+      "sha256": "2c92365eb8e1963da20e88a2b88f5974f50c4eca08b34a1f2f83b7a9fd8bb6f3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/qr-database.txt",
+      "bytes": 6067,
+      "sha256": "b939ab0d4ca0b807a2726679eb04cdc2891f22e7feb8ca145f3539ce655cf5cb"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/qr-http.txt",
+      "bytes": 3477,
+      "sha256": "015819fa84f42884471d5d7861c20adfbd2b45c16db26cbb624697d25bb15b88"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/qr-prepare.txt",
+      "bytes": 1947,
+      "sha256": "57a60eb43f69915747ca7f74e199c0a5d4a5b88a676365b314bf0ccd461b770c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/qr-unit-contract.txt",
+      "bytes": 3359,
+      "sha256": "e2d1941c098a79a212a301ee719f43e6a1cb6681f3f0efd0135769a1a02d156d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/regression-auth-http.txt",
+      "bytes": 2655,
+      "sha256": "a0a6911ae53ecb9b96c9b907847e5f60420f4e35162db72c692cdd42a3b8835e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/regression-movement-http.txt",
+      "bytes": 967,
+      "sha256": "27ce71225ef63074d28b0fbed8b732daf3e418de97f51daf52d74af6e28a0ab8"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/regression-offline.txt",
+      "bytes": 94775,
+      "sha256": "fc202e1b07ca7f775b78f1fe1569ba6c93aee2d33fb8595950c301b06131808a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/regression-postgres.txt",
+      "bytes": 14791,
+      "sha256": "45d57476776b09bd05e837685a25c1fedbf6b3afdb8b032a44036f720d44cfcc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/runtime-traces.json",
+      "bytes": 285,
+      "sha256": "4398b41be4f57526e0a8ecef6a4b17bc399ee90bab175e38ca7eead6014ed4c0"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/secret-scan.json",
+      "bytes": 113,
+      "sha256": "8da4a6656833dde5b4b79eb2782e42c7808ea9ec2ddb7522047bfafd09f4b47d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/shared-readiness.json",
+      "bytes": 6189,
+      "sha256": "ad97d7af5ab3fca1292e437dc644b866ffc01933507ca5ce30fc48acc2d12db5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/typecheck.txt",
+      "bytes": 13,
+      "sha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL/typegen.txt",
+      "bytes": 72,
+      "sha256": "6e68016e0a594a34fef0ba415fd3eef88d424b11b64fab2f85f7d7a354ef8813"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/artifact-export-complete-bootstrap.txt",
+      "bytes": 210,
+      "sha256": "7674bb552828c01f0e1b2097abadae3068b331cb2356b8eac462a453f36727fc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/artifact-export.txt",
+      "bytes": 210,
+      "sha256": "a7bb724507f23ea94c22b391554fca471d38127ddd29a9a241b32a4b7b21bc7c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/artifact-reinventory.txt",
+      "bytes": 22,
+      "sha256": "86fc4741787b5becd31dc0bdf09277ad19b8f4c7bb6bd2124c213c1b0eeaf885"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/audit-full.json",
+      "bytes": 6192,
+      "sha256": "8a037e5a2d5acabe2cdebc16588288dc91384919047511667f5b2c681408ee0c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/backfill-apply.txt",
+      "bytes": 110,
+      "sha256": "a05551cf54e5a707089009cd3d97af707a96ee66304fb9e1ab48fa0c7e1b743f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/backfill-dry-run.txt",
+      "bytes": 109,
+      "sha256": "74ae63b27d600a771a3b0a52f800ff658aa1e5001a36628bced7e61987e35cfb"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/backfill-rerun.txt",
+      "bytes": 110,
+      "sha256": "4712660ce5d315adacdb14b50328f188b3aeee9fda0074005f754aff761dfa17"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/baseline.json",
+      "bytes": 20462,
+      "sha256": "8ead065756e9c4f4738d35d78bc05984174471b0ed88b0e93d8f410c454308b7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/build.txt",
+      "bytes": 2712,
+      "sha256": "43442c6a305d57cc7abe91e863d29b1620e9478cfe041c5bf082bcbf3fe33629"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/commands.json",
+      "bytes": 6058,
+      "sha256": "930f2c2fed3421d58863f63eb90d5a44b058b3c082cd0b27e5972bd403dac2bc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/config-dependencies.json",
+      "bytes": 93,
+      "sha256": "92a10c2b0d348422342a5bd3186848107e9ff0606c9b0b420571c8921d6f3f54"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/dedicated-migration-fresh-1-9.txt",
+      "bytes": 1640,
+      "sha256": "1c23d3c3db12bee8d75a2bfa0d235d89e12dc7cda8b04ee9b949a491b5c76a92"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/dedicated-migration-role.json",
+      "bytes": 4218,
+      "sha256": "84fe8e1f4aeeaabc5094b198f95ae0e2eed2ea16a296055d0d2548d7821b0e8b"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/dedicated-migration-upgrade-1-8.txt",
+      "bytes": 1518,
+      "sha256": "19010f01693b506ae642a781fb7d5dde5e37e4b632c4844bb99d51848878ddd7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/dedicated-migration-upgrade-1-9.txt",
+      "bytes": 554,
+      "sha256": "c2ab5f3a4c140d5f646fcf0fed4aee8c99f908de8bee00d7e51c905e796e5815"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/dedicated-migration-upgrade-hardened-1-8.txt",
+      "bytes": 1518,
+      "sha256": "a2da5ba695a2791aad6fae0d54ec2eaf4add6837d0489c9e8fda6c8a1c076acf"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/dedicated-migration-upgrade-hardened-1-9.txt",
+      "bytes": 554,
+      "sha256": "db2d0271e4f60667ddbf09501db1025fd21d3ebde68102bcb5f3b0cabd415e8c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/dedicated-migration.txt",
+      "bytes": 146,
+      "sha256": "c10fc69469694e92a063fcb2d3fe11b49099b3d1c0cf1718b53b381df9e98726"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/dependency-graph.json",
+      "bytes": 5297,
+      "sha256": "fee6717eecc471da6f3932779c62dfcda0ccb9b0691228aefc0eb80b9a2c8949"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/historical-extension.txt",
+      "bytes": 3442,
+      "sha256": "6dbd1aea0e979b88e29a063f13c029bcdc1336058a8d1250745a75a538b450ab"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/historical-movement.txt",
+      "bytes": 2063,
+      "sha256": "d819f42415d94d92381fbbd8cbfcd683cae2691375fb338ead3bc27390993907"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/history-prepare-extension.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/history-prepare-movement.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/lint-final.txt",
+      "bytes": 243,
+      "sha256": "65c86288c9419045246cbefb24eed9b0e6dd1a12d222785047b5c8d55db60b11"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/lint.txt",
+      "bytes": 243,
+      "sha256": "65c86288c9419045246cbefb24eed9b0e6dd1a12d222785047b5c8d55db60b11"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/local-recovery-profile-check.json",
+      "bytes": 1171,
+      "sha256": "187bf25f844ce06b6735327371c55fe6d347a4b946fb989b2265f329dac47693"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/logical-recovery.txt",
+      "bytes": 981,
+      "sha256": "e3048b885045f50979566f662a495515539fcd07f22011d2e62da3e299c7924e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/migration-identity-fresh.txt",
+      "bytes": 313,
+      "sha256": "067adf634bf1646ed08fd4f94c2ff1007ddce9aaf87fd26e7d7faf65b3962ed7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/migration-identity-upgrade-hardened.txt",
+      "bytes": 313,
+      "sha256": "067adf634bf1646ed08fd4f94c2ff1007ddce9aaf87fd26e7d7faf65b3962ed7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/migration-identity-upgrade.txt",
+      "bytes": 313,
+      "sha256": "067adf634bf1646ed08fd4f94c2ff1007ddce9aaf87fd26e7d7faf65b3962ed7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/migration-preflight.txt",
+      "bytes": 43,
+      "sha256": "42a1cd48212f95ab72f40ba43907cacc559bd5f8db5365d9fb7d6157832e8edc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/packaging-boundary.txt",
+      "bytes": 792,
+      "sha256": "2ac764a342545067abaffe45a77f3bf242044389117ae744d3dfe178e59f85be"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/physical-basebackup-initial.txt",
+      "bytes": 200,
+      "sha256": "768b02976e25f5f9919249359a71af9fc9934f8d68d01d45f0d518eb9b854f34"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/physical-basebackup.txt",
+      "bytes": 13,
+      "sha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/physical-recovery-initial.txt",
+      "bytes": 1223,
+      "sha256": "ac41bcf05b5ee518db4d21cb67f8eab8e8d4ff54605f8328519ee5ab2fb1325f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/physical-recovery-windows-start.txt",
+      "bytes": 1222,
+      "sha256": "e555c918bd2e7db3b4519837130ed03d22758efa5d085164ea8a83b3fd457ea6"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/physical-recovery.txt",
+      "bytes": 433,
+      "sha256": "932ddee3884b613ebe70baddb6bc07b6663bed593f4280bb7a6c1f38b3cfa128"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/physical-start.txt",
+      "bytes": 13,
+      "sha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/physical-stop.txt",
+      "bytes": 71,
+      "sha256": "72f7e8a13b2aee8eed2879fdbbcbb04c73759718f06e408bbfebfaec3518b0af"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/physical-verifybackup.txt",
+      "bytes": 43,
+      "sha256": "07fd40e3be2fe60b46194bceb7a334baa53e6a5354b5b1d5d4fd082a4d974cb6"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/preservation.json",
+      "bytes": 1380,
+      "sha256": "fcb82dd90f00054cd498c530b0e6ea836441e6097e52be08a93030f3bed7e02f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/prisma-generate.txt",
+      "bytes": 380,
+      "sha256": "6e4ef24517a6b86356133f3ed4f6b63c4b9f456127ae9dbd84bdbbd5730af70d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/prisma-validate.txt",
+      "bytes": 148,
+      "sha256": "2c92365eb8e1963da20e88a2b88f5974f50c4eca08b34a1f2f83b7a9fd8bb6f3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/prisma6-versions.json",
+      "bytes": 407,
+      "sha256": "e7dd18034b73365055ea6c6574f1fffb0db95bcb1bb147130ce5026456519b8f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/profile-backfill.json",
+      "bytes": 332,
+      "sha256": "20cbaf0e3f20fc1bf25ba4ef2296eb1ffdb9ccebc79c88549841b4710bb18475"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/profile-prepare.txt",
+      "bytes": 105,
+      "sha256": "2a3e447c5e0985797ac4e3891f596e43e308abe51f38379bb9cd2b4953efbe07"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/profile-security.txt",
+      "bytes": 2710,
+      "sha256": "1ead34bd1ce9d0cf0e970093ddaa16dfb250e1d6e459ee922acd4451b013a92c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/proposal-files.json",
+      "bytes": 712,
+      "sha256": "cfcb3269ed539e2e3d73c1b19378fc544378e0b684c796ac473a23d8e5d10408"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/proposed-profile-compatibility.json",
+      "bytes": 773,
+      "sha256": "b4e8b3d5a721eb25287bb5cb340ebd081789e579475fbd8435fe1e27ef66eea2"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/proposed-profile-gate.txt",
+      "bytes": 447,
+      "sha256": "945e14bfa423581dc02a9f3fb73d32003a87658b2d26aaf990c36a1f2548ba3c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/qr-authorization.txt",
+      "bytes": 8184,
+      "sha256": "e4a80f54139b5e4a476d461a86a662d549a3f1716bcce4848809e8d90afa5521"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/qr-ba-retired.txt",
+      "bytes": 2395,
+      "sha256": "faca3742f2ff7a82409db14728fa4750e9fe476adc4d0144d64d35464130ed13"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/qr-database.txt",
+      "bytes": 6072,
+      "sha256": "a90ff857eae823eeda1643eca91f4cc6853f825a8030dad741d9577ea294b408"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/qr-http.txt",
+      "bytes": 3482,
+      "sha256": "3b28c39f1132bf60bac71c378da77de5b0d267df4c46c3267226b75a0502ec59"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/qr-prepare.txt",
+      "bytes": 1947,
+      "sha256": "57a60eb43f69915747ca7f74e199c0a5d4a5b88a676365b314bf0ccd461b770c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/qr-unit-contract.txt",
+      "bytes": 3360,
+      "sha256": "6d5192f254c2f359b110c1e17c8d373df21d93a0e1915d2cb2f56ebb4a593d48"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/regression-auth-http.txt",
+      "bytes": 2655,
+      "sha256": "a0a6911ae53ecb9b96c9b907847e5f60420f4e35162db72c692cdd42a3b8835e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/regression-movement-http.txt",
+      "bytes": 967,
+      "sha256": "27ce71225ef63074d28b0fbed8b732daf3e418de97f51daf52d74af6e28a0ab8"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/regression-offline.txt",
+      "bytes": 94786,
+      "sha256": "83d9de56a121a946b2a5d63a5bb3302e24680b3288acf70001659617936652d5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/regression-postgres.txt",
+      "bytes": 14813,
+      "sha256": "ac1a26a6d1b7dca5be95c20a5d612c5a296337d887aceeaba68c7e9bb80cd2a5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/reviewed-reports.json",
+      "bytes": 3133,
+      "sha256": "70b636a8b37f6ea13bf9c2394f17fc4cc893fecf7a0d4139e8bb0e98ce18e503"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/runtime-artifact-manifest.json",
+      "bytes": 785671,
+      "sha256": "8e4ff201791a690d6e623d258c3edf86607702bf726d03d8d870d7e4dd169c25"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/secret-scan.json",
+      "bytes": 250,
+      "sha256": "3be09a8cd06f66f6ba15f54bf0514c572d2190bc8c76469130f2491772ca4d5e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/shared-security-profile-initial-date.json",
+      "bytes": 228756,
+      "sha256": "c46c855223cf5bfc294218f37471855f9d51fd7e05f640507e80bf67c24f1fdb"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/shared-security-profile.json",
+      "bytes": 228800,
+      "sha256": "9b8bc31449a4f3ee4506b86f5b487ae959159fb05b40c0c142c00d47cc538ca3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/standalone-build.txt",
+      "bytes": 13,
+      "sha256": "fccf4dc658b1782d566426b7bbc00b5e259427d8426e536b440025acb2c1ace9"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/standalone-next-build.txt",
+      "bytes": 2069,
+      "sha256": "d3bd5762323676136dd469bb0401bc333ba06f0117e150c09fdb221c6bc9b18b"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/standalone-smoke-bootstrap-initial.txt",
+      "bytes": 3165,
+      "sha256": "4ee60958ba6f41913afbfdcf0848a6a5b9147d4a75c73288426053bdc521ca4f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/standalone-smoke.json",
+      "bytes": 375,
+      "sha256": "b3ea149ad4f77fa53e76debec39356a6f640d443e58b754eefc4d66a92b538bf"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/typecheck.txt",
+      "bytes": 13,
+      "sha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-FINAL-READINESS/typegen.txt",
+      "bytes": 72,
+      "sha256": "6e68016e0a594a34fef0ba415fd3eef88d424b11b64fab2f85f7d7a354ef8813"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-MIGRATION9-DATA-CHECK-2026-12-18T14-00-29-605Z/data-check.json",
+      "bytes": 2664,
+      "sha256": "e4565d6fe9d6fe5fa09c6b4df5a60072f4674828025328a0f1bbde88f5133ac3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-MIGRATION9-RLS-REHEARSAL-2026-12-18T13-13-21-909Z/proposed-structural-profile.json",
+      "bytes": 8453,
+      "sha256": "08a6a7739e3369413c9bc6ead3eb3546aad9efc7b95d6308ec840b9a39587275"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-MIGRATION9-RLS-REHEARSAL-2026-12-18T13-13-21-909Z/README.md",
+      "bytes": 3772,
+      "sha256": "fa35621fd44213cf196bef17073816e03ea22cbb73d8c97fb825d448aa7caf32"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-MIGRATION9-RLS-REHEARSAL-2026-12-18T13-13-21-909Z/summary.json",
+      "bytes": 1918,
+      "sha256": "642a591f92573e62da55754b7ed0b29d672603e5c2c31e3d953dd40f7adae186"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-MIGRATION9-SUPABASE-2026-12-18T13-09-41-389Z/preflight.json",
+      "bytes": 7277,
+      "sha256": "f8d7874eb46ef9176949ffa11b6cb8a3bd26976eb592a219e066f99bddca1070"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-MIGRATION9-SUPABASE-2026-12-18T13-09-41-389Z/README.md",
+      "bytes": 1263,
+      "sha256": "7e3ab9e196094df195798ec3847d3a0b411f9b100e52f5467457d1a80293e0b6"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/backfill-apply.txt",
+      "bytes": 114,
+      "sha256": "7135c30a779031b85f8731f7c6fa7318c2b9bc4d1bf900cbf064b9758395b1ff"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/backfill-dry-run.txt",
+      "bytes": 113,
+      "sha256": "c946c451f251c6e2ad247172ecf076ac9d94fae397946f3eb68d6cdac03075e9"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/backfill-rerun.txt",
+      "bytes": 112,
+      "sha256": "c0c9140f7da53313ba44da545cb6956c274bee29d66e0131acbce0f8402c9d65"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/baseline.json",
+      "bytes": 2204,
+      "sha256": "8cd642b18a07210e526e38faf06783e7ddd0e8892b7287395fe4ec641c46b25a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/build.txt",
+      "bytes": 2712,
+      "sha256": "c954d8b805a48a36a99b0eccfb75fa7b64cd0dc44a92c73cddf99312c9ec4401"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/commands.json",
+      "bytes": 3600,
+      "sha256": "6657d7d405c828ef741f885b6229b474d866e3a0e2742e5ca877b43a31d4dae7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/historical-extension.txt",
+      "bytes": 3446,
+      "sha256": "3c3f7aac8655c418f9f45d67fad6c2030bc2da87689aec24aadf0a14f1105b17"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/historical-movement.txt",
+      "bytes": 2063,
+      "sha256": "f589edb3fe0adb9714cd1a4c881d94bd208370bb538bb03397eac1dc01b71f6e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/history-prepare-extension.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/history-prepare-movement.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/initial-build.txt",
+      "bytes": 5112,
+      "sha256": "e8527118f8a1fbe04210b4d939e7273255ecde1f7d0da87dd1fe97c635c14c5c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/lint.txt",
+      "bytes": 243,
+      "sha256": "65c86288c9419045246cbefb24eed9b0e6dd1a12d222785047b5c8d55db60b11"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/migration-preflight.txt",
+      "bytes": 43,
+      "sha256": "42a1cd48212f95ab72f40ba43907cacc559bd5f8db5365d9fb7d6157832e8edc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/preservation.json",
+      "bytes": 4469,
+      "sha256": "82069e133ed55a039dc86dc1366bd8a502d6e086b414c996405a7e6759915be8"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/prisma-generate.txt",
+      "bytes": 1248,
+      "sha256": "95e3836fe2fc0f5a65ec5e11eb5cc17460555e4e551cc7cce88db359cb3d8dc3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/prisma-validate.txt",
+      "bytes": 148,
+      "sha256": "2c92365eb8e1963da20e88a2b88f5974f50c4eca08b34a1f2f83b7a9fd8bb6f3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/qr-authorization.txt",
+      "bytes": 8184,
+      "sha256": "10c69920e8b1e6cf18b42e2ad009b160e7aa6e95f13b9c475d3819f3e5ff7c7a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/qr-database.txt",
+      "bytes": 6078,
+      "sha256": "e61618d05b479034e49541f742f9df3e12a1ed4a30eee8dbd1367eb93784db45"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/qr-http.txt",
+      "bytes": 3475,
+      "sha256": "cd8af0071e94dfdfe64a49036f69056ff88fe6655b38b8b1965f0e114447819b"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/qr-prepare.txt",
+      "bytes": 1947,
+      "sha256": "57a60eb43f69915747ca7f74e199c0a5d4a5b88a676365b314bf0ccd461b770c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/qr-unit-contract.txt",
+      "bytes": 3361,
+      "sha256": "7b05ab05e7dcf256257f3e5972055cdb48d01d64b0b5e4667cf3b1c3f0d35da5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/regression-auth-http.txt",
+      "bytes": 2655,
+      "sha256": "a0a6911ae53ecb9b96c9b907847e5f60420f4e35162db72c692cdd42a3b8835e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/regression-movement-http.txt",
+      "bytes": 967,
+      "sha256": "27ce71225ef63074d28b0fbed8b732daf3e418de97f51daf52d74af6e28a0ab8"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/regression-offline.txt",
+      "bytes": 94799,
+      "sha256": "0d7013b8053d2b865f77b31d173c5de2974c5d4305874f5f6c5cf6ea904d25ac"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/regression-postgres.txt",
+      "bytes": 14806,
+      "sha256": "915080c812e28d8de4c90001c7bc5388e9bba7d020c44946ad0620d1262bfa8a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/typecheck.txt",
+      "bytes": 13,
+      "sha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-QR-AUTHORIZATION/typegen.txt",
+      "bytes": 72,
+      "sha256": "6e68016e0a594a34fef0ba415fd3eef88d424b11b64fab2f85f7d7a354ef8813"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/audit-full.json",
+      "bytes": 6192,
+      "sha256": "8a037e5a2d5acabe2cdebc16588288dc91384919047511667f5b2c681408ee0c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/audit-production.json",
+      "bytes": 2112,
+      "sha256": "e6ea24c0a60782c25f2ba099137497d9db73bc5962fd681469338cd5676b78d7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/backfill-apply.txt",
+      "bytes": 110,
+      "sha256": "a05551cf54e5a707089009cd3d97af707a96ee66304fb9e1ab48fa0c7e1b743f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/backfill-dry-run.txt",
+      "bytes": 109,
+      "sha256": "74ae63b27d600a771a3b0a52f800ff658aa1e5001a36628bced7e61987e35cfb"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/backfill-rerun.txt",
+      "bytes": 110,
+      "sha256": "4712660ce5d315adacdb14b50328f188b3aeee9fda0074005f754aff761dfa17"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/baseline.json",
+      "bytes": 2539,
+      "sha256": "b2612d115550f0e415a41c0ce36e660a23b26de152f35123beba5a3efe559319"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/build.txt",
+      "bytes": 2712,
+      "sha256": "ee3131d9d5fbc1fd312ec3208c477a496956229d6b35703a0f3ac78c7fb6b37e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/commands.json",
+      "bytes": 6401,
+      "sha256": "160c8a039c0e40d9dd611e1560f9c3a2183ebe62f09378599890af0bf3de9651"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/config-dependencies.json",
+      "bytes": 93,
+      "sha256": "92a10c2b0d348422342a5bd3186848107e9ff0606c9b0b420571c8921d6f3f54"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/dedicated-migration-fresh-1-9.txt",
+      "bytes": 1640,
+      "sha256": "af068e1b18f0cb3b18637e3492097c3cba6a569bee6f7428f1fb7a2df8d5806a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/dedicated-migration-fresh-initial.txt",
+      "bytes": 1119,
+      "sha256": "1324d246d34d76a482c56d1d4629df49f4b2a7cc08915d7ee95efe59431568df"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/dedicated-migration-role.json",
+      "bytes": 4218,
+      "sha256": "84fe8e1f4aeeaabc5094b198f95ae0e2eed2ea16a296055d0d2548d7821b0e8b"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/dedicated-migration-upgrade-1-8.txt",
+      "bytes": 1518,
+      "sha256": "8c66b9e9a598dd920e9eb8216539c97ab064de58694a22bd0677badd5e4b046f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/dedicated-migration-upgrade-1-9.txt",
+      "bytes": 554,
+      "sha256": "cf1960c7f487bdbf727ca0e059c89df30bd06abfc7c4b6e6dfbead1c396ffe98"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/dedicated-migration-upgrade-hardened-1-8.txt",
+      "bytes": 1518,
+      "sha256": "924322889e6f302d41e289996bd7844010de7ef8a3aa48f4c31e5ae0cdf3d4cf"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/dedicated-migration-upgrade-hardened-1-9.txt",
+      "bytes": 554,
+      "sha256": "565c15347b374a7873936e4e8a97a23222bc3a62a48945f76e80720c105057be"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/dependency-graph.json",
+      "bytes": 6427,
+      "sha256": "18a64d8c2b499cfe22242381c3a3e0a3c9d494950b10ef882ad41e13798e3f80"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/historical-extension-rerun.txt",
+      "bytes": 3446,
+      "sha256": "4c21995cac01e1ffc4d13086eb71d5dc1866cfdd05ec87363a314d3906ac9e9c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/historical-extension.txt",
+      "bytes": 11194,
+      "sha256": "b38eb0d577955172b2133e4ebc9c8fcb319d4f0e5a3c55b1cea76976abf24b98"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/historical-movement-rerun.txt",
+      "bytes": 2062,
+      "sha256": "c8e2fc416986d607bcf5026d020bc06154ee514665e65775fbbb654ba18918e4"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/historical-movement.txt",
+      "bytes": 1544,
+      "sha256": "8fbf3b0b7b2089ff718d088d98b7a18435e1eaa260439b15779f7ab7725476d9"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/history-prepare-extension-rerun.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/history-prepare-extension.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/history-prepare-movement-rerun.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/history-prepare-movement.txt",
+      "bytes": 86,
+      "sha256": "e43981c434f70e8f2daca28cd435b7be1eb72b687bfe608b8ae3309dcc2979c3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/lint-final-source.txt",
+      "bytes": 243,
+      "sha256": "65c86288c9419045246cbefb24eed9b0e6dd1a12d222785047b5c8d55db60b11"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/lint-final.txt",
+      "bytes": 3464824,
+      "sha256": "15fcf53d315445a5a3ecf7f2ebb4de95130bd8909f79e3bfc0e5319f919cb573"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/lint-generated-output-ignored.txt",
+      "bytes": 243,
+      "sha256": "65c86288c9419045246cbefb24eed9b0e6dd1a12d222785047b5c8d55db60b11"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/lint.txt",
+      "bytes": 243,
+      "sha256": "65c86288c9419045246cbefb24eed9b0e6dd1a12d222785047b5c8d55db60b11"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/local-profile-verification.json",
+      "bytes": 1139,
+      "sha256": "56b47f01b9419577e78697d2537d5832ffbf12811a7e228188fe1939f29bdd65"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/local-recovery-catalog-diff.json",
+      "bytes": 15427,
+      "sha256": "f9544f7f60f1b0577c37d1bdc3961fd71050da666e340eb187e524436185c6d5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/local-recovery-data-check-initial.json",
+      "bytes": 610,
+      "sha256": "0b63f8b1628884785db8d52ee65aa745a5232839f691fdea07c88163a1875ba4"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/local-recovery-profile-check.json",
+      "bytes": 1171,
+      "sha256": "187bf25f844ce06b6735327371c55fe6d347a4b946fb989b2265f329dac47693"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/local-recovery-security-metadata-diff.json",
+      "bytes": 25399,
+      "sha256": "38a58cd9b0a36cd55fe6d63311a8b1f4e01264a35c7cc4746ed1e0768325f3ab"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/local-recovery.json",
+      "bytes": 1103,
+      "sha256": "746cf3fe273f4654a64a141d05d880a694ed0ebcde18e0227f8e38fe2c97e704"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/migration-identity-fresh.txt",
+      "bytes": 313,
+      "sha256": "067adf634bf1646ed08fd4f94c2ff1007ddce9aaf87fd26e7d7faf65b3962ed7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/migration-identity-upgrade-hardened.txt",
+      "bytes": 313,
+      "sha256": "067adf634bf1646ed08fd4f94c2ff1007ddce9aaf87fd26e7d7faf65b3962ed7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/migration-identity-upgrade.txt",
+      "bytes": 313,
+      "sha256": "067adf634bf1646ed08fd4f94c2ff1007ddce9aaf87fd26e7d7faf65b3962ed7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/migration-preflight.txt",
+      "bytes": 43,
+      "sha256": "42a1cd48212f95ab72f40ba43907cacc559bd5f8db5365d9fb7d6157832e8edc"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/preservation.json",
+      "bytes": 7388,
+      "sha256": "3b415cd66e74ba26935e86946ffdaffd8f5940c75553b1813eb5df4b6bf35504"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/prisma-generate.txt",
+      "bytes": 337,
+      "sha256": "d7a36cfcc1be57dd7678bc45b2cea1c822da834f42da2bb61dbc2898ec15c6e5"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/prisma-validate.txt",
+      "bytes": 148,
+      "sha256": "2c92365eb8e1963da20e88a2b88f5974f50c4eca08b34a1f2f83b7a9fd8bb6f3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/prisma6-versions.json",
+      "bytes": 407,
+      "sha256": "e7dd18034b73365055ea6c6574f1fffb0db95bcb1bb147130ce5026456519b8f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/profile-acl-final.txt",
+      "bytes": 2716,
+      "sha256": "24dfa2d198d215f69ac4f9fafc23ea558a57165e5ce25a6f5cea2e370e50db65"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/profile-backfill.json",
+      "bytes": 332,
+      "sha256": "2cd2c847f89074427fe507da74588fab66b68d6f90528532f32c01e323537e55"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/profile-prepare.txt",
+      "bytes": 105,
+      "sha256": "2a3e447c5e0985797ac4e3891f596e43e308abe51f38379bb9cd2b4953efbe07"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/profile-restore.txt",
+      "bytes": 105,
+      "sha256": "2a3e447c5e0985797ac4e3891f596e43e308abe51f38379bb9cd2b4953efbe07"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/profile-security-final.txt",
+      "bytes": 2715,
+      "sha256": "8d4718f5bd9000ef432fa32df5d8dacb41cb63fe0d42af35ee0e327bceea53a2"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/profile-security-rerun.txt",
+      "bytes": 2713,
+      "sha256": "17719d4c4dd993ccc61a004aac575b34acfb9b70f5f64a5aef011e130e02b897"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/profile-security.txt",
+      "bytes": 2716,
+      "sha256": "57daf55287fc8d0e14376d0ca3a86edf0cb5e73898e98da17096bc64f3c66e44"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/qr-85-acceptance-map.json",
+      "bytes": 29282,
+      "sha256": "8cc95a215dc9311530ea2a48f66f39b772c9b8cff714f8320b7a495d4ca3b6c7"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/qr-authorization.txt",
+      "bytes": 8182,
+      "sha256": "69d5a4b38b5ddbcd119bf0b0f48f70c8c51c0aad3592e1fc1c70f150f8ae4626"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/qr-database.txt",
+      "bytes": 6075,
+      "sha256": "d525508632b01668b0caa71f62f07a07bda3bf47202b7a04517ec6c27f01607f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/qr-http.txt",
+      "bytes": 3476,
+      "sha256": "c434248105c5d03d826dc3f8f61c89f3fca09a7127c59df298a1707fde6f5a44"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/qr-prepare.txt",
+      "bytes": 1947,
+      "sha256": "57a60eb43f69915747ca7f74e199c0a5d4a5b88a676365b314bf0ccd461b770c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/qr-restore.txt",
+      "bytes": 1947,
+      "sha256": "57a60eb43f69915747ca7f74e199c0a5d4a5b88a676365b314bf0ccd461b770c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/qr-unit-contract.txt",
+      "bytes": 3361,
+      "sha256": "df2955e2b471e51aef622975dc642a4ca9d5c0fb789345d45dae2a206a62c7b9"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/regression-auth-http.txt",
+      "bytes": 2655,
+      "sha256": "a0a6911ae53ecb9b96c9b907847e5f60420f4e35162db72c692cdd42a3b8835e"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/regression-movement-http.txt",
+      "bytes": 967,
+      "sha256": "27ce71225ef63074d28b0fbed8b732daf3e418de97f51daf52d74af6e28a0ab8"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/regression-offline.txt",
+      "bytes": 94799,
+      "sha256": "40b33097d199d8336345b0ac8e886c5324625a5f6d6e1772f6e01013e67b4de4"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/regression-postgres.txt",
+      "bytes": 14816,
+      "sha256": "26565d4a61a9975a65a9c977a9a5a33fa8bcdd9368601b16870757bcf230ceb4"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/report-links.json",
+      "bytes": 36,
+      "sha256": "781cb633d5cd20992cd982b7eed9fc6b5d6b98ced7cd08d4c031bcddde5bc863"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/rollback-local.json",
+      "bytes": 865,
+      "sha256": "f797b91268c52ef9cf21cd2d1f27d7af61d2bec37af88fa4fb7c7a5dfe406d0a"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/rollback-local.txt",
+      "bytes": 174,
+      "sha256": "bef61d60566ec7311bfd7607d1a09a704f9175d47306c1ca8c417e77d53d9f10"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/runtime-artifact-analysis.json",
+      "bytes": 7115,
+      "sha256": "87467e1c08075c08466e74fcc7cdf591921dc089af15094b6b7e34ac9470e704"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/runtime-artifact-manifest.json",
+      "bytes": 480783,
+      "sha256": "33dd412f069f8c1b1b8479f85f1e4c4683870da6f978fa34c4e53cac4169526b"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/shared-drift-analysis.json",
+      "bytes": 88081,
+      "sha256": "11e35fcdfcf6ba3c86975b8a0077a593d5a9061f581225365acc2b099840c62c"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/shared-security-profile-complete.json",
+      "bytes": 223052,
+      "sha256": "7c3a8e528605ddb6ccadf114507a5fe3850c277a6cc6123defe313ffebfe9af3"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/shared-security-profile.json",
+      "bytes": 201945,
+      "sha256": "3714d32c009b7ca8cf8eb29af7f5de32c8b21adfba1460d88f36da4f16f1b904"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/standalone-build.txt",
+      "bytes": 3080,
+      "sha256": "c85e3e8ee0f59da77ffd577eab758d8b6eeb709fe5947940b10e6bce3dd3dd2d"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/standalone-smoke-initial.txt",
+      "bytes": 3172,
+      "sha256": "857f26934b05031dce663e195288424e2eec040a6f74e40ca9390dd4a5f01836"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/standalone-smoke.json",
+      "bytes": 375,
+      "sha256": "d87ae8a22a7ad7203cc6563924c71cd431d1798ce275403b3ae29dcd025a7739"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/standalone-smoke.txt",
+      "bytes": 1867,
+      "sha256": "2e9d6d2dab3f11b40476b3806ddf23fefd6157d4c4b2db8544435edb986be761"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/typecheck-candidate-final.txt",
+      "bytes": 13,
+      "sha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/typecheck-final.txt",
+      "bytes": 13,
+      "sha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/typecheck.txt",
+      "bytes": 13,
+      "sha256": "ae83a3ae13d7b3bd00ee127bc7bdb3a9fa0a2ca71b3490011b0c284069ed243f"
+    },
+    {
+      "file": "docs/reports/evidence/SPRINT-5-READINESS/typegen.txt",
+      "bytes": 72,
+      "sha256": "6e68016e0a594a34fef0ba415fd3eef88d424b11b64fab2f85f7d7a354ef8813"
+    }
+  ]
+}

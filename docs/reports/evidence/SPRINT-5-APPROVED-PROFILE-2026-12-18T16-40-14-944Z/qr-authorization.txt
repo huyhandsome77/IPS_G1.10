@@ -1,0 +1,216 @@
+TAP version 13
+# Subtest: Asset QR authorization HTTP matrix: independent permissions, intersected scopes, creation and resolve
+    # Subtest: QR-AUTH-01 unauthenticated metadata and image
+    ok 1 - QR-AUTH-01 unauthenticated metadata and image
+      ---
+      duration_ms: 39.3099
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-02 asset.read without asset.qr.read
+    ok 2 - QR-AUTH-02 asset.read without asset.qr.read
+      ---
+      duration_ms: 55.0048
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-03 asset.qr.read without asset.read
+    ok 3 - QR-AUTH-03 asset.qr.read without asset.read
+      ---
+      duration_ms: 49.4404
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-04 both permissions and both scopes, real PNG/SVG
+    ok 4 - QR-AUTH-04 both permissions and both scopes, real PNG/SVG
+      ---
+      duration_ms: 128.9278
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-05 outside asset.read scope
+    ok 5 - QR-AUTH-05 outside asset.read scope
+      ---
+      duration_ms: 59.2202
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-06 outside asset.qr.read scope
+    ok 6 - QR-AUTH-06 outside asset.qr.read scope
+      ---
+      duration_ms: 56.713
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-07 disjoint permission scopes never form OR
+    ok 7 - QR-AUTH-07 disjoint permission scopes never form OR
+      ---
+      duration_ms: 104.9375
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-08 NVKT read and stale QR grant cannot access labels
+    ok 8 - QR-AUTH-08 NVKT read and stale QR grant cannot access labels
+      ---
+      duration_ms: 34.72
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-09 NPT resolves own asset without label permission
+    ok 9 - QR-AUTH-09 NPT resolves own asset without label permission
+      ---
+      duration_ms: 44.6984
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-10 NQL resolve outside current scope
+    ok 10 - QR-AUTH-10 NQL resolve outside current scope
+      ---
+      duration_ms: 11.8788
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-11 pure ADMIN stale ALL is denied
+    ok 11 - QR-AUTH-11 pure ADMIN stale ALL is denied
+      ---
+      duration_ms: 36.3407
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-12 ADMIN plus NVQLTS uses only the valid role scope
+    ok 12 - QR-AUTH-12 ADMIN plus NVQLTS uses only the valid role scope
+      ---
+      duration_ms: 128.7214
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-13 revoke QR after login applies on next request; resolve remains allowed
+    ok 13 - QR-AUTH-13 revoke QR after login applies on next request; resolve remains allowed
+      ---
+      duration_ms: 107.446
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-14 actual transfer receipt moves asset outside QR scope without changing UUID
+    ok 14 - QR-AUTH-14 actual transfer receipt moves asset outside QR scope without changing UUID
+      ---
+      duration_ms: 328.7469
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-15 soft-deleted asset is hidden even with both permissions
+    ok 15 - QR-AUTH-15 soft-deleted asset is hidden even with both permissions
+      ---
+      duration_ms: 36.9741
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-16 create-only commits QR but omits metadata
+    ok 16 - QR-AUTH-16 create-only commits QR but omits metadata
+      ---
+      duration_ms: 30.2232
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-17 create plus asset.read without QR permission omits metadata
+    ok 17 - QR-AUTH-17 create plus asset.read without QR permission omits metadata
+      ---
+      duration_ms: 41.4644
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-18 creation with both read permissions and matching scopes returns metadata
+    ok 18 - QR-AUTH-18 creation with both read permissions and matching scopes returns metadata
+      ---
+      duration_ms: 26.4189
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-19 full permissions but QR scope misses new unassigned asset still returns 201 without metadata
+    ok 19 - QR-AUTH-19 full permissions but QR scope misses new unassigned asset still returns 201 without metadata
+      ---
+      duration_ms: 51.7618
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-20 scan works for valid NVQLTS/NVKT/NPT/NQL asset.read without asset.qr.read
+    ok 20 - QR-AUTH-20 scan works for valid NVQLTS/NVKT/NPT/NQL asset.read without asset.qr.read
+      ---
+      duration_ms: 57.0923
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-21 disabled user with both permissions gets 401 on direct metadata/image
+    ok 21 - QR-AUTH-21 disabled user with both permissions gets 401 on direct metadata/image
+      ---
+      duration_ms: 36.6056
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-22 profile detail/list never returns QR metadata for either privileged or ordinary reader
+    ok 22 - QR-AUTH-22 profile detail/list never returns QR metadata for either privileged or ordinary reader
+      ---
+      duration_ms: 56.7247
+      type: 'test'
+      ...
+    1..22
+ok 1 - Asset QR authorization HTTP matrix: independent permissions, intersected scopes, creation and resolve
+  ---
+  duration_ms: 3390.5607
+  type: 'test'
+  ...
+# Subtest: QR permission provisioning, inventory and creation are isolated, idempotent and non-owner enforced
+    # Subtest: declaration is not an actual grant; provisioning one LOCATION grant is idempotent and preserves all old rows
+    ok 1 - declaration is not an actual grant; provisioning one LOCATION grant is idempotent and preserves all old rows
+      ---
+      duration_ms: 416.2648
+      type: 'test'
+      ...
+    # Subtest: runtime intersection, revocation and permission scope targets are evaluated on every request
+    ok 2 - runtime intersection, revocation and permission scope targets are evaluated on every request
+      ---
+      duration_ms: 88.0341
+      type: 'test'
+      ...
+    # Subtest: create succeeds without label rights or when label scope misses, even with no image origin configured
+    ok 3 - create succeeds without label rights or when label scope misses, even with no image origin configured
+      ---
+      duration_ms: 97.2149
+      type: 'test'
+      ...
+    1..3
+ok 2 - QR permission provisioning, inventory and creation are isolated, idempotent and non-owner enforced
+  ---
+  duration_ms: 795.5474
+  type: 'test'
+  ...
+# Subtest: QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03
+ok 3 - QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03
+  ---
+  duration_ms: 3.0872
+  type: 'test'
+  ...
+# Subtest: metadata policy checks the two independent permissions and applies intersection of compiled scopes
+ok 4 - metadata policy checks the two independent permissions and applies intersection of compiled scopes
+  ---
+  duration_ms: 14.7528
+  type: 'test'
+  ...
+# Subtest: different permission scope dimensions and trees intersect on the current asset
+ok 5 - different permission scope dimensions and trees intersect on the current asset
+  ---
+  duration_ms: 1.3501
+  type: 'test'
+  ...
+# Subtest: missing, disallowed role, invalid target and unresolved grants fail closed without scope fallback
+ok 6 - missing, disallowed role, invalid target and unresolved grants fail closed without scope fallback
+  ---
+  duration_ms: 1.6878
+  type: 'test'
+  ...
+# Subtest: dual ADMIN plus valid NVQLTS grants never incorporates stale ADMIN ALL
+ok 7 - dual ADMIN plus valid NVQLTS grants never incorporates stale ADMIN ALL
+  ---
+  duration_ms: 0.8055
+  type: 'test'
+  ...
+# Subtest: resolve remains asset.read-only while rejected label access never invokes metadata/image service
+ok 8 - resolve remains asset.read-only while rejected label access never invokes metadata/image service
+  ---
+  duration_ms: 8.8694
+  type: 'test'
+  ...
+# Subtest: provisioning and inventory share the new ceiling and never infer an actual grant from declaration
+ok 9 - provisioning and inventory share the new ceiling and never infer an actual grant from declaration
+  ---
+  duration_ms: 3.2862
+  type: 'test'
+  ...
+1..9
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3573.3705

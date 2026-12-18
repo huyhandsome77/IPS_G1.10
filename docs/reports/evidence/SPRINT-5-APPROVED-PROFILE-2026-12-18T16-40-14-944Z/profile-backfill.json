@@ -1,0 +1,21 @@
+{
+  "dry": {
+    "dryRun": true,
+    "total": 20,
+    "alreadyHasQr": 19,
+    "missing": 1,
+    "inserted": 0,
+    "errors": 0,
+    "missingAfter": 1
+  },
+  "applied": {
+    "dryRun": false,
+    "total": 20,
+    "alreadyHasQr": 19,
+    "missing": 1,
+    "inserted": 1,
+    "errors": 0,
+    "missingAfter": 0
+  },
+  "rerunInserted": 0
+}

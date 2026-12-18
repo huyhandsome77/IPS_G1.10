@@ -47,8 +47,8 @@ test('Docs HTML loads spec-driven navigation and versioned UI assets without a p
   assert.match(html, /\/api-docs\.js\?v=[a-f0-9]{16}/);
   assert.match(html, /\/api-docs\.css\?v=[a-f0-9]{16}/);
   const catalog = docs.operations(spec);
-  assert.equal(catalog.length, 48);
-  assert.equal(docs.groups(spec, catalog).length, 13);
+  assert.equal(catalog.length, 54);
+  assert.equal(docs.groups(spec, catalog).length, 15);
   assert.deepEqual(spec.paths['/api/assets/eligible-for-allocation'].get['x-required-permissions'], ['asset.allocation.create']);
   assert.equal(spec.paths['/api/assets/eligible-for-allocation'].get['x-implementation-status'], 'IMPLEMENTED');
   for (const [m, p] of [['patch', '/api/assets/{id}'], ['delete', '/api/assets/{id}'], ['post', '/api/categories'], ['post', '/api/models'], ['get', '/api/allocations/options']]) {
@@ -94,6 +94,7 @@ test('Docs searches Vietnamese names, method and path, and orders only implement
   assert.deepEqual(modules.map(group => group.name), [
     'Authentication', 'Assets', ...groups, 'Categories', 'Models',
     'Asset Transfers', 'Asset Recoveries', 'Asset Location Changes', 'Movement History', 'Movement Operations',
+    'Mã QR tài sản', 'Permission Administration',
   ]);
   assert.deepEqual(modules[2].operations.map(op => op.id), ['listEligibleAllocationAssets', 'createAssetAllocation', 'listAssetAllocations', 'getAssetAllocation', 'updateAssetAllocationDraft', 'getAllocationOptions']);
   assert.equal(modules[2].label, 'Phân bổ tài sản');

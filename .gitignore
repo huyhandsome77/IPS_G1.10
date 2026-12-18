@@ -8,6 +8,7 @@
 
 # Next.js build output
 /.next/
+/.next-standalone-review/
 /out/
 
 # Production
@@ -28,6 +29,9 @@ yarn-error.log*
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Postman environment with local account credentials
+/postman/IPS-Shared.postman_environment.json
 
 # Vercel
 .vercel

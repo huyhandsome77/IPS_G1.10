@@ -1,0 +1,36 @@
+{
+  "version": "ips-qr-runtime/1.0.0",
+  "targetApproved": true,
+  "stage": 8,
+  "pass": true,
+  "errors": [],
+  "policyCount": 48,
+  "fingerprint": {
+    "tables": {
+      "count": 17,
+      "sha256": "64710e9634e06403f97205b941acbe89588bf29e60bdbb69a757c93a23d10423"
+    },
+    "columns": {
+      "count": 181,
+      "sha256": "604e24bfc5bf7a8f024dcab68176f3adb938be2a6f7bde6bf75c959167ba6cda"
+    },
+    "constraints": {
+      "count": 110,
+      "sha256": "14c1f5a5987b63b2260a07993f37e6b7c874fa6828bfa093607e8b37e7d337b8"
+    },
+    "indexes": {
+      "count": 78,
+      "sha256": "d9494d8fb27b07dba65b8c84ee69b903109c165273838f04320a1456e08a2c84"
+    },
+    "triggers": {
+      "count": 2,
+      "sha256": "74411b0c5e7b84a0adcff6477642c9577caee7b403ae602943c848cff95cd180"
+    },
+    "functions": {
+      "count": 2,
+      "sha256": "67f63e205cc40fde7c699c3dff9ffde9cec421e2c724fe7925904b7783812881"
+    }
+  },
+  "releaseApproved": false,
+  "note": "Target approval is not tooling risk acceptance, backup verification, shared deployment approval or runtime activation."
+}

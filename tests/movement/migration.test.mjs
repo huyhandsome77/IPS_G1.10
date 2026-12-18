@@ -7,10 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { PrismaClient } from '@prisma/client';
+import { stageSprint4Baseline } from './sprint4-baseline.mjs';
 import { CURRENT_MIGRATIONS, SPRINT4_MIGRATIONS } from '../../prisma/deployment-safety.mjs';
 
 const require = createRequire(import.meta.url);
-const root = fileURLToPath(new URL('../../', import.meta.url));
+const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
+const root = stageSprint4Baseline(projectRoot);
 const url = process.env.SPRINT4_TEST_DATABASE_URL;
 const runtimeUrl = process.env.SPRINT4_RUNTIME_DATABASE_URL;
 const configured = Boolean(url || runtimeUrl || process.env.SPRINT4_ALLOW_DB_WRITES);
@@ -38,7 +40,7 @@ test('Sprint 4: real PostgreSQL migration, preservation, constraints and content
   const migrationDir = join(stage, 'migrations');
   const deploy = (schema) => {
     const result = spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy', '--schema', schema], {
-      cwd: root, env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, encoding: 'utf8',
+      cwd: projectRoot, env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, encoding: 'utf8',
     });
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   };

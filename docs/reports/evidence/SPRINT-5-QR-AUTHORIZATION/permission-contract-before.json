@@ -1,0 +1,286 @@
+{
+  "version": "1.2.0",
+  "sourceSpecification": "docs/reports/PERMISSION-MATRIX-FR01-FR03.md",
+  "semantics": {
+    "ceilingOnly": true,
+    "denyByDefault": true,
+    "adminBypass": false,
+    "requireDatabaseGrantChain": true,
+    "noSubstituteReceipt": true
+  },
+  "roles": {
+    "NVQLTS": {
+      "displayName": "Nhân viên quản lý tài sản",
+      "aliases": ["ASSET_MANAGER"],
+      "businessRole": true,
+      "allowedPermissions": {
+        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.create": ["ALL"],
+        "category.read": ["ALL"],
+        "model.read": ["ALL"],
+        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.update": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.represent": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT"],
+        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.deliver": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.update": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.cancel": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.deliver": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.update": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.cancel": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.deliver": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.relocation.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.movement.reconcile": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+      }
+    },
+    "NVKT": {
+      "displayName": "Nhân viên kỹ thuật",
+      "aliases": [],
+      "businessRole": true,
+      "allowedPermissions": {
+        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "category.read": ["ALL"],
+        "model.read": ["ALL"],
+        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.represent": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT"],
+        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+      }
+    },
+    "NPT": {
+      "displayName": "Người phụ trách thiết bị",
+      "aliases": [],
+      "businessRole": true,
+      "allowedPermissions": {
+        "asset.read": ["SELF"],
+        "category.read": ["ALL"],
+        "model.read": ["ALL"],
+        "asset.allocation.read": ["SELF"],
+        "asset.allocation.represent": ["DEPARTMENT"],
+        "asset.handover.read": ["SELF"],
+        "asset.handover.receive": ["SELF"],
+        "asset.allocation.history.read": ["SELF"],
+        "asset.transfer.read": ["SELF"],
+        "asset.transfer.receive": ["SELF"],
+        "asset.recovery.read": ["SELF"],
+        "asset.movement.history.read": ["SELF"]
+      }
+    },
+    "NQL": {
+      "displayName": "Người quản lý",
+      "aliases": [],
+      "businessRole": true,
+      "allowedPermissions": {
+        "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "category.read": ["ALL"],
+        "model.read": ["ALL"],
+        "asset.allocation.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.represent": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT"],
+        "asset.handover.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.handover.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.allocation.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.transfer.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+      }
+    },
+    "ADMIN": {
+      "displayName": "Quản trị viên hệ thống",
+      "aliases": [],
+      "businessRole": false,
+      "allowedPermissions": {}
+    }
+  },
+  "permissions": {
+    "asset.read": {
+      "status": "ENABLED",
+      "module": "FR-01",
+      "description": "Tra cứu danh sách và chi tiết hồ sơ tài sản theo phạm vi được cấp."
+    },
+    "asset.create": {
+      "status": "ENABLED",
+      "module": "FR-01",
+      "description": "Tạo hồ sơ tài sản mới (chỉ NVQLTS; tạm thời yêu cầu scope ALL theo B04)."
+    },
+    "asset.update": {
+      "status": "BLOCKED",
+      "module": "FR-01",
+      "blocker": "B02",
+      "description": "Chặn fail-closed do mâu thuẫn giữa phần I và bảng FR-01 trong ma trận quyền."
+    },
+    "asset.delete": {
+      "status": "BLOCKED",
+      "module": "FR-01",
+      "description": "Chặn với mọi vai trò theo ma trận quyền FR-01 (không xóa hồ sơ hoặc lịch sử)."
+    },
+    "category.read": {
+      "status": "ENABLED",
+      "module": "CATALOG",
+      "description": "Tra cứu danh mục tài sản global (yêu cầu scope ALL tường minh)."
+    },
+    "category.create": {
+      "status": "BLOCKED",
+      "module": "CATALOG",
+      "blocker": "B03",
+      "description": "Chặn fail-closed do chưa có ma trận CRUD danh mục được BA xác nhận."
+    },
+    "model.read": {
+      "status": "ENABLED",
+      "module": "CATALOG",
+      "description": "Tra cứu mẫu tài sản global (yêu cầu scope ALL tường minh)."
+    },
+    "model.create": {
+      "status": "BLOCKED",
+      "module": "CATALOG",
+      "blocker": "B03",
+      "description": "Chặn fail-closed do chưa có ma trận CRUD danh mục/mẫu được BA xác nhận."
+    },
+    "asset.allocation.read": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "description": "Xem danh sách và chi tiết phiếu phân bổ theo chế độ FULL/PERSONAL."
+    },
+    "asset.allocation.create": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "description": "Xem tài sản đủ điều kiện phân bổ và lập phiếu phân bổ mới (chỉ NVQLTS)."
+    },
+    "asset.allocation.update": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "description": "Cập nhật phiếu phân bổ ở trạng thái DRAFT (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.allocation.cancel": {
+      "status": "BLOCKED",
+      "module": "FR-02",
+      "blocker": "B06",
+      "description": "Chặn fail-closed; API hủy phiếu chưa được triển khai."
+    },
+    "asset.allocation.represent": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "blocker": "B10",
+      "description": "Xác thực thẩm quyền đại diện đơn vị khi phân bổ dạng DEPARTMENT."
+    },
+    "asset.handover.read": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "description": "Xem danh sách và chi tiết phiếu bàn giao theo chế độ FULL/PERSONAL."
+    },
+    "asset.handover.create": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "description": "Gửi phiếu phân bổ sang bàn giao PENDING (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.handover.deliver": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "description": "Thẩm quyền người thực hiện bàn giao được chỉ định (chỉ NVQLTS)."
+    },
+    "asset.handover.receive": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "description": "Xác nhận đã/chưa tiếp nhận bàn giao khi là đúng người nhận được chỉ định (bốn vai trò nghiệp vụ)."
+    },
+    "asset.allocation.history.read": {
+      "status": "ENABLED",
+      "module": "FR-02",
+      "description": "Tra cứu lịch sử phân bổ và bàn giao theo mã tài sản theo chế độ FULL/PERSONAL."
+    },
+    "asset.transfer.read": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Xem danh sách và chi tiết phiếu điều chuyển theo chế độ FULL/PERSONAL (bốn vai trò nghiệp vụ)."
+    },
+    "asset.transfer.create": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Tra cứu tài sản đủ điều kiện và lập phiếu điều chuyển nháp DRAFT (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.transfer.update": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Cập nhật phiếu điều chuyển ở trạng thái DRAFT (chỉ NVQLTS, không đổi tài sản, kiểm tra nguồn và đích)."
+    },
+    "asset.transfer.cancel": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Hủy phiếu điều chuyển DRAFT hoặc hủy ngoại lệ có kiểm soát PENDING (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.transfer.deliver": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Ghi nhận bàn giao điều chuyển DRAFT -> PENDING kèm kiểm tra thực tế DEGRADED/UNKNOWN (chỉ NVQLTS)."
+    },
+    "asset.transfer.receive": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Xác nhận hoặc từ chối tiếp nhận điều chuyển khi actorId === expectedReceiverId (bốn vai trò nghiệp vụ; cấm xác nhận thay)."
+    },
+    "asset.recovery.read": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Xem danh sách và chi tiết phiếu thu hồi theo chế độ FULL/PERSONAL (bốn vai trò nghiệp vụ)."
+    },
+    "asset.recovery.create": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Tra cứu tài sản đủ điều kiện (bao gồm BROKEN) và lập phiếu thu hồi nháp DRAFT về kho hợp lệ (chỉ NVQLTS)."
+    },
+    "asset.recovery.update": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Cập nhật phiếu thu hồi ở trạng thái DRAFT (chỉ NVQLTS, không đổi tài sản, kiểm tra nguồn và đích)."
+    },
+    "asset.recovery.cancel": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Hủy phiếu thu hồi DRAFT hoặc hủy ngoại lệ có kiểm soát PENDING (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.recovery.deliver": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Ghi nhận bàn giao thu hồi DRAFT -> PENDING (chỉ NVQLTS, kiểm tra nguồn và đích)."
+    },
+    "asset.recovery.receive": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Xác nhận hoặc từ chối tiếp nhận thu hồi về kho khi actorId === expectedReceiverId (CHỈ NVQLTS; cấm xác nhận thay)."
+    },
+    "asset.relocation.create": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Thay đổi vị trí độc lập cho tài sản IN_STOCK/IN_USE (chỉ NVQLTS, kiểm tra phạm vi nguồn và đích)."
+    },
+    "asset.movement.history.read": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Tra cứu lịch sử điều chuyển, thu hồi và biến động thống nhất theo chế độ FULL/PERSONAL (bốn vai trò nghiệp vụ)."
+    },
+    "asset.movement.reconcile": {
+      "status": "ENABLED",
+      "module": "FR-03",
+      "description": "Ghi nhận đối chiếu sau từ chối tiếp nhận (PENDING+NOT_RECEIVED -> CANCELLED) để mở khóa tài sản (chỉ NVQLTS)."
+    }
+  },
+  "reservedMovementPermissions": [
+    "asset.retirement.create"
+  ]
+}

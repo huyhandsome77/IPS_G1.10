@@ -1,0 +1,16 @@
+{
+  "capturedAt": "2026-12-18T16:01:22.449Z",
+  "requests": "HEAD only; no authentication or writes",
+  "checks": [
+    {
+      "url": "http://localhost:3000/login",
+      "reachable": true,
+      "status": 200
+    },
+    {
+      "url": "https://localhost:3000/login",
+      "reachable": false,
+      "code": "ERR_SSL_WRONG_VERSION_NUMBER"
+    }
+  ]
+}

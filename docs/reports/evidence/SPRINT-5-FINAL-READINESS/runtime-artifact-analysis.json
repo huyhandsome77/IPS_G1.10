@@ -1,0 +1,125 @@
+{
+  "pass": true,
+  "files": 3948,
+  "packageMetadata": 30,
+  "forbiddenPackages": [],
+  "privateConfigurationMatches": [],
+  "changedFiles": [],
+  "toolingCodeHits": [],
+  "metadataReferences": [
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/binary.js",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/binary.mjs",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/client.js",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/client.mjs",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/edge-esm.js",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/edge.js",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/library.js",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/library.mjs",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/react-native.js",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/wasm-compiler-edge.js",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/wasm-compiler-edge.mjs",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/wasm-engine-edge.js",
+      "count": 1
+    },
+    {
+      "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/wasm-engine-edge.mjs",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/binary.js",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/binary.mjs",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/client.js",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/client.mjs",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/edge-esm.js",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/edge.js",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/library.js",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/library.mjs",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/react-native.js",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/wasm-compiler-edge.js",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/wasm-compiler-edge.mjs",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/wasm-engine-edge.js",
+      "count": 1
+    },
+    {
+      "path": "node_modules/@prisma/client/runtime/wasm-engine-edge.mjs",
+      "count": 1
+    }
+  ],
+  "auditFindingPackageNameMatches": [],
+  "artifactFilesSha256": "dc19134cae3232331c2c875a442f2a0e1556716f5f790314a06fa39748fabc69",
+  "smokeHashMatches": true,
+  "method": "Successful default production build exported with installed Next tracing/bootstrap tools, sanitized, physically inventoried, relocated outside repository and HTTP smoke tested",
+  "limitations": [
+    "Windows x64 only",
+    "Package metadata inventory is not a complete bundled-code SCA",
+    "Fresh opt-in standalone rebuild failed external Google Fonts fetch",
+    "Build/migration CLI HIGH findings remain"
+  ]
+}

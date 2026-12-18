@@ -1,0 +1,1022 @@
+{
+  "id": "137620ed-92f4-4738-a71c-0e445326f1cb",
+  "name": "IPS — Môi trường kiểm thử dùng chung",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "enabled": true,
+      "type": "default",
+      "description": "Origin API, ví dụ http://localhost:3000; không có path/query, không suy ra DB cô lập từ localhost."
+    },
+    {
+      "key": "authEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email tài khoản Supabase đã được chuẩn bị và map vào user nội bộ active."
+    },
+    {
+      "key": "authPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu đăng nhập; chỉ lưu local trong Postman, không export/commit giá trị thật."
+    },
+    {
+      "key": "autoLogin",
+      "value": "true",
+      "enabled": true,
+      "type": "default",
+      "description": "true: tự lấy token từ tài khoản local; false: chỉ dùng JWT nhập tay."
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "JWT thô (không gồm tiền tố Bearer) dùng cho các API đọc; tự cập nhật sau Auth-API login/refresh."
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Output login/refresh; refresh token mới thay token cũ."
+    },
+    {
+      "key": "allowWriteTests",
+      "value": "false",
+      "enabled": true,
+      "type": "default",
+      "description": "Mặc định false: bỏ qua mọi POST/PATCH, kể cả negative case."
+    },
+    {
+      "key": "databaseIsolatedConfirmed",
+      "value": "false",
+      "enabled": true,
+      "type": "default",
+      "description": "Chỉ true sau khi xác minh backend dùng DB test độc lập."
+    },
+    {
+      "key": "testTarget",
+      "value": "unverified",
+      "enabled": true,
+      "type": "default",
+      "description": "Giữ unverified; chỉ đổi thành isolated-test trên môi trường được phép."
+    },
+    {
+      "key": "isolatedTestBaseUrl",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Origin trỏ tới database test độc lập đã được xác minh; phải khớp baseUrl trước khi cho ghi."
+    },
+    {
+      "key": "nvqltsEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản nvqlts; không chia sẻ giá trị."
+    },
+    {
+      "key": "nvqltsPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản nvqlts; không chia sẻ giá trị."
+    },
+    {
+      "key": "nvktEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản nvkt; không chia sẻ giá trị."
+    },
+    {
+      "key": "nvktPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản nvkt; không chia sẻ giá trị."
+    },
+    {
+      "key": "nptEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản npt; không chia sẻ giá trị."
+    },
+    {
+      "key": "nptPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản npt; không chia sẻ giá trị."
+    },
+    {
+      "key": "nqlEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản nql; không chia sẻ giá trị."
+    },
+    {
+      "key": "nqlPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản nql; không chia sẻ giá trị."
+    },
+    {
+      "key": "adminEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản admin; không chia sẻ giá trị."
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản admin; không chia sẻ giá trị."
+    },
+    {
+      "key": "dualRoleEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản dualRole; không chia sẻ giá trị."
+    },
+    {
+      "key": "dualRolePassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản dualRole; không chia sẻ giá trị."
+    },
+    {
+      "key": "outsideScopeEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản outsideScope; không chia sẻ giá trị."
+    },
+    {
+      "key": "outsideScopePassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản outsideScope; không chia sẻ giá trị."
+    },
+    {
+      "key": "creatorEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản creator; không chia sẻ giá trị."
+    },
+    {
+      "key": "creatorPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản creator; không chia sẻ giá trị."
+    },
+    {
+      "key": "handoverEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản handover; không chia sẻ giá trị."
+    },
+    {
+      "key": "handoverPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản handover; không chia sẻ giá trị."
+    },
+    {
+      "key": "recipientEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản recipient; không chia sẻ giá trị."
+    },
+    {
+      "key": "recipientPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản recipient; không chia sẻ giá trị."
+    },
+    {
+      "key": "assetReadOnlyEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản assetReadOnly; không chia sẻ giá trị."
+    },
+    {
+      "key": "assetReadOnlyPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản assetReadOnly; không chia sẻ giá trị."
+    },
+    {
+      "key": "qrOnlyEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản qrOnly; không chia sẻ giá trị."
+    },
+    {
+      "key": "qrOnlyPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản qrOnly; không chia sẻ giá trị."
+    },
+    {
+      "key": "qrScopeOutsideEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản qrScopeOutside; không chia sẻ giá trị."
+    },
+    {
+      "key": "qrScopeOutsidePassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản qrScopeOutside; không chia sẻ giá trị."
+    },
+    {
+      "key": "disjointScopeEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản disjointScope; không chia sẻ giá trị."
+    },
+    {
+      "key": "disjointScopePassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản disjointScope; không chia sẻ giá trị."
+    },
+    {
+      "key": "createReadOnlyEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản createReadOnly; không chia sẻ giá trị."
+    },
+    {
+      "key": "createReadOnlyPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản createReadOnly; không chia sẻ giá trị."
+    },
+    {
+      "key": "createQrScopedEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Email local của tài khoản createQrScoped; không chia sẻ giá trị."
+    },
+    {
+      "key": "createQrScopedPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Mật khẩu local của tài khoản createQrScoped; không chia sẻ giá trị."
+    },
+    {
+      "key": "assetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Fixture A: BIGINT string, IN_STOCK, chưa có custodian/pending; dùng DRAFT→từ chối."
+    },
+    {
+      "key": "assetCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Mã của đúng assetId, dùng kiểm tra lịch sử nhánh từ chối."
+    },
+    {
+      "key": "secondAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Fixture B khác assetId: đủ điều kiện, dùng SUBMIT→tiếp nhận; bị đổi sang IN_USE khi chạy ghi."
+    },
+    {
+      "key": "secondAssetCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Mã của đúng secondAssetId, dùng kiểm tra lịch sử nhánh tiếp nhận."
+    },
+    {
+      "key": "departmentId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Đơn vị đích đang hoạt động; custodianId phải thuộc đơn vị này."
+    },
+    {
+      "key": "custodianId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID người nhận đang hoạt động, khớp user nội bộ của recipientAccessToken."
+    },
+    {
+      "key": "locationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID vị trí đích đang hoạt động; ca EL-02 còn cần có tài sản hiện đang ở vị trí này."
+    },
+    {
+      "key": "handoverBy",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID người giao thực tế đang hoạt động, có asset.handover.deliver với scope ALL hoặc DEPARTMENT/DEPARTMENT_TREE bao phủ nguồn/đích (SELF chỉ cho custodian hiện tại, không áp dụng cho tài sản kho)."
+    },
+    {
+      "key": "expectedHandoverAt",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Thời gian dự kiến ISO 8601 có timezone, ví dụ 2026-12-07T02:00:00Z."
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Tùy chọn cho EL-02: danh mục có modelId và tài sản đủ điều kiện tại locationId."
+    },
+    {
+      "key": "modelId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Tùy chọn cho EL-02: mẫu thuộc categoryId và có tài sản khớp filter."
+    },
+    {
+      "key": "unsentAllocationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Tùy chọn cho HD-02: DRAFT riêng chưa gửi trong scope; không dùng phiếu nhánh A đã gửi."
+    },
+    {
+      "key": "draftAllocationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Output CR-01: ID nhánh A dùng xuyên suốt sửa/gửi/từ chối/history; có thể điền fixture khi chạy riêng."
+    },
+    {
+      "key": "draftAllocationCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Output CR-01: mã nhánh A để kiểm tra sửa/gửi giữ nguyên mã."
+    },
+    {
+      "key": "directSubmitAllocationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Output CR-02: ID nhánh B dùng xuyên suốt tiếp nhận/history; có thể điền fixture khi chạy riêng."
+    },
+    {
+      "key": "directSubmitAllocationCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Output CR-02: mã phiếu nhánh B."
+    },
+    {
+      "key": "directSubmitConditionStatus",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Output CR-02: tình trạng lưu trữ trước nhận; RC-04 kiểm tra không bị conditionAfter ghi đè."
+    },
+    {
+      "key": "testRunId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Nhãn run và chuỗi tìm kiếm không khớp; dùng dynamic variable Postman, không phải fixture DB."
+    },
+    {
+      "key": "serialNumber",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Số serial được sinh động để kiểm tra ràng buộc duy nhất"
+    },
+    {
+      "key": "createdAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Biến dự phòng lưu ID tài sản vừa tạo"
+    },
+    {
+      "key": "lowercaseAssetCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Tự suy từ assetCode khi gửi request; không phải dữ liệu được tạo mới."
+    },
+    {
+      "key": "missingAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "PC-DT-03: ID không tồn tại đã được xác minh, nhưng đúng định dạng BIGINT."
+    },
+    {
+      "key": "deletedAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "PC-DT-04: ID tài sản đã xóa mềm, được chuẩn bị sẵn trong môi trường test."
+    },
+    {
+      "key": "missingAssetCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "PC-LK-03: Mã không tồn tại đã được xác minh."
+    },
+    {
+      "key": "deletedAssetCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "PC-LK-05: Mã tài sản đã xóa mềm, được chuẩn bị sẵn trong môi trường test."
+    },
+    {
+      "key": "transferAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "recoveryAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "destDepartmentId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "destRoomLocationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "warehouseLocationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "targetLocationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "delivererUserId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "transferReceiverId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "recoveryReceiverNvqltsId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "draftTransferId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "pendingTransferId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "cancelTransferId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "draftRecoveryId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "cancelRecoveryId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "qrToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "legacyAssetWithoutQrId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "softDeletedAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "currentAssetCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "currentSerialNumber",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "inScopeAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "outOfScopeAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "outOfScopeAssetCode",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "personalAllocationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "pendingHandoverId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "redactedDepartmentId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "accessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "accessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "nvqltsToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "nvqltsTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "nvqltsTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "nvktToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "nvktTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "nvktTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "nptToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "nptTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "nptTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "nqlToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "nqlTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "nqlTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "adminAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "adminTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "adminTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "dualRoleToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "dualRoleTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "dualRoleTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "otherUserToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "outsideScopeAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "otherUserTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "otherUserTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "creatorAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "JWT thô (không gồm tiền tố Bearer) có asset.allocation.create/update; SUBMIT cần thêm asset.handover.create."
+    },
+    {
+      "key": "creatorAccessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "creatorAccessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "handoverAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "JWT thô (không gồm tiền tố Bearer) có asset.handover.create và phạm vi gửi cho người giao thực tế."
+    },
+    {
+      "key": "handoverAccessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "handoverAccessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "recipientAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "JWT thô (không gồm tiền tố Bearer) của người nhận map đúng custodianId, có asset.handover.receive (và asset.allocation.represent nếu giao đơn vị)."
+    },
+    {
+      "key": "receiverToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "recipientAccessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "recipientAccessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "assetReadOnlyToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "assetReadOnlyTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "assetReadOnlyTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "qrOnlyAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "qrOnlyAccessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "qrOnlyAccessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "qrScopeOutsideAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "qrScopeOutsideAccessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "qrScopeOutsideAccessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "disjointScopeAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "disjointScopeAccessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "disjointScopeAccessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "createReadOnlyAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "createReadOnlyAccessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "createReadOnlyAccessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "createQrScopedAccessToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Dữ liệu kiểm thử dùng chung; điền giá trị local phù hợp môi trường."
+    },
+    {
+      "key": "createQrScopedAccessTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động quản lý thời hạn phiên, không nhập tay."
+    },
+    {
+      "key": "createQrScopedAccessTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

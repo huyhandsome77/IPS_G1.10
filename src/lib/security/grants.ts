@@ -3,7 +3,7 @@ import { AppError } from "../errors";
 import permissionContract from "./permission-contract.json";
 
 export const PERMISSIONS = [
-  "asset.read", "asset.create", "asset.update", "asset.delete",
+  "asset.read", "asset.create", "asset.update", "asset.delete", "asset.qr.read",
   "category.read", "category.create", "model.read", "model.create",
   "asset.allocation.read", "asset.allocation.create", "asset.allocation.update",
   "asset.allocation.cancel", "asset.allocation.represent",

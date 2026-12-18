@@ -22,6 +22,8 @@ export function resolveContractRole(roleCode) {
 }
 
 // Reviewed active permission catalog from permission-contract.json.
+// Includes asset.qr.read only as a provisionable code. Each identity/scope still
+// needs an explicit plan; no role membership or asset.read grant is copied.
 // Excludes blocked actions (asset.update, asset.delete, category.create, model.create,
 // asset.allocation.cancel) and all RESERVED_NOT_ENABLED FR-03 permissions.
 export const CODES = Object.entries(contract.permissions)

@@ -1,5 +1,11 @@
 # Chạy Backend và PostgreSQL
 
+Sprint 5 QR có runner riêng `prisma/migrate-qr.mjs` (mặc định chỉ đọc) và `scripts/backfill-asset-qr.mjs` (mặc định dry-run). Không dùng runner Sprint 3/4 để triển khai migration #9. **#9 đã áp dụng/kiểm chứng trên Supabase ngày 18/12/2026**, trong phạm vi schema-only và backup được người dùng miễn cho thao tác này. 17 bảng cũ giữ nguyên dữ liệu/quyền/sequence; QR table rỗng, chưa backfill. [Evidence](../docs/reports/evidence/SPRINT-5-MIGRATION9-SUPABASE-APPLY-2026-12-18T14-05-44-251Z/README.md).
+
+Final review: [runbook hiện tại](../docs/api/ASSET-QR-DEPLOYMENT.md). Preflight so sánh catalog thực tế với `prisma/qr-catalog-manifest.json`, gồm RLS/function/trigger; khác biệt phải được review, không tự tắt RLS hoặc sửa checksum. Shared runtime owner/BYPASSRLS và các security blockers trong [final report](../docs/reports/SPRINT-5-FINAL-READINESS-REVIEW.md) chưa được giải quyết trên database chung.
+
+Ngày 18/12, người dùng đã duyệt profile v1 làm cấu hình mục tiêu. `ASSET_QR_SECURITY_PROFILE=ips-qr-runtime/1.0.0` kiểm tra 17/18 bảng và 48/52 policies, cùng chính xác quyền/identities; shared chưa cutover full profile này. [Phê duyệt có ghim hash](../docs/security/qr-runtime-profile-v1.approval.json) và rollout readiness tách biệt với DDL #9 đã áp dụng. `scripts/prepare-qr-runtime-profile.mjs` chỉ sinh SQL review. Để kiểm tra lại DDL hiện tại, xóa/để trống `ASSET_QR_SECURITY_PROFILE`, đặt `ASSET_QR_MIGRATION_SCOPE=schema-only` rồi chạy `node --env-file=.env prisma/migrate-qr.mjs`; phải báo #9 already applied. Hai chế độ không chạy đồng thời. [Runbook](../docs/api/ASSET-QR-DEPLOYMENT.md) hướng dẫn đầy đủ.
+
 ## 1. Cài đặt
 
 Cần Node.js 22. Tại thư mục gốc dự án:
@@ -37,6 +43,7 @@ Mở `http://localhost:3000`. Kiểm tra kết nối tại
 `http://localhost:3000/api/health/db`.
 
 > Bằng chứng kết nối ngày 19/11/2026 chỉ xác nhận baseline trước FR-01; không xác nhận
-> các migration FR-01 đã được áp dụng. Xem [báo cáo triển khai](FR01-DEPLOYMENT-SAFETY.md).
+> các migration FR-01 đã được áp dụng. Snapshot lịch sử này không thay thế
+> [readiness hiện tại](../docs/reports/SPRINT-5-FINAL-READINESS-REVIEW.md).
 
 PR hiện có: [#3](https://github.com/huyhandsome77/IPS_G1.10/pull/3).

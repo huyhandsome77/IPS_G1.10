@@ -1,0 +1,55 @@
+TAP version 13
+# Subtest: Relocated standalone artifact runs with no root node_modules, env file or CLI/config tooling
+    # Subtest: CLI/config packages cannot resolve from the relocated filesystem
+    ok 1 - CLI/config packages cannot resolve from the relocated filesystem
+      ---
+      duration_ms: 4.0878
+      type: 'test'
+      ...
+    # Subtest: native Prisma connection, atomic POST and optional QR mapping work without migration credentials
+    ok 2 - native Prisma connection, atomic POST and optional QR mapping work without migration credentials
+      ---
+      duration_ms: 227.4772
+      type: 'test'
+      ...
+    # Subtest: metadata, native PNG/SVG, resolve and protected HTTP headers work from the candidate
+    ok 3 - metadata, native PNG/SVG, resolve and protected HTTP headers work from the candidate
+      ---
+      duration_ms: 148.4499
+      type: 'test'
+      ...
+    # Subtest: read-only scan remains allowed while direct tem access and QR-only actors are denied
+    ok 4 - read-only scan remains allowed while direct tem access and QR-only actors are denied
+      ---
+      duration_ms: 81.1648
+      type: 'test'
+      ...
+    # Subtest: scope intersection and create-only metadata omission survive packaging
+    ok 5 - scope intersection and create-only metadata omission survive packaging
+      ---
+      duration_ms: 75.8159
+      type: 'test'
+      ...
+    # Subtest: compiled frontend and copied static assets are served
+    ok 6 - compiled frontend and copied static assets are served
+      ---
+      duration_ms: 186.5333
+      type: 'test'
+      ...
+    1..6
+ok 1 - Relocated standalone artifact runs with no root node_modules, env file or CLI/config tooling
+  ---
+  duration_ms: 15308.7136
+  type: 'test'
+  ...
+1..1
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15451.8953
+
+EXIT_CODE=0

@@ -1,6 +1,7 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "sourceSpecification": "docs/reports/PERMISSION-MATRIX-FR01-FR03.md",
+  "sourceSupplements": ["docs/api/ASSET-QR-AUTHORIZATION.md"],
   "semantics": {
     "ceilingOnly": true,
     "denyByDefault": true,
@@ -15,6 +16,7 @@
       "businessRole": true,
       "allowedPermissions": {
         "asset.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "asset.qr.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.create": ["ALL"],
         "category.read": ["ALL"],
         "model.read": ["ALL"],
@@ -273,6 +275,11 @@
       "status": "ENABLED",
       "module": "FR-03",
       "description": "Tra cứu lịch sử điều chuyển, thu hồi và biến động thống nhất theo chế độ FULL/PERSONAL (bốn vai trò nghiệp vụ)."
+    },
+    "asset.qr.read": {
+      "status": "ENABLED",
+      "module": "FR-04",
+      "description": "Xem metadata, tải và in/in lại QR PA1 (chỉ trần NVQLTS/ASSET_MANAGER); cần thêm asset.read và giao scope độc lập. Bổ sung theo yêu cầu người dùng 17/12/2026, không tự cấp grant hoặc ALL."
     },
     "asset.movement.reconcile": {
       "status": "ENABLED",

@@ -1,0 +1,6 @@
+{
+  "capturedAt": "2026-12-18T16:41:09.988Z",
+  "generatedPrismaClientSchemaMatchesIgnoringFormatting": true,
+  "initialGenerationFailure": "EPERM: existing Windows Prisma engine DLL is in use",
+  "nextStep": "Run installed Next production build with the existing matching Prisma client. Do not stop user processes."
+}

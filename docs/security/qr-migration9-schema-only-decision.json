@@ -1,0 +1,11 @@
+{
+  "status": "USER_AUTHORIZED_SCHEMA_ONLY",
+  "migration": "20261216000000_add_asset_qr_codes",
+  "source": "User in this conversation, after profile/readiness review",
+  "userStatement": "tôi ko càn backup gì cả. tôi chỉ cần migrate các table. Có vướng mắt dữ liệu gì k",
+  "scope": "Apply unchanged migration #9 only, retaining existing security and data on the 17 existing application tables. No runtime profile cutover, identity/credential changes, legacy QR backfill or production-readiness declaration.",
+  "backupWaivedForThisMigration": true,
+  "existingDataChangesAllowed": false,
+  "existingSecurityChangesAllowed": false,
+  "releaseBlockersClosed": false
+}

@@ -1,0 +1,55 @@
+{
+  "startedAt": "2026-12-18T14:43:28.633Z",
+  "checks": [
+    {
+      "description": "Dedicated login page renders",
+      "pass": true
+    },
+    {
+      "description": "Invalid password displays a Vietnamese error",
+      "pass": true
+    },
+    {
+      "description": "Real password login and /me permissions redirect to administration",
+      "pass": true
+    },
+    {
+      "description": "Scope requires explicit selection; no automatic ALL",
+      "pass": true
+    },
+    {
+      "description": "Grant persists in PostgreSQL without changing the existing grant",
+      "pass": true
+    },
+    {
+      "description": "Cancel revocation leaves data unchanged",
+      "pass": true
+    },
+    {
+      "description": "Confirmed revocation updates the same row and retains history",
+      "pass": true
+    },
+    {
+      "description": "Administration layout fits a 390px mobile viewport",
+      "pass": true
+    },
+    {
+      "description": "Logout clears the shared frontend session",
+      "pass": true
+    },
+    {
+      "description": "Non-ADMIN only sees their own real permissions and cannot access grant controls",
+      "pass": true
+    },
+    {
+      "description": "No browser JavaScript exceptions",
+      "pass": true
+    }
+  ],
+  "sharedDatabaseWrites": false,
+  "auth": "Local password/JWKS/getUser fixture with real production JWT verification",
+  "database": "Disposable localhost PostgreSQL",
+  "status": "PASS",
+  "privateFilesUnchanged": true,
+  "finishedAt": "2026-12-18T14:43:34.391Z"
+}

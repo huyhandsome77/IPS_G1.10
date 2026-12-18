@@ -1,9 +1,18 @@
 openapi: 3.1.0
 info:
   title: IPS_G1.10 — API quản lý tài sản, phân bổ, bàn giao và biến động thiết bị
-  version: 1.2.0
+  version: 1.4.0
   description: >-
-    ### Quy ước chung (G1GO-72 Backend Authorization)
+    Mã QR tài sản dùng UUID cố định để tra cứu hồ sơ trong phạm vi được cấp.
+    Xem thông tin, tải ảnh và in lại cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền;
+    quét và tra cứu chỉ cần asset.read. Sau khi tra cứu, giao diện gọi GET /api/assets/{assetId}, hiển thị màn hình
+    kết quả 05.4 rồi cho phép chọn Xem chi tiết. Tài sản RETIRED vẫn được tra cứu nếu đủ quyền; tài sản xóa mềm trả 404.
+    Tem gồm hình QR, mã và tên tài sản; kích thước 50 × 40 mm còn chờ đánh giá giao diện.
+    Các quyết định nghiệp vụ đã được BA xác nhận theo thông tin người dùng cung cấp; quy tắc kỹ thuật hai quyền/giao
+    phạm vi được giữ nguyên và chưa có xác nhận BA riêng. Thông báo phân bổ thuộc phạm vi riêng; giao diện và
+    triển khai chưa được phê duyệt.
+
+    ### Quy ước chung
 
 
     - **Authentication:** dùng Authorize với Supabase Bearer token cho mọi operation có biểu tượng khóa. Header
@@ -68,22 +77,22 @@ tags:
     x-displayName: Mẫu tài sản
     description: Tra danh sách → chi tiết mẫu; tạo mẫu liên kết một danh mục đang hoạt động.
   - name: Asset Transfers
-    x-displayName: Điều chuyển thiết bị (G1GO-49)
+    x-displayName: Điều chuyển thiết bị
     description: >-
       Tra cứu tài sản đủ điều kiện (cấm BROKEN) → tạo DRAFT → sửa nháp → ghi nhận bàn giao (kèm kiểm tra thực tế
       DEGRADED/UNKNOWN) → xác nhận/từ chối tiếp nhận hoặc hủy có kiểm soát.
   - name: Asset Recoveries
-    x-displayName: Thu hồi thiết bị (G1GO-50)
+    x-displayName: Thu hồi thiết bị
     description: >-
       Tra cứu tài sản đủ điều kiện (cho phép BROKEN) → tạo DRAFT về kho (WAREHOUSE) → sửa nháp → ghi nhận bàn giao →
       NVQLTS được chỉ định xác nhận/từ chối tiếp nhận về IN_STOCK.
   - name: Asset Location Changes
-    x-displayName: Thay đổi vị trí (G1GO-74)
+    x-displayName: Thay đổi vị trí
     description: >-
       Cập nhật vị trí vật lý độc lập (location_id) cho tài sản IN_STOCK/IN_USE mà không làm thay đổi đơn vị, người phụ
       trách, vòng đời hay tình trạng kỹ thuật.
   - name: Movement History
-    x-displayName: Lịch sử biến động (G1GO-75)
+    x-displayName: Lịch sử biến động
     description: >-
       Tra cứu lịch sử điều chuyển, thu hồi và lịch sử biến động thống nhất theo mã tài sản (kiểm tra độc lập
       asset.allocation.history.read cho ALLOCATION, FULL/PERSONAL redaction).
@@ -92,6 +101,12 @@ tags:
     description: >-
       Đối chiếu mở khóa tài sản sau từ chối tiếp nhận (PENDING + NOT_RECEIVED → CANCELLED) và tra cứu đối tượng tùy chọn
       theo đúng Data Scope.
+  - name: Mã QR tài sản
+    x-displayName: Mã QR tài sản
+    description: Xem thông tin, tải ảnh và in lại mã QR cần asset.read + asset.qr.read và giao phạm vi; quét và tra cứu chỉ cần asset.read.
+  - name: Permission Administration
+    x-displayName: Quản lý phân quyền
+    description: ADMIN đang hoạt động quản lý các grant riêng của người dùng theo vai trò đã có; không cấp quyền nghiệp vụ mặc định cho ADMIN.
 x-workflow:
   title: Luồng tích hợp phân bổ → bàn giao → tiếp nhận
   steps:
@@ -126,6 +141,94 @@ x-workflow:
     tiếp, kết quả đã PENDING: bỏ qua sửa nháp và gửi bàn giao. ID mẫu phải thay bằng dữ liệu thực tế trong môi trường
     được phép. Chưa có quy trình Điều chuyển/Thu hồi qua API riêng.
 paths:
+  /api/admin/permission-grants:
+    get:
+      tags: [Permission Administration]
+      operationId: getPermissionAdministration
+      summary: Danh sách tài khoản và quyền đã cấp
+      description: >-
+        Yêu cầu Bearer token và membership ADMIN đang hoạt động, chưa thu hồi/hết hạn. Kiểm tra lại trong transaction chỉ đọc.
+        Trả tối đa 20 tài khoản và 20 grant chưa thu hồi mỗi trang, vai trò đã gán, quyền/phạm vi được phép cấp theo contract,
+        tối đa 500 đơn vị và 500 vị trí hoạt động. Không trả passwordHash hoặc Auth UUID. ADMIN không tự có quyền nghiệp vụ.
+      security: [{ SupabaseBearer: [] }]
+      x-required-permissions: []
+      x-role-eligibility: [ADMIN]
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: Tìm tài khoản theo tên hoặc email. }
+        - { name: userId, in: query, schema: { type: string, pattern: '^[1-9][0-9]{0,18}$' }, description: ID nội bộ của tài khoản cần xem; bỏ trống để chọn tài khoản đầu trang. }
+        - { name: userPage, in: query, schema: { type: integer, minimum: 1, maximum: 100000, default: 1 } }
+        - { name: grantPage, in: query, schema: { type: integer, minimum: 1, maximum: 100000, default: 1 } }
+      responses:
+        '200':
+          description: Danh sách phân trang và tùy chọn phân quyền; không cache.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminPermissionOverviewResponse' }
+        '400': { $ref: '#/components/responses/S3ValidationError' }
+        '401': { $ref: '#/components/responses/S3AuthenticationRequired' }
+        '403': { description: ADMIN_REQUIRED — không có membership ADMIN còn hiệu lực. }
+        '404': { description: USER_NOT_FOUND — tài khoản được chọn không tồn tại. }
+        '500': { $ref: '#/components/responses/S3InternalFailure' }
+        '503': { $ref: '#/components/responses/S3ServiceUnavailable' }
+    post:
+      tags: [Permission Administration]
+      operationId: createUserPermissionGrant
+      summary: Cấp một quyền theo phạm vi cụ thể
+      description: >-
+        Chỉ ADMIN còn hiệu lực, kiểm tra lại và khóa trong transaction ghi. Chọn userRoleId đã gán cho tài khoản hoạt động,
+        quyền ENABLED và scope nằm trong trần vai trò. Không tự gán vai trò, ALL hoặc quyền asset.read đi kèm QR.
+        Không cấp business grant cho ADMIN, không khôi phục grant/edge ngừng hoạt động, không kéo dài expiry ngầm.
+        Body tối đa 4096 byte, không cho trường dư. Lặp đúng grant đang hiệu lực và cùng expiry trả 200, tạo mới trả 201.
+      security: [{ SupabaseBearer: [] }]
+      x-required-permissions: []
+      x-role-eligibility: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCreatePermissionGrant' }
+            example: { userRoleId: '12', permission: asset.qr.read, scope: LOCATION, locationId: '1' }
+      responses:
+        '200':
+          description: Grant giống hệt đã tồn tại; không tạo trùng.
+          content: { application/json: { schema: { $ref: '#/components/schemas/AdminPermissionMutationResponse' } } }
+        '201':
+          description: Đã tạo grant, không đổi các grant khác.
+          content: { application/json: { schema: { $ref: '#/components/schemas/AdminPermissionMutationResponse' } } }
+        '400': { $ref: '#/components/responses/S3ValidationError' }
+        '401': { $ref: '#/components/responses/S3AuthenticationRequired' }
+        '403': { description: ADMIN_REQUIRED hoặc GRANT_EXCEEDS_ROLE. }
+        '404': { description: MEMBERSHIP_NOT_FOUND. }
+        '409': { description: Grant/edge/account ngừng hoạt động, hết hạn hoặc xung đột; tải lại, không tự reactivation. }
+        '413': { description: Payload vượt 4096 byte. }
+        '415': { description: Content-Type không được hỗ trợ. }
+        '500': { $ref: '#/components/responses/S3InternalFailure' }
+        '503': { $ref: '#/components/responses/S3ServiceUnavailable' }
+  /api/admin/permission-grants/{id}:
+    delete:
+      tags: [Permission Administration]
+      operationId: revokeUserPermissionGrant
+      summary: Thu hồi một grant của người dùng
+      description: >-
+        Chỉ ADMIN còn hiệu lực. Khóa grant và kiểm tra quyền trong transaction; đặt is_active=false và revoked_at,
+        không xóa dòng lịch sử, không thu hồi role/edge toàn cục hoặc grant khác. Lặp lại trả 200 và revoked=false.
+        Grant bị thu hồi có hiệu lực ngay ở lần kiểm tra quyền tiếp theo; không dựa trên danh sách quyền cache ở frontend.
+      security: [{ SupabaseBearer: [] }]
+      x-required-permissions: []
+      x-role-eligibility: [ADMIN]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, pattern: '^[1-9][0-9]{0,18}$' }, description: ID grant; không phải ID user hoặc role. }
+      responses:
+        '200':
+          description: Đã thu hồi hoặc đã được thu hồi trước đó.
+          content: { application/json: { schema: { $ref: '#/components/schemas/AdminPermissionMutationResponse' } } }
+        '400': { $ref: '#/components/responses/S3ValidationError' }
+        '401': { $ref: '#/components/responses/S3AuthenticationRequired' }
+        '403': { description: ADMIN_REQUIRED. }
+        '404': { description: GRANT_NOT_FOUND. }
+        '409': { description: Xung đột transaction; tải lại trước khi thử lại. }
+        '500': { $ref: '#/components/responses/S3InternalFailure' }
+        '503': { $ref: '#/components/responses/S3ServiceUnavailable' }
   /api/assets:
     get:
       tags:
@@ -472,7 +575,9 @@ paths:
       summary: Tạo mới hồ sơ tài sản
       description: >-
         Tạo hồ sơ tài sản theo schema. Cần asset.create với scope ALL; actor do Backend xác định. Quyền được kiểm tra
-        lại trong transaction trước khi ghi.
+        lại trong transaction trước khi ghi. Sprint 5 tạo QR UUID v4 và dựng metadata QR trong cùng transaction; lỗi QR/mapping rollback toàn bộ.
+        Metadata qr chỉ trả khi actor có asset.read và asset.qr.read, scope của cả hai bao phủ tài sản mới. Dựng metadata trong transaction; thiếu quyền/scope vẫn tạo hồ sơ và QR nhưng không trả data.qr.
+        Không nhận token, qrId, assetId hoặc qr từ client.
       x-order: 2
       operationId: createAsset
       parameters: []
@@ -499,6 +604,11 @@ paths:
       responses:
         '201':
           description: Tạo hồ sơ tài sản thành công.
+          headers:
+            X-Content-Type-Options:
+              schema:
+                type: string
+                const: nosniff
           content:
             application/json:
               schema:
@@ -1271,7 +1381,7 @@ paths:
         Lấy tài sản có thể chọn cho phiếu phân bổ. Dùng `data[].id` làm `assetId` khi tạo phiếu.
 
 
-        **Phân quyền (G1GO-72):** Chỉ vai trò `NVQLTS` (hoặc alias `ASSET_MANAGER`) có quyền `asset.allocation.create`
+        **Phân quyền:** Chỉ vai trò `NVQLTS` (hoặc alias `ASSET_MANAGER`) có quyền `asset.allocation.create`
         và phạm vi tương ứng mới được truy cập. Không sử dụng `asset.read + asset.allocation.read`; các vai trò `NVKT`,
         `NPT`, `NQL`, `ADMIN` thuần túy bị từ chối `403 FORBIDDEN`. Stale grant từ `ADMIN` bị loại bỏ ngay tại role
         edge.
@@ -2772,7 +2882,7 @@ paths:
       operationId: listEligibleTransferAssets
       tags:
         - Asset Transfers
-      summary: Danh sách tài sản đủ điều kiện điều chuyển (API-01)
+      summary: Danh sách tài sản đủ điều kiện điều chuyển
       description: >-
         Tra cứu tài sản IN_USE, có người phụ trách, chưa xóa mềm, không có giao dịch PENDING toàn cục và tình trạng khác
         BROKEN (cấm điều chuyển tài sản hỏng). Áp dụng Data Scope của asset.transfer.create trước phân trang và trả cảnh
@@ -2849,7 +2959,7 @@ paths:
       operationId: createAssetTransfer
       tags:
         - Asset Transfers
-      summary: Lập phiếu điều chuyển thiết bị nháp (API-02)
+      summary: Lập phiếu điều chuyển thiết bị nháp
       description: >-
         Tạo phiếu điều chuyển mới ở trạng thái DRAFT (Chờ bàn giao — cấm tạo thẳng PENDING). Bắt buộc đổi trách nhiệm
         quản lý (không thay thế location-change), cấm BROKEN, cấm truyền allocationType, expectedReceiverId đồng bộ bằng
@@ -2906,7 +3016,7 @@ paths:
       operationId: listAssetTransfers
       tags:
         - Asset Transfers
-      summary: Danh sách phiếu điều chuyển thiết bị (API-03)
+      summary: Danh sách phiếu điều chuyển thiết bị
       description: >-
         Lấy danh sách phiếu TRANSFER phân trang theo chế độ FULL/PERSONAL với anti-inference (bộ lọc departmentId chỉ áp
         dụng trên phiếu FULL, không dò reason bị che qua search).
@@ -2980,7 +3090,7 @@ paths:
       operationId: getAssetTransfer
       tags:
         - Asset Transfers
-      summary: Chi tiết phiếu điều chuyển thiết bị (API-04)
+      summary: Chi tiết phiếu điều chuyển thiết bị
       description: >-
         Lấy chi tiết phiếu TRANSFER theo ID. Áp dụng bảng redaction FULL/PERSONAL; trả thống nhất 404 TRANSFER_NOT_FOUND
         khi không tồn tại, sai loại hoặc ngoài phạm vi.
@@ -3018,7 +3128,7 @@ paths:
       operationId: updateAssetTransferDraft
       tags:
         - Asset Transfers
-      summary: Cập nhật phiếu điều chuyển nháp DRAFT (API-15)
+      summary: Cập nhật phiếu điều chuyển nháp DRAFT
       description: >-
         Sửa thông tin đích/lý do/ghi chú của phiếu TRANSFER ở trạng thái DRAFT. Cấm đổi assetId, cấm sửa phiếu đã
         PENDING/COMPLETED/CANCELLED, tái kiểm tra phạm vi nguồn và đích mới.
@@ -3075,7 +3185,7 @@ paths:
       operationId: deliverAssetTransfer
       tags:
         - Asset Transfers
-      summary: Ghi nhận bàn giao điều chuyển DRAFT → PENDING (API-16)
+      summary: Ghi nhận bàn giao điều chuyển DRAFT → PENDING
       description: >-
         Chuyển phiếu điều chuyển từ DRAFT sang PENDING (Chờ tiếp nhận) và kích hoạt khóa tài sản toàn cục. Bắt buộc ghi
         nhận kết quả kiểm tra thực tế inspection.result=ELIGIBLE_FOR_TRANSFER đối với tài sản DEGRADED/UNKNOWN (lưu cấp
@@ -3134,7 +3244,7 @@ paths:
       operationId: cancelAssetTransfer
       tags:
         - Asset Transfers
-      summary: Hủy phiếu điều chuyển (DRAFT thường & PENDING ngoại lệ) (API-17)
+      summary: Hủy phiếu điều chuyển (DRAFT thường & PENDING ngoại lệ)
       description: >-
         Hủy phiếu DRAFT thông thường (NORMAL) hoặc hủy ngoại lệ có kiểm soát trên phiếu PENDING (EXCEPTIONAL: server tự
         xác minh trong DB điều kiện RECEIVER_LOCKED / RECEIVER_PERMISSION_REVOKED / RECEIVER_INELIGIBLE và bắt buộc
@@ -3187,12 +3297,12 @@ paths:
       operationId: confirmAssetTransferReceipt
       tags:
         - Asset Transfers
-      summary: Xác nhận hoặc từ chối tiếp nhận điều chuyển (API-05)
+      summary: Xác nhận hoặc từ chối tiếp nhận điều chuyển
       description: >-
         Chỉ đúng người nhận được chỉ định (actorId === expectedReceiverId, 4 vai trò nghiệp vụ, cấm xác nhận thay) được
         phản hồi. RECEIVED: cập nhật đơn vị/vị trí/người phụ trách trên assets (giữ nguyên conditionStatus), ghi
         TRANSFERRED, chuyển COMPLETED. NOT_RECEIVED: giữ nguyên assets và giữ (PENDING, NOT_RECEIVED) tiếp tục khóa tài
-        sản chờ NVQLTS đối chiếu qua API-21.
+        sản chờ NVQLTS đối chiếu qua thao tác đối chiếu POST /api/movements/{id}/reconcile.
       security:
         - SupabaseBearer: []
       x-required-permissions:
@@ -3246,7 +3356,7 @@ paths:
       operationId: listEligibleRecoveryAssets
       tags:
         - Asset Recoveries
-      summary: Danh sách tài sản đủ điều kiện thu hồi (API-06)
+      summary: Danh sách tài sản đủ điều kiện thu hồi
       description: >-
         Tra cứu tài sản IN_USE, có người phụ trách, chưa xóa mềm, không có giao dịch PENDING toàn cục. Cho phép mọi
         conditionStatus bao gồm cả BROKEN theo DEC-BA-02.
@@ -3322,7 +3432,7 @@ paths:
       operationId: createAssetRecovery
       tags:
         - Asset Recoveries
-      summary: Lập phiếu thu hồi thiết bị nháp (API-07)
+      summary: Lập phiếu thu hồi thiết bị nháp
       description: >-
         Tạo phiếu thu hồi DRAFT về vị trí kho hợp lệ (locationType=WAREHOUSE). Cho phép tài sản BROKEN;
         expectedReceiverId bắt buộc là NVQLTS có asset.recovery.receive; kiểm tra phạm vi nguồn và đích (kho
@@ -3377,7 +3487,7 @@ paths:
       operationId: listAssetRecoveries
       tags:
         - Asset Recoveries
-      summary: Danh sách phiếu thu hồi thiết bị (API-08)
+      summary: Danh sách phiếu thu hồi thiết bị
       description: >-
         Lấy danh sách phiếu RECOVERY phân trang theo chế độ FULL/PERSONAL (bao gồm expectedReceiverId trong điều kiện
         PERSONAL) kèm anti-inference.
@@ -3451,7 +3561,7 @@ paths:
       operationId: getAssetRecovery
       tags:
         - Asset Recoveries
-      summary: Chi tiết phiếu thu hồi thiết bị (API-09)
+      summary: Chi tiết phiếu thu hồi thiết bị
       description: >-
         Lấy chi tiết phiếu RECOVERY theo ID. Áp dụng FULL/PERSONAL redaction; trả 404 RECOVERY_NOT_FOUND nếu không tồn
         tại hoặc ngoài phạm vi.
@@ -3489,7 +3599,7 @@ paths:
       operationId: updateAssetRecoveryDraft
       tags:
         - Asset Recoveries
-      summary: Cập nhật phiếu thu hồi nháp DRAFT (API-18)
+      summary: Cập nhật phiếu thu hồi nháp DRAFT
       description: >-
         Sửa kho đích, người tiếp nhận (NVQLTS), thời gian dự kiến hoặc lý do của phiếu RECOVERY đang DRAFT. Cấm đổi
         assetId và tái kiểm tra phạm vi đích mới.
@@ -3546,7 +3656,7 @@ paths:
       operationId: deliverAssetRecovery
       tags:
         - Asset Recoveries
-      summary: Ghi nhận bàn giao thu hồi DRAFT → PENDING (API-19)
+      summary: Ghi nhận bàn giao thu hồi DRAFT → PENDING
       description: >-
         Chuyển phiếu thu hồi từ DRAFT sang PENDING (Chờ tiếp nhận) và kích hoạt khóa tài sản toàn cục. Xác thực
         handoverBy là người phụ trách hiện tại hoặc NVQLTS phạm vi nguồn.
@@ -3603,10 +3713,10 @@ paths:
       operationId: cancelAssetRecovery
       tags:
         - Asset Recoveries
-      summary: Hủy phiếu thu hồi (DRAFT thường & PENDING ngoại lệ) (API-20)
+      summary: Hủy phiếu thu hồi (DRAFT thường & PENDING ngoại lệ)
       description: >-
         Hủy phiếu thu hồi DRAFT thông thường hoặc hủy ngoại lệ có kiểm soát trên PENDING sau khi server xác minh điều
-        kiện ngoại lệ trong DB và physicalVerification. Phiếu (PENDING, NOT_RECEIVED) bắt buộc đối chiếu qua API-21.
+        kiện ngoại lệ trong DB và physicalVerification. Phiếu (PENDING, NOT_RECEIVED) bắt buộc đối chiếu qua thao tác đối chiếu POST /api/movements/{id}/reconcile.
       security:
         - SupabaseBearer: []
       x-required-permissions:
@@ -3654,7 +3764,7 @@ paths:
       operationId: confirmAssetRecoveryReceipt
       tags:
         - Asset Recoveries
-      summary: NVQLTS xác nhận hoặc từ chối tiếp nhận thu hồi (API-10)
+      summary: NVQLTS xác nhận hoặc từ chối tiếp nhận thu hồi
       description: >-
         CHỈ đúng NVQLTS được chỉ định (actorId === expectedReceiverId, asset.recovery.receive; từ chối
         NVKT/NPT/NQL/ADMIN). RECEIVED: chuyển assets về IN_STOCK, custodianId=null, cập nhật kho đích, ghi RECOVERED
@@ -3707,7 +3817,7 @@ paths:
       operationId: changeAssetLocation
       tags:
         - Asset Location Changes
-      summary: Thay đổi vị trí tài sản độc lập (API-11)
+      summary: Thay đổi vị trí tài sản độc lập
       description: >-
         Cập nhật duy nhất assets.location_id cho tài sản IN_STOCK hoặc IN_USE không có giao dịch PENDING. Kiểm tra đầy
         đủ phạm vi nguồn và đích (vị trí departmentId=null yêu cầu LOCATION/LOCATION_TREE hoặc ALL), cấm chuyển chéo đơn
@@ -3773,7 +3883,7 @@ paths:
       operationId: getAssetTransferHistory
       tags:
         - Movement History
-      summary: Lịch sử điều chuyển theo mã tài sản (API-12)
+      summary: Lịch sử điều chuyển theo mã tài sản
       description: >-
         Tra cứu các phiếu TRANSFER của tài sản theo assetCode (không phân biệt hoa thường), trả về namesAreCurrent=true,
         effectiveAt, events[] (rỗng khi PERSONAL) và redaction đầy đủ.
@@ -3833,7 +3943,7 @@ paths:
       operationId: getAssetRecoveryHistory
       tags:
         - Movement History
-      summary: Lịch sử thu hồi theo mã tài sản (API-13)
+      summary: Lịch sử thu hồi theo mã tài sản
       description: Tra cứu các phiếu RECOVERY của tài sản theo assetCode theo chế độ FULL/PERSONAL (bao gồm expectedReceiverId).
       security:
         - SupabaseBearer: []
@@ -3891,7 +4001,7 @@ paths:
       operationId: getAssetMovementHistory
       tags:
         - Movement History
-      summary: Lịch sử biến động thống nhất theo mã tài sản (API-14)
+      summary: Lịch sử biến động thống nhất theo mã tài sản
       description: >-
         Tổng hợp lịch sử ALLOCATION, TRANSFER, RECOVERY và LOCATION_CHANGE (từ chối RETIREMENT). Đánh giá độc lập
         asset.allocation.history.read cho dòng ALLOCATION (403 nếu lọc ?transactionType=ALLOCATION mà không có quyền; tự
@@ -3963,7 +4073,7 @@ paths:
       operationId: reconcileRefusedMovement
       tags:
         - Movement Operations
-      summary: Đối chiếu và mở khóa tài sản sau từ chối tiếp nhận (API-21)
+      summary: Đối chiếu và mở khóa tài sản sau từ chối tiếp nhận
       description: >-
         Dùng chung cho phiếu TRANSFER hoặc RECOVERY đang ở trạng thái Chờ đối chiếu (PENDING + NOT_RECEIVED). Xác minh
         thực tế tại nguồn (verifiedAtSource=true), đóng phiếu về (CANCELLED, NOT_RECEIVED) mà không ghi đè receipt_note,
@@ -4015,7 +4125,7 @@ paths:
       operationId: getMovementScopedOptions
       tags:
         - Movement Operations
-      summary: Tra cứu đối tượng tùy chọn biến động theo Data Scope (API-22)
+      summary: Tra cứu đối tượng tùy chọn biến động theo Data Scope
       description: >-
         Thay thế an toàn có phân quyền cho /api/allocations/options (endpoint cũ giữ nguyên 403). Kiểm tra quyền tương
         ứng operation (TRANSFER / RECOVERY / LOCATION_CHANGE) và lọc chặt theo Data Scope; chỉ trả trường tối giản
@@ -4102,6 +4212,292 @@ paths:
           $ref: '#/components/responses/S3InternalFailure'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/assets/{id}/qr:
+    get:
+      tags:
+        - Mã QR tài sản
+      security:
+        - SupabaseBearer: []
+      x-permission: asset.read + asset.qr.read
+      x-data-scope: >-
+        Giao hai phạm vi dữ liệu được xác định độc lập cho asset.read và asset.qr.read; không bỏ qua kiểm tra cho ADMIN
+        hoặc tự cấp quyền khi thiếu cấu hình.
+      x-implementation-status: IMPLEMENTED
+      x-query-validation: Tham số truy vấn không hỗ trợ hoặc trùng lặp bị từ chối với 400 VALIDATION_ERROR.
+      operationId: getAssetQr
+      x-required-permissions:
+        - asset.read
+        - asset.qr.read
+      summary: Lấy thông tin mã QR tài sản
+      description: >-
+        Không nhận tham số truy vấn hoặc nội dung yêu cầu. Cần đồng thời asset.read và asset.qr.read, tài sản hiện tại
+        phải thuộc cả hai phạm vi. Thiếu một quyền trả 403. Tài sản không tồn tại, xóa mềm hoặc ngoài một phạm vi trả
+        404 ASSET_NOT_FOUND; tài sản hợp lệ nhưng chưa có mã QR trả 404 QR_NOT_FOUND. Không tự tạo mã QR khi đọc.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID BIGINT nội bộ của tài sản dưới dạng chuỗi số, cùng quy ước API chi tiết hồ sơ; không nhận mã tài sản assetCode.
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+            description: Giá trị tối đa 9223372036854775807
+            example: '101'
+      responses:
+        '200':
+          description: 'Thành công; bộ nhớ đệm private, no-store; Vary: Authorization; X-Content-Type-Options: nosniff.'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+            Vary:
+              schema:
+                type: string
+                const: Authorization
+            X-Content-Type-Options:
+              schema:
+                type: string
+                const: nosniff
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QrMetadataSuccess'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  assetId: '101'
+                  assetCode: TS000101
+                  token: c73d5b89-2b76-4b50-987a-0e2a913f3f1c
+                  qrUrl: https://assets.example.com/qr/c73d5b89-2b76-4b50-987a-0e2a913f3f1c
+                  imageUrl: /api/assets/101/qr/image
+                  createdAt: '2026-12-16T06:00:00.000Z'
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: >-
+            QR_NOT_FOUND khi thiếu mã QR hoặc không tra cứu được trong phạm vi cho phép; ASSET_NOT_FOUND khi xem thông tin/ảnh
+            của tài sản không tồn tại, đã xóa mềm hoặc ngoài phạm vi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: QR code not found.
+                error:
+                  code: QR_NOT_FOUND
+                  field: null
+                  details: null
+        '409':
+          description: CONCURRENT_MODIFICATION khi có xung đột giao dịch cơ sở dữ liệu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/assets/{id}/qr/image:
+    get:
+      tags:
+        - Mã QR tài sản
+      security:
+        - SupabaseBearer: []
+      x-permission: asset.read + asset.qr.read
+      x-data-scope: >-
+        Giao hai phạm vi dữ liệu được xác định độc lập cho asset.read và asset.qr.read; không bỏ qua kiểm tra cho ADMIN
+        hoặc tự cấp quyền khi thiếu cấu hình.
+      x-implementation-status: IMPLEMENTED
+      x-query-validation: Tham số truy vấn không hỗ trợ hoặc trùng lặp bị từ chối với 400 VALIDATION_ERROR.
+      operationId: getAssetQrImage
+      x-required-permissions:
+        - asset.read
+        - asset.qr.read
+      summary: Xem, tải hoặc in lại mã QR tài sản
+      description: >-
+        Cần đồng thời asset.read và asset.qr.read, tài sản hiện tại thuộc giao hai phạm vi. Ảnh PNG/SVG mã hóa URL HTTPS
+        ASSET_QR_BASE_URL + /qr/{token}; ảnh vuông 512 × 512 px, mức sửa lỗi Q, vùng trống 4 mô-đun, đen trên nền trắng.
+        Chỉ nhận format và download; không nhận kích thước, nội dung hoặc URL tùy ý từ người gọi. GET không ghi dữ liệu
+        hoặc đổi UUID. Không bổ sung quyền asset.qr.print. Giao diện bố trí hình QR, mã và tên trên tem; khổ tem còn chờ đánh giá.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID BIGINT nội bộ của tài sản dưới dạng chuỗi số, cùng quy ước API chi tiết hồ sơ; không nhận mã tài sản assetCode.
+          schema:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}$
+            description: Giá trị tối đa 9223372036854775807
+            example: '101'
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - png
+              - svg
+            default: png
+        - name: download
+          in: query
+          description: Chỉ nhận chuỗi true hoặc false.
+          schema:
+            type: string
+            enum:
+              - 'true'
+              - 'false'
+            default: 'false'
+      responses:
+        '200':
+          description: Trả ảnh nhị phân; khi có lỗi trả cấu trúc JSON lỗi hiện hành.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+            Vary:
+              schema:
+                type: string
+                const: Authorization
+            X-Content-Type-Options:
+              schema:
+                type: string
+                const: nosniff
+            Content-Disposition:
+              description: Mặc định inline; attachment khi download=true. Tên tệp lấy từ mã tài sản đã chuẩn hóa an toàn.
+              schema:
+                type: string
+                example: attachment; filename="TS000101-qr.svg"
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/svg+xml:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: >-
+            QR_NOT_FOUND khi thiếu mã QR hoặc không tra cứu được trong phạm vi cho phép; ASSET_NOT_FOUND khi xem thông tin/ảnh
+            của tài sản không tồn tại, đã xóa mềm hoặc ngoài phạm vi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: QR code not found.
+                error:
+                  code: QR_NOT_FOUND
+                  field: null
+                  details: null
+        '409':
+          description: CONCURRENT_MODIFICATION khi có xung đột giao dịch cơ sở dữ liệu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/qr/{token}:
+    get:
+      tags:
+        - Mã QR tài sản
+      security:
+        - SupabaseBearer: []
+      x-permission: asset.read
+      x-data-scope: Phạm vi asset.read hiện tại; không bỏ qua kiểm tra cho ADMIN. Mỗi yêu cầu đánh giá lại quyền được cấp và đơn vị, vị trí, người phụ trách hiện tại.
+      x-implementation-status: IMPLEMENTED
+      x-query-validation: Tham số truy vấn không hỗ trợ hoặc trùng lặp bị từ chối với 400 VALIDATION_ERROR.
+      operationId: resolveAssetQr
+      x-required-permissions: [asset.read]
+      summary: Tra cứu tài sản bằng mã QR
+      description: >-
+        Không nhận tham số truy vấn hoặc nội dung yêu cầu. UUID không phải thông tin xác thực. Mã QR không tồn tại,
+        tài sản xóa mềm hoặc ngoài phạm vi đều trả 404 QR_NOT_FOUND. Chỉ trả assetId và assetCode; giao diện gọi
+        GET /api/assets/{assetId} để lấy thông tin cho màn hình 05.4, sau đó người dùng chọn Xem chi tiết.
+        API hồ sơ kiểm tra quyền độc lập. Tài sản RETIRED vẫn được tra cứu nếu đủ quyền và phạm vi.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$
+            example: c73d5b89-2b76-4b50-987a-0e2a913f3f1c
+      responses:
+        '200':
+          description: 'Thành công; bộ nhớ đệm private, no-store; Vary: Authorization; X-Content-Type-Options: nosniff.'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+            Vary:
+              schema:
+                type: string
+                const: Authorization
+            X-Content-Type-Options:
+              schema:
+                type: string
+                const: nosniff
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QrResolveSuccess'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  assetId: '101'
+                  assetCode: TS000101
+        '400':
+          $ref: '#/components/responses/S3ValidationError'
+        '401':
+          $ref: '#/components/responses/S3AuthenticationRequired'
+        '403':
+          $ref: '#/components/responses/S3PermissionDenied'
+        '404':
+          description: >-
+            QR_NOT_FOUND khi thiếu mã QR hoặc không tra cứu được trong phạm vi cho phép; ASSET_NOT_FOUND khi xem thông tin/ảnh
+            của tài sản không tồn tại, đã xóa mềm hoặc ngoài phạm vi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: QR code not found.
+                error:
+                  code: QR_NOT_FOUND
+                  field: null
+                  details: null
+        '409':
+          description: CONCURRENT_MODIFICATION khi có xung đột giao dịch cơ sở dữ liệu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+        '500':
+          $ref: '#/components/responses/S3InternalFailure'
+        '503':
+          $ref: '#/components/responses/S3ServiceUnavailable'
 components:
   securitySchemes:
     SupabaseBearer:
@@ -4112,6 +4508,164 @@ components:
         Official Supabase SDK verification and current account lookup. No x-user-id bypass. Live acceptance blocked by
         missing config/grant storage.
   schemas:
+    AdminCreatePermissionGrant:
+      type: object
+      additionalProperties: false
+      required: [userRoleId, permission, scope]
+      description: DEPARTMENT/DEPARTMENT_TREE bắt buộc departmentId; LOCATION/LOCATION_TREE bắt buộc locationId; các scope khác không nhận target ID; expiresAt phải ở tương lai.
+      properties:
+        userRoleId: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+        permission: { type: string, maxLength: 100 }
+        scope: { type: string, enum: [ALL, SELF, DEPARTMENT, DEPARTMENT_TREE, LOCATION, LOCATION_TREE] }
+        departmentId: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+        locationId: { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+        expiresAt: { type: string, format: date-time }
+    AdminPermissionMutationResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: { const: true }
+        message: { type: string }
+        data:
+          type: object
+          required: [id, userId]
+          properties:
+            id: { type: string }
+            userId: { type: string }
+            created: { type: boolean, description: Có ở response cấp quyền. }
+            revoked: { type: boolean, description: Có ở response thu hồi quyền. }
+    AdminManagedUser:
+      type: object
+      required: [id, fullName, email, isActive, hasLogin]
+      properties:
+        id: { type: string }
+        fullName: { type: string }
+        email: { type: string }
+        isActive: { type: boolean }
+        hasLogin: { type: boolean }
+    AdminPermissionOverviewResponse:
+      type: object
+      required: [success, data]
+      properties:
+        success: { const: true }
+        message: { type: string }
+        data:
+          type: object
+          required: [actorId, users, usersTotal, userPage, selectedUser, memberships, grants, grantsTotal, grantPage, pageSize, departments, locations]
+          properties:
+            actorId: { type: string }
+            users: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/AdminManagedUser' } }
+            usersTotal: { type: integer }
+            userPage: { type: integer }
+            selectedUser: { oneOf: [{ $ref: '#/components/schemas/AdminManagedUser' }, { type: 'null' }] }
+            memberships:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  roleCode: { type: string }
+                  roleName: { type: string }
+                  active: { type: boolean }
+                  expiresAt: { type: [string, 'null'], format: date-time }
+                  permissions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        scopes: { type: array, items: { type: string, enum: [ALL, SELF, DEPARTMENT, DEPARTMENT_TREE, LOCATION, LOCATION_TREE] } }
+            grants:
+              type: array
+              maxItems: 20
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  permission: { type: string }
+                  name: { type: string }
+                  roleCode: { type: string }
+                  scope: { type: string }
+                  departmentId: { type: [string, 'null'] }
+                  locationId: { type: [string, 'null'] }
+                  expiresAt: { type: [string, 'null'], format: date-time }
+                  effective: { type: boolean }
+            grantsTotal: { type: integer }
+            grantPage: { type: integer }
+            pageSize: { type: integer, const: 20 }
+            departments:
+              type: array
+              maxItems: 500
+              items: { type: object, properties: { id: { type: string }, name: { type: string } } }
+            locations:
+              type: array
+              maxItems: 500
+              items: { type: object, properties: { id: { type: string }, name: { type: string } } }
+    QrMetadata:
+      description: Thông tin mã QR tài sản đã được cấp, gồm định danh bất biến và đường dẫn ảnh.
+      type: object
+      additionalProperties: false
+      required:
+        - assetId
+        - assetCode
+        - token
+        - qrUrl
+        - imageUrl
+        - createdAt
+      properties:
+        assetId:
+          $ref: '#/components/schemas/S3Id'
+        assetCode:
+          type: string
+        token:
+          type: string
+          format: uuid
+        qrUrl:
+          type: string
+          format: uri
+        imageUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    QrMetadataSuccess:
+      description: Kết quả lấy thông tin mã QR tài sản.
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/QrMetadata'
+    QrResolveSuccess:
+      description: Kết quả tra cứu tài sản bằng mã QR, chỉ gồm assetId và assetCode.
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties: false
+          required:
+            - assetId
+            - assetCode
+          properties:
+            assetId:
+              $ref: '#/components/schemas/S3Id'
+            assetCode:
+              type: string
     AuthLoginRequest:
       type: object
       required:
@@ -5111,6 +5665,9 @@ components:
         - createdAt
         - updatedAt
       properties:
+        qr:
+          description: Chỉ trả khi tạo tài sản và cả asset.read lẫn asset.qr.read đều bao phủ tài sản mới; thông tin mã QR được dựng trước khi xác nhận giao dịch.
+          $ref: '#/components/schemas/QrMetadata'
         id:
           type: string
           description: Khóa chính duy nhất của tài sản (BigInt được serialize thành string).

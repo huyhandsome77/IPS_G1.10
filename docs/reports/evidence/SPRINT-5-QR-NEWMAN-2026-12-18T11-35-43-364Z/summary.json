@@ -1,0 +1,24 @@
+{
+  "startedAt": "2026-12-18T11:35:47.809Z",
+  "collection": "postman/Asset-QR-Sprint5-API.postman_collection.json",
+  "collectionHash": "551d16bad8c66c4232a8cf7ae2e9b0b4b2fd7c724fdb91c99341f877b5e9e0c6",
+  "newman": "6.2.3",
+  "status": "FAIL",
+  "isolation": {
+    "database": "127.0.0.1:54324/ips_sprint3_test",
+    "runtimeRole": "ips_app_runtime_v1",
+    "realBackend": true,
+    "auth": "local Supabase-compatible password/JWKS/getUser fixture; real signed JWT verification",
+    "demoCredentialsUsed": false,
+    "sharedDatabaseWrites": false
+  },
+  "error": "\nInvalid `prisma.$queryRaw()` invocation:\n\n\nCan't reach database server at `127.0.0.1:54324`\n\nPlease make sure your database server is running at `127.0.0.1:54324`.",
+  "localPostgresStopped": true,
+  "preservation": {
+    "filesCompared": 561,
+    "changed": [],
+    "sourceAndUserEnvironmentUnchanged": true
+  },
+  "finishedAt": "2026-12-18T11:35:50.546Z",
+  "warnings": []
+}

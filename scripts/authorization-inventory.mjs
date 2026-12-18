@@ -8,6 +8,9 @@ export const DEFAULT_CONTRACT = JSON.parse(
   readFileSync(new URL('../src/lib/security/permission-contract.json', import.meta.url), 'utf8')
 );
 
+// The active contract includes QR label permissions; inventory classifies their
+// real stored edges without treating the role ceiling as an actual grant.
+
 function buildContractLookup(contract) {
   const canonicalRoles = new Set(Object.keys(contract.roles));
   const aliasToCanonical = new Map();

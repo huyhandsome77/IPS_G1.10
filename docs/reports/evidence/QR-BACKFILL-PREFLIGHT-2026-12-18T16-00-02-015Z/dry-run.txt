@@ -1,0 +1,1 @@
+CONFIG_REQUIRED: Missing required configuration: DIRECT_URL.

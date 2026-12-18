@@ -1,0 +1,19 @@
+{
+  "capturedAt": "2026-12-18T16:39:49.956Z",
+  "branch": "feat/asset-qr-management",
+  "purpose": "Save current development progress to the feature branch; resume backfill remediation later.",
+  "authorization": "User explicitly requested pushing current code to the branch before continuing backfill remediation.",
+  "deploymentApproved": false,
+  "sharedDatabaseWritesInThisCheckpoint": false,
+  "backfillApplyInvoked": false,
+  "backfillStatus": "BLOCKED_BEFORE_APPLY",
+  "latestUserReportedPreflight": "QR_SECURITY_PROFILE_DRIFT",
+  "securityBlockers": [
+    "SEC-03",
+    "DEP-01",
+    "DB-03"
+  ],
+  "separateBackfillProfile": "PROPOSED_NOT_IMPLEMENTED",
+  "localQrOrigin": "https://localhost:3000",
+  "originUse": "LOCAL_TEST_ONLY"
+}

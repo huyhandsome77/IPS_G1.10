@@ -1,0 +1,65 @@
+TAP version 13
+# Subtest: G1GO-90 BA decisions: RETIRED lookup, labels, 05.4 integration and business boundaries
+    # Subtest: BA04-01 transition to RETIRED preserves existing UUID and QR row
+    ok 1 - BA04-01 transition to RETIRED preserves existing UUID and QR row
+      ---
+      duration_ms: 16.4388
+      type: 'test'
+      ...
+    # Subtest: BA04-02 and BA02 RETIRED resolve 200 then FR01 by assetId supplies 05.4 basic information
+    ok 2 - BA04-02 and BA02 RETIRED resolve 200 then FR01 by assetId supplies 05.4 basic information
+      ---
+      duration_ms: 40.8713
+      type: 'test'
+      ...
+    # Subtest: BA04-03 RETIRED outside current scope returns 404 for resolve and labels
+    ok 3 - BA04-03 RETIRED outside current scope returns 404 for resolve and labels
+      ---
+      duration_ms: 73.919
+      type: 'test'
+      ...
+    # Subtest: BA04-04 RETIRED without asset.read returns 403 even with label permission
+    ok 4 - BA04-04 RETIRED without asset.read returns 403 even with label permission
+      ---
+      duration_ms: 25.6377
+      type: 'test'
+      ...
+    # Subtest: BA04-05 RETIRED metadata and actual PNG/SVG succeed with both permissions; reprint never changes QR
+    ok 5 - BA04-05 RETIRED metadata and actual PNG/SVG succeed with both permissions; reprint never changes QR
+      ---
+      duration_ms: 89.9479
+      type: 'test'
+      ...
+    # Subtest: BA04-06 missing QR on RETIRED is not created by scan, metadata or image
+    ok 6 - BA04-06 missing QR on RETIRED is not created by scan, metadata or image
+      ---
+      duration_ms: 56.9121
+      type: 'test'
+      ...
+    # Subtest: BA04-07 scan grants no FR02/FR03 rights and UUID is not a Bearer access token
+    ok 7 - BA04-07 scan grants no FR02/FR03 rights and UUID is not a Bearer access token
+      ---
+      duration_ms: 42.7471
+      type: 'test'
+      ...
+    # Subtest: BA04-08 soft-deleted RETIRED is 404 even with both permissions and never rotates UUID
+    ok 8 - BA04-08 soft-deleted RETIRED is 404 even with both permissions and never rotates UUID
+      ---
+      duration_ms: 54.5056
+      type: 'test'
+      ...
+    1..8
+ok 1 - G1GO-90 BA decisions: RETIRED lookup, labels, 05.4 integration and business boundaries
+  ---
+  duration_ms: 1622.8502
+  type: 'test'
+  ...
+1..1
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1787.4739

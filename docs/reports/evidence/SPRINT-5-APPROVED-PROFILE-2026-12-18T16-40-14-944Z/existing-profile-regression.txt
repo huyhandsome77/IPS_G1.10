@@ -1,0 +1,71 @@
+TAP version 13
+# Subtest: Local proposed profile preflight and backfill enforce history, structure and role policies without changing production gate
+ok 1 - Local proposed profile preflight and backfill enforce history, structure and role policies without changing production gate
+  ---
+  duration_ms: 260.0213
+  type: 'test'
+  ...
+# Subtest: Proposed runtime profile: least privilege, separate tooling and unchanged catalog gate
+    # Subtest: manifest matches exact proposed policies, role ceilings, column/sequence/function ACLs and structural baseline
+    ok 1 - manifest matches exact proposed policies, role ceilings, column/sequence/function ACLs and structural baseline
+      ---
+      duration_ms: 74.4396
+      type: 'test'
+      ...
+    # Subtest: runtime cannot own tables, inherit roles, create schema/tables/temp tables or administer roles
+    ok 2 - runtime cannot own tables, inherit roles, create schema/tables/temp tables or administer roles
+      ---
+      duration_ms: 58.8172
+      type: 'test'
+      ...
+    # Subtest: FOR SHARE works on every RBAC table and users; UPDATE id=id and all RBAC DML are denied
+    ok 3 - FOR SHARE works on every RBAC table and users; UPDATE id=id and all RBAC DML are denied
+      ---
+      duration_ms: 45.057
+      type: 'test'
+      ...
+    # Subtest: anon/authenticated cannot SELECT, INSERT, UPDATE, DELETE, TRUNCATE or call QR helper
+    ok 4 - anon/authenticated cannot SELECT, INSERT, UPDATE, DELETE, TRUNCATE or call QR helper
+      ---
+      duration_ms: 83.0206
+      type: 'test'
+      ...
+    # Subtest: dedicated provisioner links identity, provisions only approved LOCATION QR, reruns without duplicates and cannot write assets
+    ok 5 - dedicated provisioner links identity, provisions only approved LOCATION QR, reruns without duplicates and cannot write assets
+      ---
+      duration_ms: 135.6077
+      type: 'test'
+      ...
+    # Subtest: dedicated backfill dry-run/apply/rerun preserves business rows and never gains asset/RBAC write privileges
+    ok 6 - dedicated backfill dry-run/apply/rerun preserves business rows and never gains asset/RBAC write privileges
+      ---
+      duration_ms: 72.1344
+      type: 'test'
+      ...
+    # Subtest: existing production preflight still refuses proposed RLS; it is never auto-approved
+    ok 7 - existing production preflight still refuses proposed RLS; it is never auto-approved
+      ---
+      duration_ms: 24.2752
+      type: 'test'
+      ...
+    # Subtest: proposed verifier detects extra policies and sequence privileges, then returns to original manifest
+    ok 8 - proposed verifier detects extra policies and sequence privileges, then returns to original manifest
+      ---
+      duration_ms: 93.0016
+      type: 'test'
+      ...
+    1..8
+ok 2 - Proposed runtime profile: least privilege, separate tooling and unchanged catalog gate
+  ---
+  duration_ms: 738.9551
+  type: 'test'
+  ...
+1..2
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1479.8217

@@ -1,5 +1,12 @@
 # CẨM NANG TÍCH HỢP VÀ THAO TÁC ASSET APIS (API GUIDE)
-## Dự án: Asset Management System (`IPS_G1.10`) — Chuẩn hóa Auth & Backend Authorization (G1GO-72)
+
+**Quyết định nghiệp vụ 18/12/2026:** BA Nguyễn Thùy Linh đã xác nhận nội dung phân quyền, màn hình kết quả 05.4, tem QR/mã/tên, tra cứu RETIRED và sự kiện thông báo phân bổ theo thông tin người dùng cung cấp. Xem [nhật ký quyết định](../reports/SPRINT-5-G1GO-90-BA-DECISION-LOG.md). Quy tắc kỹ thuật hai quyền/giao phạm vi giữ nguyên và chưa có xác nhận BA riêng; kích thước tem, tích hợp giao diện và triển khai còn chờ duyệt. SEC-03, DEP-01, DB-03 vẫn BLOCKED.
+
+**Schema QR trên Supabase:** migration #9 đã áp dụng ngày 18/12 theo phạm vi chỉ migrate schema và miễn backup của người dùng; 11 tài sản/17 bảng cũ giữ nguyên dữ liệu, QR table mới rỗng, chưa backfill. Vì vậy tài sản cũ như assetId 93 chưa có QR để xem/in cho đến khi có yêu cầu bổ sung QR riêng. [Evidence](../reports/evidence/SPRINT-5-MIGRATION9-SUPABASE-APPLY-2026-12-18T14-05-44-251Z/README.md). Việc này không đổi API/permission contract hoặc đóng blockers của full runtime rollout.
+
+**Đăng nhập và quản trị quyền:** `/login`, `/permissions`. API mới: `/api/admin/permission-grants` (GET/POST), `/api/admin/permission-grants/{id}` (DELETE). Kiểm tra membership ADMIN còn hiệu lực từ DB; chỉ cấp theo vai trò đã có/scope rõ ràng, thu hồi mềm giữ lịch sử. Không ADMIN business bypass/tự ALL. Người không phải ADMIN chỉ xem quyền của mình. [Hướng dẫn và evidence](PERMISSION-ADMIN-UI.md). OpenAPI hiện 54 operations / 15 nhóm.
+
+## Dự án: Hệ thống quản lý tài sản (`IPS_G1.10`) — Chuẩn hóa xác thực và phân quyền Backend
 **Đối tượng sử dụng:** Frontend Developers, Backend Developers, QA Automation Engineers  
 **Phiên bản:** 2.0.0 — Supabase Bearer Auth + RBAC & Data Scope (Loại bỏ hoàn toàn `x-user-id`)
 
@@ -9,6 +16,8 @@
 ---
 
 ## 1. KHỞI ĐỘNG NHANH (QUICK START)
+
+Sprint 5 bổ sung [mã QR tài sản](./ASSET-QR-API.md): tạo hồ sơ tự cấp UUID trong cùng giao dịch. `GET /api/assets/{id}/qr` lấy thông tin, `GET /api/assets/{id}/qr/image` xem/tải/in lại; cả hai cần **asset.read + asset.qr.read và giao phạm vi**. `GET /api/qr/{token}` tra cứu tài sản chỉ cần asset.read. `{id}` là assetId BIGINT dạng chuỗi, không phải assetCode. POST chỉ trả data.qr khi đủ hai quyền/phạm vi; thiếu quyền xem vẫn cấp QR trong cơ sở dữ liệu. Ảnh PNG/SVG vuông 512 px, UUID giữ nguyên khi in lại. Xem [phân quyền và tích hợp giao diện](./ASSET-QR-API.md#phan-quyen), [phạm vi kiểm thử](./SPRINT-5-TEST-COVERAGE.md) và bộ Postman **Mã QR tài sản**.
 
 ### Bước 1: Khởi động Server
 ```bash
@@ -171,9 +180,11 @@ sequenceDiagram
 
 ## 8. POSTMAN COLLECTIONS
 
-Các collection chính thức trong thư mục `postman/`:
+Các collection chính thức trong thư mục `postman/` dùng chung **IPS-Shared.postman_environment.json**. Điền `baseUrl`, `authEmail`, `authPassword` ở giá trị local; token tự được lấy và dùng lại. Ca nhiều vai trò dùng tài khoản local riêng theo [hướng dẫn Postman](../../postman/README.md), không cần sao chép JWT thủ công.
 - `Auth-API.postman_collection.json`: Đăng nhập, làm mới phiên, đọc `/api/auth/me`, đăng xuất.
 - `Asset-Management-API.postman_collection.json`: Kiểm thử FR-01 và danh mục.
 - `Asset-Allocation-Handover-API.postman_collection.json`: Kiểm thử luồng FR-02 phân bổ, bàn giao, tiếp nhận và lịch sử.
 - `Backend-Authorization.postman_collection.json`: Kiểm thử phân quyền đa vai trò, negative cases, Data Scope, `FULL`/`PERSONAL` và chống suy luận (tất cả request ghi bị khóa mặc định, không chạy write trên Supabase dùng chung).
-- `Asset-Movement-Sprint4-API.postman_collection.json` + `Asset-Movement-Sprint4.postman_environment.json`: Kiểm thử đầy đủ 22 API biến động thiết bị Sprint 4 (G1GO-49 Điều chuyển, G1GO-50 Thu hồi, G1GO-74 Thay đổi vị trí, G1GO-75 Lịch sử biến động, API-21 Đối chiếu, API-22 Scoped Options và các case phân quyền âm tính, khóa ghi mặc định).
+- `Asset-Movement-Sprint4-API.postman_collection.json` + `IPS-Shared.postman_environment.json`: Kiểm thử đầy đủ 22 API biến động thiết bị Sprint 4 (Điều chuyển, Thu hồi, Thay đổi vị trí, Lịch sử biến động, `POST /api/movements/{id}/reconcile` Đối chiếu, `GET /api/movements/options` Scoped Options và các case phân quyền âm tính, khóa ghi mặc định).
+
+- `Asset-QR-Sprint5-API.postman_collection.json`: Kiểm thử mã QR tài sản, giao phạm vi hai quyền và các trường hợp thiếu quyền.

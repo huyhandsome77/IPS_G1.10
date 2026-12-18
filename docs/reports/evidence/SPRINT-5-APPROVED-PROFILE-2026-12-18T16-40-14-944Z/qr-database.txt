@@ -1,0 +1,156 @@
+TAP version 13
+# Subtest: QR Migration \#9 upgrades the exact \#8 baseline, preserves data, enforces security, and reruns safely
+    # Subtest: read-only deployer reports only \#9 pending and does not spawn without apply
+    ok 1 - read-only deployer reports only \#9 pending and does not spawn without apply
+      ---
+      duration_ms: 143.1736
+      type: 'test'
+      ...
+    # Subtest: SQL guard rejects incomplete \#8 and atomically leaves no QR table
+    ok 2 - SQL guard rejects incomplete \#8 and atomically leaves no QR table
+      ---
+      duration_ms: 10.1692
+      type: 'test'
+      ...
+    # Subtest: all nine migrations deploy; assets unchanged; QR backfill remains separate
+    ok 3 - all nine migrations deploy; assets unchanged; QR backfill remains separate
+      ---
+      duration_ms: 1502.9937
+      type: 'test'
+      ...
+    # Subtest: catalog has identity PK, unique/FK/CHECK, RLS, immutable trigger and invoker function
+    ok 4 - catalog has identity PK, unique/FK/CHECK, RLS, immutable trigger and invoker function
+      ---
+      duration_ms: 5.2742
+      type: 'test'
+      ...
+    # Subtest: PUBLIC, anon and authenticated cannot read/write QR or invoke the insert helper
+    ok 5 - PUBLIC, anon and authenticated cannot read/write QR or invoke the insert helper
+      ---
+      duration_ms: 3.1232
+      type: 'test'
+      ...
+    # Subtest: rerun has no pending migrations and checksum drift is rejected
+    ok 6 - rerun has no pending migrations and checksum drift is rejected
+      ---
+      duration_ms: 1663.345
+      type: 'test'
+      ...
+    # Subtest: preflight rejects catalog drift while history/checksums remain unchanged
+    ok 7 - preflight rejects catalog drift while history/checksums remain unchanged
+      ---
+      duration_ms: 89.6748
+      type: 'test'
+      ...
+    # Subtest: fresh 1-9 deployment matches the upgraded catalog exactly
+    ok 8 - fresh 1-9 deployment matches the upgraded catalog exactly
+      ---
+      duration_ms: 5090.094
+      type: 'test'
+      ...
+    1..8
+ok 1 - QR Migration \#9 upgrades the exact \#8 baseline, preserves data, enforces security, and reruns safely
+  ---
+  duration_ms: 11310.7309
+  type: 'test'
+  ...
+# Subtest: QR real PostgreSQL transaction, backfill, scope and non-owner security
+    # Subtest: non-owner role has no superuser, bypass, ownership or QR UPDATE/DELETE privileges
+    ok 1 - non-owner role has no superuser, bypass, ownership or QR UPDATE/DELETE privileges
+      ---
+      duration_ms: 8.4469
+      type: 'test'
+      ...
+    # Subtest: asset + QR + history commit atomically, original fields retained and optional metadata returned
+    ok 2 - asset + QR + history commit atomically, original fields retained and optional metadata returned
+      ---
+      duration_ms: 83.3098
+      type: 'test'
+      ...
+    # Subtest: QR insert failure rolls back asset, specifications and audit
+    ok 3 - QR insert failure rolls back asset, specifications and audit
+      ---
+      duration_ms: 32.7215
+      type: 'test'
+      ...
+    # Subtest: QR response mapping failure occurs before commit and rolls back creation
+    ok 4 - QR response mapping failure occurs before commit and rolls back creation
+      ---
+      duration_ms: 19.1106
+      type: 'test'
+      ...
+    # Subtest: asset_id and token uniques, UUID v4 CHECK and foreign key enforced
+    ok 5 - asset_id and token uniques, UUID v4 CHECK and foreign key enforced
+      ---
+      duration_ms: 22.7892
+      type: 'test'
+      ...
+    # Subtest: dry-run does not write; concurrent backfill excludes soft-deleted assets and preserves business rows
+    ok 6 - dry-run does not write; concurrent backfill excludes soft-deleted assets and preserves business rows
+      ---
+      duration_ms: 64.3946
+      type: 'test'
+      ...
+    # Subtest: rerun is idempotent and token collision retries are bounded without masking other errors
+    ok 7 - rerun is idempotent and token collision retries are bounded without masking other errors
+      ---
+      duration_ms: 47.1409
+      type: 'test'
+      ...
+    # Subtest: profile update and repeated PNG/SVG rendering never change UUID
+    ok 8 - profile update and repeated PNG/SVG rendering never change UUID
+      ---
+      duration_ms: 143.9938
+      type: 'test'
+      ...
+    # Subtest: scope changes after asset movement are reflected on the next request
+    ok 9 - scope changes after asset movement are reflected on the next request
+      ---
+      duration_ms: 49.9924
+      type: 'test'
+      ...
+    # Subtest: soft-deleted asset and missing QR return scoped not-found errors without lazy writes
+    ok 10 - soft-deleted asset and missing QR return scoped not-found errors without lazy writes
+      ---
+      duration_ms: 16.1885
+      type: 'test'
+      ...
+    # Subtest: runtime cannot mutate QR links, delete QR or self-grant; no-policy role sees no records
+    ok 11 - runtime cannot mutate QR links, delete QR or self-grant; no-policy role sees no records
+      ---
+      duration_ms: 54.8962
+      type: 'test'
+      ...
+    # Subtest: direct runtime INSERT cannot bypass soft-delete rules, helper preserves existing token
+    ok 12 - direct runtime INSERT cannot bypass soft-delete rules, helper preserves existing token
+      ---
+      duration_ms: 10.4394
+      type: 'test'
+      ...
+    # Subtest: soft-delete committed while backfill waits on asset lock prevents QR issue
+    ok 13 - soft-delete committed while backfill waits on asset lock prevents QR issue
+      ---
+      duration_ms: 86.8465
+      type: 'test'
+      ...
+    # Subtest: legacy assets created beyond the backfill watermark are reported and filled on rerun
+    ok 14 - legacy assets created beyond the backfill watermark are reported and filled on rerun
+      ---
+      duration_ms: 20.9583
+      type: 'test'
+      ...
+    1..14
+ok 2 - QR real PostgreSQL transaction, backfill, scope and non-owner security
+  ---
+  duration_ms: 909.8256
+  type: 'test'
+  ...
+1..2
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11463.7909

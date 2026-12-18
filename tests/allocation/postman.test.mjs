@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const yaml = require('js-yaml');
 const read = name => JSON.parse(readFileSync(new URL(`../../postman/${name}`, import.meta.url), 'utf8'));
 const collection = read('Asset-Allocation-Handover-API.postman_collection.json');
-const environment = read('Asset-Allocation-Handover-API.postman_environment.json');
+const environment = read('IPS-Shared.template.json');
 const spec = yaml.load(readFileSync(new URL('../../docs/api/openapi.yaml', import.meta.url), 'utf8'));
 const schemas = require('../../src/modules/asset-allocation/allocation.schema.ts');
 const items = collection.item.flatMap(folder => folder.item);
@@ -28,8 +28,8 @@ const operationPath = item => {
 };
 const values = Object.fromEntries(environment.values.map(({ key, value }) => [key, value]));
 const fixtures = {
-  ...values, accessToken: 'offline-read-token', creatorAccessToken: 'offline-creator-token',
-  handoverAccessToken: 'offline-handover-token', recipientAccessToken: 'offline-recipient-token',
+  ...values, accessToken: 'offline.read.signature', creatorAccessToken: 'offline.creator.signature',
+  handoverAccessToken: 'offline.handover.signature', recipientAccessToken: 'offline.recipient.signature',
   assetId: '101', assetCode: 'TS101', secondAssetId: '102', secondAssetCode: 'TS102',
   departmentId: '3', custodianId: '15', locationId: '8', handoverBy: '10', categoryId: '3', modelId: '12',
   expectedHandoverAt: '2026-12-07T02:00:00Z', draftAllocationId: '501',
@@ -41,9 +41,9 @@ function context(input, item) {
   const store = new Map(Object.entries(input));
   const skipped = new Error('SKIPPED');
   const pm = {
-    variables: { get: key => store.get(key), set: (key, val) => store.set(key, val), replaceIn: () => 'offline-run' },
-    environment: { set: (key, val) => store.set(key, val), unset: key => store.delete(key) },
-    request: { method: item.request.method, auth: item.request.auth }, execution: { skipRequest() { throw skipped; } },
+    variables: { get: key => store.get(key), set: (key, val) => store.set(key, val), unset: key => store.delete(key), replaceIn: () => 'offline-run' },
+    environment: { get: key => store.get(key), set: (key, val) => store.set(key, val), unset: key => store.delete(key) },
+    request: { method: item.request.method, auth: item.request.auth, url: { toString: () => item.request.url.raw } }, execution: { skipRequest() { throw skipped; } },
   };
   return { store, skipped, pm, console: { warn() {} }, URL };
 }
@@ -195,7 +195,7 @@ test('Business assertions reject auth blockers, empty filter proof, duplicate hi
 
 test('Asset Management inherits Bearer auth, excludes legacy identity headers, includes 401 test and keeps Docs public', () => {
   const legacy = read('Asset-Management-API.postman_collection.json');
-  const env = read('Asset-Management-Development.postman_environment.json');
+  const env = read('IPS-Shared.template.json');
   assert.equal(legacy.auth.type, 'bearer');
   assert.equal(legacy.auth.bearer[0].value, '{{accessToken}}');
   assert.ok(!env.values.some(variable => variable.key === 'testUserId'));
@@ -239,7 +239,7 @@ test('Asset Management skips blocked creates and missing identity, while public 
   assert.throws(missing.execute, error => error === missing.ctx.skipped);
 });
 
-test('Auth Postman routes, Bearer auth and credential variables match the runtime contract in both environments', () => {
+test('Auth Postman routes, Bearer auth and credential variables match the runtime contract in the shared environment', () => {
   const auth = read('Auth-API.postman_collection.json');
   const { LoginSchema, RefreshSchema } = require('../../src/modules/auth/auth.schema.ts');
   assert.equal(auth.auth.type, 'bearer');
@@ -261,7 +261,7 @@ test('Auth Postman routes, Bearer auth and credential variables match the runtim
       assert.equal(item.request.auth.bearer[0].value, '{{accessToken}}');
     }
     for (const event of item.event) new Script(event.script.exec.join('\n'));
-    for (const filename of ['Asset-Management-Development.postman_environment.json', 'Asset-Allocation-Handover-API.postman_environment.json']) {
+    for (const filename of ['IPS-Shared.template.json']) {
       const environment = read(filename);
       for (const key of ['accessToken','authPassword','refreshToken']) {
         const variable = environment.values.find(v => v.key === key);

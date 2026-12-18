@@ -1,0 +1,75 @@
+{
+  "pass": true,
+  "method": "pg_basebackup -Fp -Xs + pg_verifybackup + separate localhost:54325",
+  "before": {
+    "dataHash": "6b422c5ccc0ce8b70544b04c07415f2fbe5b61fb94ef2adc10177e67c8090f88",
+    "securityHash": "b80256d45df779347aafa869be8c192435ba28c6786586ae7e27810fafd48fe7",
+    "sequenceHash": "90c00f934f4ad8cc4ec6fa87377cfd155f6574de80a7ee480d08c1a9f992e282",
+    "catalog": {
+      "tables": {
+        "count": 18,
+        "sha256": "af4f4789a9345d4dfddcc8347eae8077a82d0c5eb7b49fd9f22f8400937420c9"
+      },
+      "columns": {
+        "count": 185,
+        "sha256": "d35839cefdbae54687ac9ca2328f57df0e92c21958352c29f83c409eb41d4ac7"
+      },
+      "constraints": {
+        "count": 115,
+        "sha256": "5747c096a56b8b33b027b45ab6b0a379b0d063fc555f4dc8df72834656d75860"
+      },
+      "indexes": {
+        "count": 81,
+        "sha256": "56565c0a233dd6bbbc6d34df8519b7f8169c0cdee288328e5170ef473946a1e8"
+      },
+      "triggers": {
+        "count": 3,
+        "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+      },
+      "functions": {
+        "count": 4,
+        "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+      }
+    }
+  },
+  "after": {
+    "dataHash": "6b422c5ccc0ce8b70544b04c07415f2fbe5b61fb94ef2adc10177e67c8090f88",
+    "securityHash": "b80256d45df779347aafa869be8c192435ba28c6786586ae7e27810fafd48fe7",
+    "sequenceHash": "90c00f934f4ad8cc4ec6fa87377cfd155f6574de80a7ee480d08c1a9f992e282",
+    "catalog": {
+      "tables": {
+        "count": 18,
+        "sha256": "af4f4789a9345d4dfddcc8347eae8077a82d0c5eb7b49fd9f22f8400937420c9"
+      },
+      "columns": {
+        "count": 185,
+        "sha256": "d35839cefdbae54687ac9ca2328f57df0e92c21958352c29f83c409eb41d4ac7"
+      },
+      "constraints": {
+        "count": 115,
+        "sha256": "5747c096a56b8b33b027b45ab6b0a379b0d063fc555f4dc8df72834656d75860"
+      },
+      "indexes": {
+        "count": 81,
+        "sha256": "56565c0a233dd6bbbc6d34df8519b7f8169c0cdee288328e5170ef473946a1e8"
+      },
+      "triggers": {
+        "count": 3,
+        "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+      },
+      "functions": {
+        "count": 4,
+        "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+      }
+    }
+  },
+  "role": {
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "ddl": false,
+    "owns": false
+  },
+  "authorizationRevalidated": true,
+  "sharedDatabaseAccess": false,
+  "limitation": "Local PostgreSQL 17 only; provider-managed Supabase PITR, external Auth, retention and production RTO/RPO still require approval/rehearsal."
+}

@@ -1,0 +1,11 @@
+{
+  "version": "ips-qr-runtime/1.0.0",
+  "status": "TARGET_APPROVED_PENDING_DEPLOYMENT_VERIFICATION",
+  "source": "qr-runtime-profile-v1.json",
+  "sourceSha256": "a2b282e38b127b55a1bd152e41ecffe40c20eb4d3452eb124203e3857fff6506",
+  "approvedBy": "User in this conversation; no separate DBA identity asserted",
+  "recordedAt": "2026-12-18T13:20:19.835Z",
+  "userStatement": "duyệt",
+  "scope": "Approve profile v1 as the target security configuration: retain RLS, separate application and migration identities, non-owner/NOBYPASSRLS application role. Prepare and verify maintenance #8 and post-#9 SQL/manifests before shared deployment.",
+  "exclusions": ["No tooling vulnerability risk acceptance", "No backup/recovery acceptance", "No permission to backfill", "No FE approval", "No automatic closure of SEC-03, DEP-01 or DB-03"]
+}

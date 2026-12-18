@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:https": "next dev --hostname localhost --port 3000 --experimental-https",
     "build": "prisma generate && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
@@ -20,20 +21,33 @@
     "test:movement:migration": "node --test tests/movement/migration.test.mjs tests/movement/migration-extension.test.mjs",
     "test:movement": "node --test tests/movement/movement.unit.test.mjs tests/movement/movement-postgres.test.mjs",
     "test:movement:http": "node scripts/test-movement-http.mjs",
-    "test:movement:nonowner": "node scripts/test-movement-http.mjs --nonowner"
+    "test:movement:nonowner": "node scripts/test-movement-http.mjs --nonowner",
+    "test:qr": "node --test tests/asset-qr/qr.unit.test.mjs tests/asset-qr/contracts.test.mjs",
+    "test:qr:postgres": "node --test tests/asset-qr/postgres.test.mjs tests/asset-qr/migration.test.mjs",
+    "test:qr:http": "node --test tests/asset-qr/http.test.mjs",
+    "test:qr:authorization": "node --test --test-concurrency=1 tests/asset-qr/authorization.unit.test.mjs tests/asset-qr/authorization-postgres.test.mjs tests/asset-qr/authorization-http.test.mjs",
+    "db:qr:preflight": "node prisma/migrate-qr.mjs",
+    "db:qr:backfill": "node scripts/backfill-asset-qr.mjs"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
     "@supabase/auth-js": "2.120.0",
     "next": "16.4.6",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "@prisma/config@6.19.3": {
+      "effect": "3.22.1"
+    }
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

@@ -552,7 +552,7 @@ test('MOV-UNIT-07: Sprint 4 OpenAPI (22 operations) and Postman collection/envir
   }
 
   const col = JSON.parse(readFileSync(new URL('../../postman/Asset-Movement-Sprint4-API.postman_collection.json', import.meta.url), 'utf8'));
-  const env = JSON.parse(readFileSync(new URL('../../postman/Asset-Movement-Sprint4.postman_environment.json', import.meta.url), 'utf8'));
+  const env = JSON.parse(readFileSync(new URL('../../postman/IPS-Shared.template.json', import.meta.url), 'utf8'));
   const envMap = Object.fromEntries(env.values.map((v) => [v.key, v]));
 
   assert.equal(envMap.allowWriteTests.value, 'false');
@@ -594,8 +594,8 @@ test('MOV-UNIT-07: Sprint 4 OpenAPI (22 operations) and Postman collection/envir
     () =>
       runInNewContext(guardSrc, {
         pm: {
-          variables: { get: (k) => store.get(k) },
-          request: { method: writeItem.request.method, auth: writeItem.request.auth },
+          variables: { get: (k) => store.get(k), unset() {} },
+          request: { method: writeItem.request.method, auth: writeItem.request.auth, url: { toString: () => writeItem.request.url.raw } },
           execution: { skipRequest() { throw skippedErr; } },
         },
         console: { warn() {} },

@@ -1,0 +1,60 @@
+{
+  "capturedAt": "2026-12-18T14:10:17.948Z",
+  "status": "APPLIED_VERIFIED",
+  "migration9Applied": true,
+  "assets": "11",
+  "existingDataUnchanged": true,
+  "existingSecurityUnchanged": true,
+  "existingSequencesUnchanged": true,
+  "qrRows": 0,
+  "asset93": {
+    "exists": true,
+    "has_qr": false
+  },
+  "lintPass": true,
+  "readOnlyRerunPass": true,
+  "secretScan": {
+    "files": 41,
+    "matches": []
+  },
+  "brokenLinks": [],
+  "history": [
+    {
+      "name": "20261119050000_init_assets",
+      "matchesMain": true
+    },
+    {
+      "name": "20261119060000_add_asset_profile_fr01",
+      "matchesMain": true
+    },
+    {
+      "name": "20261120000000_refine_asset_profile_constraints",
+      "matchesMain": true
+    },
+    {
+      "name": "20261120010000_link_users_supabase_auth",
+      "matchesMain": true
+    },
+    {
+      "name": "20261202000000_add_asset_allocation_handover",
+      "matchesMain": true
+    },
+    {
+      "name": "20261204000000_add_rbac",
+      "matchesMain": true
+    },
+    {
+      "name": "20261208000000_add_asset_movement_sprint4",
+      "matchesMain": true
+    },
+    {
+      "name": "20261212000000_extend_movement_audit_and_location_scope",
+      "matchesMain": true
+    }
+  ],
+  "indexEmpty": true,
+  "backfillApplied": false,
+  "runtimeProfileApplied": false,
+  "backupWaivedForThisDDL": true,
+  "fullReleaseReadiness": false
+}

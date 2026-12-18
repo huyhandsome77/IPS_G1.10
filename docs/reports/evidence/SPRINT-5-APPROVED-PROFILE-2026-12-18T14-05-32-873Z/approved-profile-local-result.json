@@ -1,0 +1,8 @@
+{
+  "pass": true,
+  "sharedDatabaseWrites": false,
+  "defaultGateUnchanged": true,
+  "dedicatedMigration": true,
+  "driftCases": 13,
+  "historyMismatchRejected": true
+}

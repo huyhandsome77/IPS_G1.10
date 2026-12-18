@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-12-18T14:04:05.742Z",
+  "targetProfileApproved": true,
+  "sharedDatabaseWrites": false,
+  "groups": [
+    {
+      "name": "schema-only",
+      "exitCode": 0,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0
+    }
+  ],
+  "localServerStopped": true,
+  "finishedAt": "2026-12-18T14:04:11.149Z"
+}

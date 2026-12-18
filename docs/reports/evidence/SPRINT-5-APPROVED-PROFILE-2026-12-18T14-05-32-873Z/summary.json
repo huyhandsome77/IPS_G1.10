@@ -1,0 +1,16 @@
+{
+  "startedAt": "2026-12-18T14:05:32.875Z",
+  "targetProfileApproved": true,
+  "sharedDatabaseWrites": false,
+  "groups": [
+    {
+      "name": "approved-profile",
+      "exitCode": 0,
+      "pass": 22,
+      "fail": 0,
+      "skipped": 0
+    }
+  ],
+  "localServerStopped": true,
+  "finishedAt": "2026-12-18T14:05:39.083Z"
+}

@@ -1,0 +1,88 @@
+{
+  "date": "2026-12-17",
+  "allCommandsPassed": true,
+  "commands": 23,
+  "qr": {
+    "pass": 85,
+    "fail": 0,
+    "skipped": 0
+  },
+  "suites": {
+    "qr-unit-contract": {
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-unit-contract.txt"
+    },
+    "qr-database": {
+      "tests": 24,
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-database.txt"
+    },
+    "qr-http": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-http.txt"
+    },
+    "qr-authorization": {
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-authorization.txt"
+    },
+    "regression-offline": {
+      "tests": 413,
+      "pass": 369,
+      "fail": 0,
+      "skipped": 44,
+      "evidence": "regression-offline.txt"
+    },
+    "regression-postgres": {
+      "tests": 57,
+      "pass": 56,
+      "fail": 0,
+      "skipped": 1,
+      "evidence": "regression-postgres.txt"
+    },
+    "historical-movement": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "historical-movement.txt"
+    },
+    "historical-extension": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "historical-extension.txt"
+    },
+    "regression-auth-http": {
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "regression-auth-http.txt"
+    },
+    "regression-movement-http": {
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "regression-movement-http.txt"
+    }
+  },
+  "preserved": true,
+  "sharedDatabaseWrites": false,
+  "deployment": "BLOCKED",
+  "blockersCarriedFromReview20261216": [
+    "SEC-03",
+    "DEP-01",
+    "DB-03"
+  ]
+}

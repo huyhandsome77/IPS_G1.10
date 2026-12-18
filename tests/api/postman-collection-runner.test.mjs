@@ -13,7 +13,7 @@ const envStore = new Map();
 
 before(async () => {
   // Load base environment
-  const envPath = path.join(process.cwd(), "postman", "Asset-Management-Development.postman_environment.json");
+  const envPath = path.join(process.cwd(), "postman", "IPS-Shared.template.json");
   const envJson = JSON.parse(fs.readFileSync(envPath, "utf-8"));
   for (const v of envJson.values) {
     if (v.enabled) envStore.set(v.key, v.value);

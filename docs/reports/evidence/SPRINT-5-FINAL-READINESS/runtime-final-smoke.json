@@ -1,0 +1,11 @@
+{
+  "pass": true,
+  "isolatedOutsideRepository": true,
+  "externalModuleResolutionDenied": true,
+  "envFilesIncluded": false,
+  "migrationCredentialsUsed": false,
+  "platform": "win32",
+  "arch": "x64",
+  "artifactFilesSha256": "dc19134cae3232331c2c875a442f2a0e1556716f5f790314a06fa39748fabc69",
+  "scope": "Local JWT/Auth + PostgreSQL + HTTP; no FE camera/physical print"
+}

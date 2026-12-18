@@ -1,0 +1,53 @@
+{
+  "startedAt": "2026-12-18T14:04:53.210Z",
+  "targetProfileApproved": true,
+  "sharedDatabaseWrites": false,
+  "groups": [
+    {
+      "name": "qr-unit-contract",
+      "exitCode": 0,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "qr-database",
+      "exitCode": 0,
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "qr-http",
+      "exitCode": 0,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "qr-authorization",
+      "exitCode": 0,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "qr-ba-retired",
+      "exitCode": 0,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "existing-profile-regression",
+      "exitCode": 0,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0
+    }
+  ],
+  "cleanFixture": true,
+  "originalLocalFixtureRestored": true,
+  "localServerStopped": true,
+  "finishedAt": "2026-12-18T14:05:18.679Z"
+}
