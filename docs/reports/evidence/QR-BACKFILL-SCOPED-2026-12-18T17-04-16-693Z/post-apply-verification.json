@@ -1,0 +1,97 @@
+{
+  "capturedAt": "2026-12-18T17:20:03.024Z",
+  "verificationOnly": true,
+  "agentBackfillApplyInvoked": false,
+  "apiBaseUrl": "http://localhost:3000",
+  "httpsLocalTransport": "EPROTO: port 3000 currently serves HTTP",
+  "apiChecks": [
+    {
+      "route": "/api/assets/93/qr",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 297,
+      "privateNoStore": true,
+      "varyAuthorization": true,
+      "nosniff": true
+    },
+    {
+      "route": "/api/assets/93/qr/image?format=png",
+      "status": 200,
+      "contentType": "image/png",
+      "bytes": 4384,
+      "privateNoStore": true,
+      "varyAuthorization": true,
+      "nosniff": true,
+      "width": 512,
+      "height": 512
+    },
+    {
+      "route": "/api/assets/93/qr/image?format=svg",
+      "status": 200,
+      "contentType": "image/svg+xml",
+      "bytes": 2934,
+      "privateNoStore": true,
+      "varyAuthorization": true,
+      "nosniff": true
+    },
+    {
+      "route": "/api/qr/{token}",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 101,
+      "privateNoStore": true,
+      "varyAuthorization": true,
+      "nosniff": true
+    },
+    {
+      "route": "/api/assets/93",
+      "status": 200,
+      "contentType": "application/json",
+      "bytes": 1104,
+      "privateNoStore": false,
+      "varyAuthorization": true,
+      "nosniff": false
+    }
+  ],
+  "database": {
+    "canonicalHistoryAndCatalogPass": true,
+    "active_assets": 11,
+    "with_qr": 11,
+    "missing": 0,
+    "qr_rows": 11,
+    "distinct_assets": 11,
+    "distinct_tokens": 11,
+    "soft_deleted_qr": 0
+  },
+  "businessDataComparedWithEarlierMigrationEvidence": [
+    {
+      "table": "assets",
+      "unchanged": true
+    },
+    {
+      "table": "asset_histories",
+      "unchanged": true
+    },
+    {
+      "table": "asset_specifications",
+      "unchanged": true
+    },
+    {
+      "table": "asset_transactions",
+      "unchanged": true
+    },
+    {
+      "table": "asset_transaction_items",
+      "unchanged": true
+    }
+  ],
+  "loginStatus": 200,
+  "encodedQrOrigin": "https://localhost:3000",
+  "minimalResolveAndDetailIdMatch": true,
+  "getRequestsPreservedAllQrUuidsAndBusinessData": true,
+  "qrFingerprint": "40e652de485e118cb6620c0c55c648a9399c08ccc6f3584130dfdf1407cd5cfe",
+  "status": "DATABASE_AND_API_VERIFIED",
+  "localHttpsReady": false,
+  "deploymentBlockersClosed": false,
+  "verificationSessionLogoutStatus": 200
+}

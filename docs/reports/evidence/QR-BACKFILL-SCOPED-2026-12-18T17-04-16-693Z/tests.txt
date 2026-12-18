@@ -1,0 +1,155 @@
+TAP version 13
+# Subtest: Scoped profile refuses pending, wrong-target, changed-hash, widened-risk or origin approvals before opening a DB connection
+ok 1 - Scoped profile refuses pending, wrong-target, changed-hash, widened-risk or origin approvals before opening a DB connection
+  ---
+  duration_ms: 25.1441
+  type: 'test'
+  ...
+# Subtest: Preparation renders only role-specific grants/policies, exact migration history and target guard; original CLI mode stays strict
+ok 2 - Preparation renders only role-specific grants/policies, exact migration history and target guard; original CLI mode stays strict
+  ---
+  duration_ms: 5.3215
+  type: 'test'
+  ...
+# Subtest: Dedicated scoped backfill on isolated PostgreSQL: preserves business data/UUIDs, applies only approved IDs and fails closed on drift
+    # Subtest: Missing capability fails; minimal SQL twice preserves other principals and existing owners
+    ok 1 - Missing capability fails; minimal SQL twice preserves other principals and existing owners
+      ---
+      duration_ms: 298.3035
+      type: 'test'
+      ...
+    # Subtest: Preparation refuses an existing policy with different semantics instead of overwriting it
+    ok 2 - Preparation refuses an existing policy with different semantics instead of overwriting it
+      ---
+      duration_ms: 79.9064
+      type: 'test'
+      ...
+    # Subtest: Actual migration checksum drift is visible to the dedicated role and blocks apply
+    ok 3 - Actual migration checksum drift is visible to the dedicated role and blocks apply
+      ---
+      duration_ms: 43.4393
+      type: 'test'
+      ...
+    # Subtest: Dry-run counts 11 active assets, one old QR and ten missing without sequence/data writes
+    ok 4 - Dry-run counts 11 active assets, one old QR and ten missing without sequence/data writes
+      ---
+      duration_ms: 123.26
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT UPDATE (asset_name) ON public.assets TO ips_qr_backfill_v1
+    ok 5 - Reject capability/catalog drift: GRANT UPDATE (asset_name) ON public.assets TO ips_qr_backfill_v1
+      ---
+      duration_ms: 218.8217
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT DELETE ON public.asset_qr_codes TO ips_qr_backfill_v1
+    ok 6 - Reject capability/catalog drift: GRANT DELETE ON public.asset_qr_codes TO ips_qr_backfill_v1
+      ---
+      duration_ms: 103.4986
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT SELECT ON public.users TO ips_qr_backfill_v1
+    ok 7 - Reject capability/catalog drift: GRANT SELECT ON public.users TO ips_qr_backfill_v1
+      ---
+      duration_ms: 98.1524
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT USAGE ON SEQUENCE public.assets_id_seq TO ips_qr_backfill_v1
+    ok 8 - Reject capability/catalog drift: GRANT USAGE ON SEQUENCE public.assets_id_seq TO ips_qr_backfill_v1
+      ---
+      duration_ms: 208.2433
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: ALTER FUNCTION public.insert_asset_qr_code(bigint,uuid) SECURITY DEFINER
+    ok 9 - Reject capability/catalog drift: ALTER FUNCTION public.insert_asset_qr_code(bigint,uuid) SECURITY DEFINER
+      ---
+      duration_ms: 68.7572
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: CREATE POLICY unreviewed_public ON public.assets FOR SELECT TO PUBLIC USING(false)
+    ok 10 - Reject capability/catalog drift: CREATE POLICY unreviewed_public ON public.assets FOR SELECT TO PUBLIC USING(false)
+      ---
+      duration_ms: 97.2252
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: ALTER TABLE public.assets DISABLE ROW LEVEL SECURITY
+    ok 11 - Reject capability/catalog drift: ALTER TABLE public.assets DISABLE ROW LEVEL SECURITY
+      ---
+      duration_ms: 70.9921
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT SELECT ON public.asset_qr_codes TO PUBLIC
+    ok 12 - Reject capability/catalog drift: GRANT SELECT ON public.asset_qr_codes TO PUBLIC
+      ---
+      duration_ms: 97.8438
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT SELECT ON extensions.pg_stat_statements TO ips_qr_backfill_v1
+    ok 13 - Reject capability/catalog drift: GRANT SELECT ON extensions.pg_stat_statements TO ips_qr_backfill_v1
+      ---
+      duration_ms: 104.8575
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT ips_app_runtime_v1 TO ips_qr_backfill_v1
+    ok 14 - Reject capability/catalog drift: GRANT ips_app_runtime_v1 TO ips_qr_backfill_v1
+      ---
+      duration_ms: 97.1043
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT ips_qr_backfill_v1 TO anon
+    ok 15 - Reject capability/catalog drift: GRANT ips_qr_backfill_v1 TO anon
+      ---
+      duration_ms: 115.7427
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: ALTER ROLE ips_qr_backfill_v1 INHERIT
+    ok 16 - Reject capability/catalog drift: ALTER ROLE ips_qr_backfill_v1 INHERIT
+      ---
+      duration_ms: 101.2183
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT CREATE ON SCHEMA public TO ips_qr_backfill_v1
+    ok 17 - Reject capability/catalog drift: GRANT CREATE ON SCHEMA public TO ips_qr_backfill_v1
+      ---
+      duration_ms: 104.9073
+      type: 'test'
+      ...
+    # Subtest: Reject capability/catalog drift: GRANT TEMPORARY ON DATABASE ips_qr_backfill_1797613675689 TO ips_qr_backfill_v1
+    ok 18 - Reject capability/catalog drift: GRANT TEMPORARY ON DATABASE ips_qr_backfill_1797613675689 TO ips_qr_backfill_v1
+      ---
+      duration_ms: 99.6347
+      type: 'test'
+      ...
+    # Subtest: Missing QR outside approved IDs blocks apply rather than expanding scope
+    ok 19 - Missing QR outside approved IDs blocks apply rather than expanding scope
+      ---
+      duration_ms: 114.146
+      type: 'test'
+      ...
+    # Subtest: Apply fills only active missing QR (including RETIRED); all old business/sequence/security fingerprints remain exact
+    ok 20 - Apply fills only active missing QR (including RETIRED); all old business/sequence/security fingerprints remain exact
+      ---
+      duration_ms: 258.6784
+      type: 'test'
+      ...
+    # Subtest: Apply rerun is idempotent, original full-profile gate remains active and direct business mutation is denied
+    ok 21 - Apply rerun is idempotent, original full-profile gate remains active and direct business mutation is denied
+      ---
+      duration_ms: 324.9312
+      type: 'test'
+      ...
+    1..21
+ok 3 - Dedicated scoped backfill on isolated PostgreSQL: preserves business data/UUIDs, applies only approved IDs and fails closed on drift
+  ---
+  duration_ms: 4817.1482
+  type: 'test'
+  ...
+1..3
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4955.7169

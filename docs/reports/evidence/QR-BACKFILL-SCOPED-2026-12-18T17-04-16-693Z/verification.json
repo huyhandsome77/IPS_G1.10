@@ -1,0 +1,9 @@
+{
+  "filesScanned": 22,
+  "secretFindings": [],
+  "brokenMarkdownLinks": [],
+  "approvalHashMatches": true,
+  "historicalMigrationsUnchanged": true,
+  "backfillApplyInvoked": false,
+  "sharedRoleSqlApplied": true
+}

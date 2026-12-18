@@ -1,0 +1,89 @@
+{
+  "capturedAt": "2026-12-18T17:09:43.203Z",
+  "readOnly": true,
+  "inspectedWith": "guarded migration/operator connection, not the dedicated backfill connection",
+  "canonicalHistoryAndCatalogPass": true,
+  "counts": {
+    "active_assets": 11,
+    "with_qr": 0
+  },
+  "missingAssetIds": [
+    "64",
+    "65",
+    "66",
+    "67",
+    "68",
+    "69",
+    "90",
+    "91",
+    "92",
+    "93",
+    "94"
+  ],
+  "approvalCandidateIdsMatch": true,
+  "roleAttributes": {
+    "rolname": "ips_qr_backfill_v1",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolcreatedb": false,
+    "rolcreaterole": false,
+    "rolreplication": false,
+    "rolinherit": false,
+    "rolcanlogin": true
+  },
+  "roleCurrentlyHasOnlyMigrationHistoryRead": [
+    {
+      "object": "public._prisma_migrations",
+      "kind": "r",
+      "owner": "postgres",
+      "grantee": "ips_qr_backfill_v1",
+      "privilege": "SELECT",
+      "is_grantable": false,
+      "monitoring_extension": false
+    }
+  ],
+  "existingPublicMonitoringViews": [
+    {
+      "object": "extensions.pg_stat_statements",
+      "kind": "v",
+      "owner": "postgres",
+      "grantee": "PUBLIC",
+      "privilege": "SELECT",
+      "is_grantable": false,
+      "monitoring_extension": true
+    },
+    {
+      "object": "extensions.pg_stat_statements_info",
+      "kind": "v",
+      "owner": "postgres",
+      "grantee": "PUBLIC",
+      "privilege": "SELECT",
+      "is_grantable": false,
+      "monitoring_extension": true
+    }
+  ],
+  "memberships": [
+    {
+      "parent": "ips_qr_backfill_v1",
+      "member": "postgres"
+    }
+  ],
+  "capabilities": {
+    "database_create": false,
+    "database_temp": true,
+    "owns_database": false,
+    "schema_create": false,
+    "owns_relation": false,
+    "owns_function": false
+  },
+  "backfillUrlAvailableInAgentProcess": false,
+  "dedicatedDryRunExecuted": false,
+  "sharedDatabaseWrites": false,
+  "backfillApplyInvoked": false,
+  "status": "PENDING_APPROVAL",
+  "profileSha256": "a0439521cca1ef1972ab50e5a19a43434cd482d00f9ee81b9e441d095a1709cf",
+  "targetBinding": "a075194919f6909a41847d27bf48e1abe4afd597079d96bc909ec937b7e53491",
+  "origin": "https://localhost:3000",
+  "originUse": "LOCAL_TEST_ONLY",
+  "releaseApproved": false
+}

@@ -1,0 +1,46 @@
+{
+  "capturedAt": "2026-12-18T17:34:56.824Z",
+  "branch": "feat/asset-qr-management",
+  "parentCommit": "94779cddb770775c2a0ed798b8f83fb5ef38843e",
+  "purpose": "Push completed scoped backfill implementation, approvals and selected evidence; no database action in this commit review.",
+  "previousTestEvidenceReused": true,
+  "tests": {
+    "pass": 24,
+    "fail": 0,
+    "skipped": 0,
+    "log": "tests.txt"
+  },
+  "qrTests": {
+    "pass": 94,
+    "fail": 0,
+    "skipped": 0,
+    "log": "qr-regression.txt"
+  },
+  "runtimeProfileTests": {
+    "pass": 22,
+    "fail": 0,
+    "skipped": 0,
+    "log": "runtime-profile-regression.txt"
+  },
+  "existingProfileRegression": {
+    "pass": 10,
+    "fail": 0,
+    "skipped": 0,
+    "includedInLog": "qr-regression.txt"
+  },
+  "filesScanned": 29,
+  "secretFindings": [],
+  "brokenMarkdownLinks": [],
+  "profileHashMatches": true,
+  "sqlHashMatches": true,
+  "historicalMigrationsUnchanged": true,
+  "localHttps": {
+    "loginStatus": 200,
+    "qrPageStatus": 404,
+    "qrPageImplemented": false,
+    "tlsVerification": "Local development certificate validation omitted for this read-only transport probe; not production TLS approval."
+  },
+  "databaseWrites": false,
+  "backfillApplyInvoked": false,
+  "deploymentBlockersClosed": false
+}

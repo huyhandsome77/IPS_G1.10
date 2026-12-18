@@ -1,0 +1,702 @@
+# qr-unit-contract
+TAP version 13
+# Subtest: QR OpenAPI declares exactly three authenticated read routes, numeric IDs, fixed image options and binary responses
+ok 1 - QR OpenAPI declares exactly three authenticated read routes, numeric IDs, fixed image options and binary responses
+  ---
+  duration_ms: 1.162
+  type: 'test'
+  ...
+# Subtest: QR Postman positive/negative coverage and script syntax are valid; environment contains no credentials
+ok 2 - QR Postman positive/negative coverage and script syntax are valid; environment contains no credentials
+  ---
+  duration_ms: 1.7894
+  type: 'test'
+  ...
+# Subtest: QR UUID v4, HTTPS origin, canonical URL and numeric route ID validation
+ok 3 - QR UUID v4, HTTPS origin, canonical URL and numeric route ID validation
+  ---
+  duration_ms: 8.8242
+  type: 'test'
+  ...
+# Subtest: QR query defaults, exact enums, duplicates, unknown fields and client QR fields rejected
+ok 4 - QR query defaults, exact enums, duplicates, unknown fields and client QR fields rejected
+  ---
+  duration_ms: 3.8262
+  type: 'test'
+  ...
+# Subtest: PNG is 512px and encodes the official URL with Q correction and four module quiet zone
+ok 5 - PNG is 512px and encodes the official URL with Q correction and four module quiet zone
+  ---
+  duration_ms: 45.4412
+  type: 'test'
+  ...
+# Subtest: Generator failures are sanitized; filenames reject CRLF, quotes and unsafe characters
+ok 6 - Generator failures are sanitized; filenames reject CRLF, quotes and unsafe characters
+  ---
+  duration_ms: 0.466
+  type: 'test'
+  ...
+# Subtest: Database error mapping distinguishes asset_id, token and transaction conflicts
+ok 7 - Database error mapping distinguishes asset_id, token and transaction conflicts
+  ---
+  duration_ms: 0.4153
+  type: 'test'
+  ...
+# Subtest: Repository requires branded authorization and filters scope + soft deletion in both lookups
+ok 8 - Repository requires branded authorization and filters scope + soft deletion in both lookups
+  ---
+  duration_ms: 0.391
+  type: 'test'
+  ...
+# Subtest: Service uses existing scoped asset lookup, never creates missing QR and resolves minimal identifiers
+ok 9 - Service uses existing scoped asset lookup, never creates missing QR and resolves minimal identifiers
+  ---
+  duration_ms: 0.4681
+  type: 'test'
+  ...
+# Subtest: Controller authentication, authorization, error envelope, private headers and binary image disposition
+ok 10 - Controller authentication, authorization, error envelope, private headers and binary image disposition
+  ---
+  duration_ms: 5.7306
+  type: 'test'
+  ...
+# Subtest: Backfill defaults to dry-run, requires approved exact target for writes, rejects unsafe arguments
+ok 11 - Backfill defaults to dry-run, requires approved exact target for writes, rejects unsafe arguments
+  ---
+  duration_ms: 0.7679
+  type: 'test'
+  ...
+# Subtest: Migration \#9 chain preflight requires completed history and matching checksums
+ok 12 - Migration \#9 chain preflight requires completed history and matching checksums
+  ---
+  duration_ms: 5.2988
+  type: 'test'
+  ...
+# Subtest: Backfill dry-run performs no inserts and reports bounded batch errors
+ok 13 - Backfill dry-run performs no inserts and reports bounded batch errors
+  ---
+  duration_ms: 0.395
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 810.9746
+
+# qr-database
+TAP version 13
+# Subtest: QR Migration \#9 upgrades the exact \#8 baseline, preserves data, enforces security, and reruns safely
+    # Subtest: read-only deployer reports only \#9 pending and does not spawn without apply
+    ok 1 - read-only deployer reports only \#9 pending and does not spawn without apply
+      ---
+      duration_ms: 111.6405
+      type: 'test'
+      ...
+    # Subtest: SQL guard rejects incomplete \#8 and atomically leaves no QR table
+    ok 2 - SQL guard rejects incomplete \#8 and atomically leaves no QR table
+      ---
+      duration_ms: 6.362
+      type: 'test'
+      ...
+    # Subtest: all nine migrations deploy; assets unchanged; QR backfill remains separate
+    ok 3 - all nine migrations deploy; assets unchanged; QR backfill remains separate
+      ---
+      duration_ms: 1163.8139
+      type: 'test'
+      ...
+    # Subtest: catalog has identity PK, unique/FK/CHECK, RLS, immutable trigger and invoker function
+    ok 4 - catalog has identity PK, unique/FK/CHECK, RLS, immutable trigger and invoker function
+      ---
+      duration_ms: 2.8969
+      type: 'test'
+      ...
+    # Subtest: PUBLIC, anon and authenticated cannot read/write QR or invoke the insert helper
+    ok 5 - PUBLIC, anon and authenticated cannot read/write QR or invoke the insert helper
+      ---
+      duration_ms: 1.4308
+      type: 'test'
+      ...
+    # Subtest: rerun has no pending migrations and checksum drift is rejected
+    ok 6 - rerun has no pending migrations and checksum drift is rejected
+      ---
+      duration_ms: 955.4582
+      type: 'test'
+      ...
+    # Subtest: preflight rejects catalog drift while history/checksums remain unchanged
+    ok 7 - preflight rejects catalog drift while history/checksums remain unchanged
+      ---
+      duration_ms: 60.7929
+      type: 'test'
+      ...
+    # Subtest: fresh 1-9 deployment matches the upgraded catalog exactly
+    ok 8 - fresh 1-9 deployment matches the upgraded catalog exactly
+      ---
+      duration_ms: 3934.7244
+      type: 'test'
+      ...
+    1..8
+ok 1 - QR Migration \#9 upgrades the exact \#8 baseline, preserves data, enforces security, and reruns safely
+  ---
+  duration_ms: 8204.8468
+  type: 'test'
+  ...
+# Subtest: QR real PostgreSQL transaction, backfill, scope and non-owner security
+    # Subtest: non-owner role has no superuser, bypass, ownership or QR UPDATE/DELETE privileges
+    ok 1 - non-owner role has no superuser, bypass, ownership or QR UPDATE/DELETE privileges
+      ---
+      duration_ms: 6.9945
+      type: 'test'
+      ...
+    # Subtest: asset + QR + history commit atomically, original fields retained and optional metadata returned
+    ok 2 - asset + QR + history commit atomically, original fields retained and optional metadata returned
+      ---
+      duration_ms: 60.8676
+      type: 'test'
+      ...
+    # Subtest: QR insert failure rolls back asset, specifications and audit
+    ok 3 - QR insert failure rolls back asset, specifications and audit
+      ---
+      duration_ms: 26.1124
+      type: 'test'
+      ...
+    # Subtest: QR response mapping failure occurs before commit and rolls back creation
+    ok 4 - QR response mapping failure occurs before commit and rolls back creation
+      ---
+      duration_ms: 13.7338
+      type: 'test'
+      ...
+    # Subtest: asset_id and token uniques, UUID v4 CHECK and foreign key enforced
+    ok 5 - asset_id and token uniques, UUID v4 CHECK and foreign key enforced
+      ---
+      duration_ms: 10.8968
+      type: 'test'
+      ...
+    # Subtest: dry-run does not write; concurrent backfill excludes soft-deleted assets and preserves business rows
+    ok 6 - dry-run does not write; concurrent backfill excludes soft-deleted assets and preserves business rows
+      ---
+      duration_ms: 53.5523
+      type: 'test'
+      ...
+    # Subtest: rerun is idempotent and token collision retries are bounded without masking other errors
+    ok 7 - rerun is idempotent and token collision retries are bounded without masking other errors
+      ---
+      duration_ms: 31.4859
+      type: 'test'
+      ...
+    # Subtest: profile update and repeated PNG/SVG rendering never change UUID
+    ok 8 - profile update and repeated PNG/SVG rendering never change UUID
+      ---
+      duration_ms: 98.8653
+      type: 'test'
+      ...
+    # Subtest: scope changes after asset movement are reflected on the next request
+    ok 9 - scope changes after asset movement are reflected on the next request
+      ---
+      duration_ms: 38.0957
+      type: 'test'
+      ...
+    # Subtest: soft-deleted asset and missing QR return scoped not-found errors without lazy writes
+    ok 10 - soft-deleted asset and missing QR return scoped not-found errors without lazy writes
+      ---
+      duration_ms: 9.9956
+      type: 'test'
+      ...
+    # Subtest: runtime cannot mutate QR links, delete QR or self-grant; no-policy role sees no records
+    ok 11 - runtime cannot mutate QR links, delete QR or self-grant; no-policy role sees no records
+      ---
+      duration_ms: 149.0615
+      type: 'test'
+      ...
+    # Subtest: direct runtime INSERT cannot bypass soft-delete rules, helper preserves existing token
+    ok 12 - direct runtime INSERT cannot bypass soft-delete rules, helper preserves existing token
+      ---
+      duration_ms: 8.0334
+      type: 'test'
+      ...
+    # Subtest: soft-delete committed while backfill waits on asset lock prevents QR issue
+    ok 13 - soft-delete committed while backfill waits on asset lock prevents QR issue
+      ---
+      duration_ms: 99.845
+      type: 'test'
+      ...
+    # Subtest: legacy assets created beyond the backfill watermark are reported and filled on rerun
+    ok 14 - legacy assets created beyond the backfill watermark are reported and filled on rerun
+      ---
+      duration_ms: 16.3943
+      type: 'test'
+      ...
+    1..14
+ok 2 - QR real PostgreSQL transaction, backfill, scope and non-owner security
+  ---
+  duration_ms: 809.5725
+  type: 'test'
+  ...
+1..2
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8307.5755
+
+# qr-http
+TAP version 13
+# Subtest: QR production HTTP integration using real JWT, non-owner PostgreSQL, FR-02 and FR-03
+    # Subtest: POST creates an asset and QR atomically, preserving the FR-01 fields
+    ok 1 - POST creates an asset and QR atomically, preserving the FR-01 fields
+      ---
+      duration_ms: 127.5009
+      type: 'test'
+      ...
+    # Subtest: metadata + scan return matching IDs; Host header cannot control QR URL
+    ok 2 - metadata + scan return matching IDs; Host header cannot control QR URL
+      ---
+      duration_ms: 54.4316
+      type: 'test'
+      ...
+    # Subtest: PNG/SVG downloads, inline display, private headers and reprint stability
+    ok 3 - PNG/SVG downloads, inline display, private headers and reprint stability
+      ---
+      duration_ms: 116.487
+      type: 'test'
+      ...
+    # Subtest: strict UUID/path/query validation returns JSON 400
+    ok 4 - strict UUID/path/query validation returns JSON 400
+      ---
+      duration_ms: 83.8375
+      type: 'test'
+      ...
+    # Subtest: anonymous, invalid and expired JWTs rejected on all new endpoints
+    ok 5 - anonymous, invalid and expired JWTs rejected on all new endpoints
+      ---
+      duration_ms: 32.2706
+      type: 'test'
+      ...
+    # Subtest: pure ADMIN with stale ALL grant is denied; inactive internal user is rejected
+    ok 6 - pure ADMIN with stale ALL grant is denied; inactive internal user is rejected
+      ---
+      duration_ms: 42.3286
+      type: 'test'
+      ...
+    # Subtest: outside scope and missing resources return indistinguishable not-found responses
+    ok 7 - outside scope and missing resources return indistinguishable not-found responses
+      ---
+      duration_ms: 28.2082
+      type: 'test'
+      ...
+    # Subtest: creating without asset.read does not disclose QR metadata; QR still persisted
+    ok 8 - creating without asset.read does not disclose QR metadata; QR still persisted
+      ---
+      duration_ms: 29.495
+      type: 'test'
+      ...
+    # Subtest: POST rejects client QR fields and duplicate asset code; QR failure rolls back over HTTP
+    ok 9 - POST rejects client QR fields and duplicate asset code; QR failure rolls back over HTTP
+      ---
+      duration_ms: 49.6832
+      type: 'test'
+      ...
+    # Subtest: FR-02 allocation and handover preserve UUID and give custodian SELF access
+    ok 10 - FR-02 allocation and handover preserve UUID and give custodian SELF access
+      ---
+      duration_ms: 175.3138
+      type: 'test'
+      ...
+    # Subtest: FR-03 transfer preserves token; former custodian loses scope immediately after receipt
+    ok 11 - FR-03 transfer preserves token; former custodian loses scope immediately after receipt
+      ---
+      duration_ms: 180.9934
+      type: 'test'
+      ...
+    # Subtest: FR-03 location change and recovery preserve UUID
+    ok 12 - FR-03 location change and recovery preserve UUID
+      ---
+      duration_ms: 187.4009
+      type: 'test'
+      ...
+    # Subtest: soft-deleted asset, missing QR and revoked grants produce expected safe errors
+    ok 13 - soft-deleted asset, missing QR and revoked grants produce expected safe errors
+      ---
+      duration_ms: 61.0076
+      type: 'test'
+      ...
+    1..13
+ok 1 - QR production HTTP integration using real JWT, non-owner PostgreSQL, FR-02 and FR-03
+  ---
+  duration_ms: 11412.1959
+  type: 'test'
+  ...
+1..1
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11534.9225
+
+# qr-authorization
+TAP version 13
+# Subtest: Asset QR authorization HTTP matrix: independent permissions, intersected scopes, creation and resolve
+    # Subtest: QR-AUTH-01 unauthenticated metadata and image
+    ok 1 - QR-AUTH-01 unauthenticated metadata and image
+      ---
+      duration_ms: 22.3677
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-02 asset.read without asset.qr.read
+    ok 2 - QR-AUTH-02 asset.read without asset.qr.read
+      ---
+      duration_ms: 35.6251
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-03 asset.qr.read without asset.read
+    ok 3 - QR-AUTH-03 asset.qr.read without asset.read
+      ---
+      duration_ms: 30.076
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-04 both permissions and both scopes, real PNG/SVG
+    ok 4 - QR-AUTH-04 both permissions and both scopes, real PNG/SVG
+      ---
+      duration_ms: 88.3589
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-05 outside asset.read scope
+    ok 5 - QR-AUTH-05 outside asset.read scope
+      ---
+      duration_ms: 35.9033
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-06 outside asset.qr.read scope
+    ok 6 - QR-AUTH-06 outside asset.qr.read scope
+      ---
+      duration_ms: 35.0174
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-07 disjoint permission scopes never form OR
+    ok 7 - QR-AUTH-07 disjoint permission scopes never form OR
+      ---
+      duration_ms: 70.5039
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-08 NVKT read and stale QR grant cannot access labels
+    ok 8 - QR-AUTH-08 NVKT read and stale QR grant cannot access labels
+      ---
+      duration_ms: 26.5461
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-09 NPT resolves own asset without label permission
+    ok 9 - QR-AUTH-09 NPT resolves own asset without label permission
+      ---
+      duration_ms: 35.584
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-10 NQL resolve outside current scope
+    ok 10 - QR-AUTH-10 NQL resolve outside current scope
+      ---
+      duration_ms: 10.1627
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-11 pure ADMIN stale ALL is denied
+    ok 11 - QR-AUTH-11 pure ADMIN stale ALL is denied
+      ---
+      duration_ms: 41.0749
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-12 ADMIN plus NVQLTS uses only the valid role scope
+    ok 12 - QR-AUTH-12 ADMIN plus NVQLTS uses only the valid role scope
+      ---
+      duration_ms: 124.8776
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-13 revoke QR after login applies on next request; resolve remains allowed
+    ok 13 - QR-AUTH-13 revoke QR after login applies on next request; resolve remains allowed
+      ---
+      duration_ms: 105.9076
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-14 actual transfer receipt moves asset outside QR scope without changing UUID
+    ok 14 - QR-AUTH-14 actual transfer receipt moves asset outside QR scope without changing UUID
+      ---
+      duration_ms: 256.8996
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-15 soft-deleted asset is hidden even with both permissions
+    ok 15 - QR-AUTH-15 soft-deleted asset is hidden even with both permissions
+      ---
+      duration_ms: 31.2216
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-16 create-only commits QR but omits metadata
+    ok 16 - QR-AUTH-16 create-only commits QR but omits metadata
+      ---
+      duration_ms: 23.8077
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-17 create plus asset.read without QR permission omits metadata
+    ok 17 - QR-AUTH-17 create plus asset.read without QR permission omits metadata
+      ---
+      duration_ms: 27.5807
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-18 creation with both read permissions and matching scopes returns metadata
+    ok 18 - QR-AUTH-18 creation with both read permissions and matching scopes returns metadata
+      ---
+      duration_ms: 20.9086
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-19 full permissions but QR scope misses new unassigned asset still returns 201 without metadata
+    ok 19 - QR-AUTH-19 full permissions but QR scope misses new unassigned asset still returns 201 without metadata
+      ---
+      duration_ms: 36.3128
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-20 scan works for valid NVQLTS/NVKT/NPT/NQL asset.read without asset.qr.read
+    ok 20 - QR-AUTH-20 scan works for valid NVQLTS/NVKT/NPT/NQL asset.read without asset.qr.read
+      ---
+      duration_ms: 48.9685
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-21 disabled user with both permissions gets 401 on direct metadata/image
+    ok 21 - QR-AUTH-21 disabled user with both permissions gets 401 on direct metadata/image
+      ---
+      duration_ms: 30.6076
+      type: 'test'
+      ...
+    # Subtest: QR-AUTH-22 profile detail/list never returns QR metadata for either privileged or ordinary reader
+    ok 22 - QR-AUTH-22 profile detail/list never returns QR metadata for either privileged or ordinary reader
+      ---
+      duration_ms: 52.6176
+      type: 'test'
+      ...
+    1..22
+ok 1 - Asset QR authorization HTTP matrix: independent permissions, intersected scopes, creation and resolve
+  ---
+  duration_ms: 2440.1715
+  type: 'test'
+  ...
+# Subtest: QR permission provisioning, inventory and creation are isolated, idempotent and non-owner enforced
+    # Subtest: declaration is not an actual grant; provisioning one LOCATION grant is idempotent and preserves all old rows
+    ok 1 - declaration is not an actual grant; provisioning one LOCATION grant is idempotent and preserves all old rows
+      ---
+      duration_ms: 211.8253
+      type: 'test'
+      ...
+    # Subtest: runtime intersection, revocation and permission scope targets are evaluated on every request
+    ok 2 - runtime intersection, revocation and permission scope targets are evaluated on every request
+      ---
+      duration_ms: 61.4829
+      type: 'test'
+      ...
+    # Subtest: create succeeds without label rights or when label scope misses, even with no image origin configured
+    ok 3 - create succeeds without label rights or when label scope misses, even with no image origin configured
+      ---
+      duration_ms: 59.6514
+      type: 'test'
+      ...
+    1..3
+ok 2 - QR permission provisioning, inventory and creation are isolated, idempotent and non-owner enforced
+  ---
+  duration_ms: 466.4396
+  type: 'test'
+  ...
+# Subtest: QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03
+ok 3 - QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03
+  ---
+  duration_ms: 3.1743
+  type: 'test'
+  ...
+# Subtest: metadata policy checks the two independent permissions and applies intersection of compiled scopes
+ok 4 - metadata policy checks the two independent permissions and applies intersection of compiled scopes
+  ---
+  duration_ms: 9.5764
+  type: 'test'
+  ...
+# Subtest: different permission scope dimensions and trees intersect on the current asset
+ok 5 - different permission scope dimensions and trees intersect on the current asset
+  ---
+  duration_ms: 0.7401
+  type: 'test'
+  ...
+# Subtest: missing, disallowed role, invalid target and unresolved grants fail closed without scope fallback
+ok 6 - missing, disallowed role, invalid target and unresolved grants fail closed without scope fallback
+  ---
+  duration_ms: 0.8373
+  type: 'test'
+  ...
+# Subtest: dual ADMIN plus valid NVQLTS grants never incorporates stale ADMIN ALL
+ok 7 - dual ADMIN plus valid NVQLTS grants never incorporates stale ADMIN ALL
+  ---
+  duration_ms: 0.4164
+  type: 'test'
+  ...
+# Subtest: resolve remains asset.read-only while rejected label access never invokes metadata/image service
+ok 8 - resolve remains asset.read-only while rejected label access never invokes metadata/image service
+  ---
+  duration_ms: 4.1908
+  type: 'test'
+  ...
+# Subtest: provisioning and inventory share the new ceiling and never infer an actual grant from declaration
+ok 9 - provisioning and inventory share the new ceiling and never infer an actual grant from declaration
+  ---
+  duration_ms: 1.9074
+  type: 'test'
+  ...
+1..9
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2576.091
+
+# qr-ba-retired
+TAP version 13
+# Subtest: G1GO-90 BA decisions: RETIRED lookup, labels, 05.4 integration and business boundaries
+    # Subtest: BA04-01 transition to RETIRED preserves existing UUID and QR row
+    ok 1 - BA04-01 transition to RETIRED preserves existing UUID and QR row
+      ---
+      duration_ms: 10.8116
+      type: 'test'
+      ...
+    # Subtest: BA04-02 and BA02 RETIRED resolve 200 then FR01 by assetId supplies 05.4 basic information
+    ok 2 - BA04-02 and BA02 RETIRED resolve 200 then FR01 by assetId supplies 05.4 basic information
+      ---
+      duration_ms: 35.0217
+      type: 'test'
+      ...
+    # Subtest: BA04-03 RETIRED outside current scope returns 404 for resolve and labels
+    ok 3 - BA04-03 RETIRED outside current scope returns 404 for resolve and labels
+      ---
+      duration_ms: 63.1562
+      type: 'test'
+      ...
+    # Subtest: BA04-04 RETIRED without asset.read returns 403 even with label permission
+    ok 4 - BA04-04 RETIRED without asset.read returns 403 even with label permission
+      ---
+      duration_ms: 22.2793
+      type: 'test'
+      ...
+    # Subtest: BA04-05 RETIRED metadata and actual PNG/SVG succeed with both permissions; reprint never changes QR
+    ok 5 - BA04-05 RETIRED metadata and actual PNG/SVG succeed with both permissions; reprint never changes QR
+      ---
+      duration_ms: 73.7033
+      type: 'test'
+      ...
+    # Subtest: BA04-06 missing QR on RETIRED is not created by scan, metadata or image
+    ok 6 - BA04-06 missing QR on RETIRED is not created by scan, metadata or image
+      ---
+      duration_ms: 49.8358
+      type: 'test'
+      ...
+    # Subtest: BA04-07 scan grants no FR02/FR03 rights and UUID is not a Bearer access token
+    ok 7 - BA04-07 scan grants no FR02/FR03 rights and UUID is not a Bearer access token
+      ---
+      duration_ms: 32.56
+      type: 'test'
+      ...
+    # Subtest: BA04-08 soft-deleted RETIRED is 404 even with both permissions and never rotates UUID
+    ok 8 - BA04-08 soft-deleted RETIRED is 404 even with both permissions and never rotates UUID
+      ---
+      duration_ms: 48.9572
+      type: 'test'
+      ...
+    1..8
+ok 1 - G1GO-90 BA decisions: RETIRED lookup, labels, 05.4 integration and business boundaries
+  ---
+  duration_ms: 1327.6555
+  type: 'test'
+  ...
+1..1
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1449.6836
+
+# existing-profile-regression
+TAP version 13
+# Subtest: Local proposed profile preflight and backfill enforce history, structure and role policies without changing production gate
+ok 1 - Local proposed profile preflight and backfill enforce history, structure and role policies without changing production gate
+  ---
+  duration_ms: 216.2687
+  type: 'test'
+  ...
+# Subtest: Proposed runtime profile: least privilege, separate tooling and unchanged catalog gate
+    # Subtest: manifest matches exact proposed policies, role ceilings, column/sequence/function ACLs and structural baseline
+    ok 1 - manifest matches exact proposed policies, role ceilings, column/sequence/function ACLs and structural baseline
+      ---
+      duration_ms: 61.0254
+      type: 'test'
+      ...
+    # Subtest: runtime cannot own tables, inherit roles, create schema/tables/temp tables or administer roles
+    ok 2 - runtime cannot own tables, inherit roles, create schema/tables/temp tables or administer roles
+      ---
+      duration_ms: 42.6664
+      type: 'test'
+      ...
+    # Subtest: FOR SHARE works on every RBAC table and users; UPDATE id=id and all RBAC DML are denied
+    ok 3 - FOR SHARE works on every RBAC table and users; UPDATE id=id and all RBAC DML are denied
+      ---
+      duration_ms: 34.1347
+      type: 'test'
+      ...
+    # Subtest: anon/authenticated cannot SELECT, INSERT, UPDATE, DELETE, TRUNCATE or call QR helper
+    ok 4 - anon/authenticated cannot SELECT, INSERT, UPDATE, DELETE, TRUNCATE or call QR helper
+      ---
+      duration_ms: 35.2498
+      type: 'test'
+      ...
+    # Subtest: dedicated provisioner links identity, provisions only approved LOCATION QR, reruns without duplicates and cannot write assets
+    ok 5 - dedicated provisioner links identity, provisions only approved LOCATION QR, reruns without duplicates and cannot write assets
+      ---
+      duration_ms: 106.2811
+      type: 'test'
+      ...
+    # Subtest: dedicated backfill dry-run/apply/rerun preserves business rows and never gains asset/RBAC write privileges
+    ok 6 - dedicated backfill dry-run/apply/rerun preserves business rows and never gains asset/RBAC write privileges
+      ---
+      duration_ms: 57.7439
+      type: 'test'
+      ...
+    # Subtest: existing production preflight still refuses proposed RLS; it is never auto-approved
+    ok 7 - existing production preflight still refuses proposed RLS; it is never auto-approved
+      ---
+      duration_ms: 17.4408
+      type: 'test'
+      ...
+    # Subtest: proposed verifier detects extra policies and sequence privileges, then returns to original manifest
+    ok 8 - proposed verifier detects extra policies and sequence privileges, then returns to original manifest
+      ---
+      duration_ms: 56.5518
+      type: 'test'
+      ...
+    1..8
+ok 2 - Proposed runtime profile: least privilege, separate tooling and unchanged catalog gate
+  ---
+  duration_ms: 521.965
+  type: 'test'
+  ...
+1..2
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1081.6803

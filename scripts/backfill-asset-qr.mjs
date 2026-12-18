@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { resolveDeploymentTarget, DeploymentSafetyError, safeFailureMessage } from '../prisma/deployment-safety.mjs';
 import { inspectQrHistory, loadQrMigrationPlan } from '../prisma/qr-deployment-safety.mjs';
 import { approvedQrCatalogCheck } from '../prisma/qr-runtime-profile.mjs';
+import { BACKFILL_PROFILE, scopedBackfillCatalogCheck, scopedAssetFilter } from '../prisma/qr-backfill-profile.mjs';
 
 export function resolveBackfillOptions(env, args = []) {
   if (args.some(arg => arg !== '--apply' && arg !== '--dry-run') || new Set(args).size !== args.length || args.length > 1)
@@ -26,10 +27,11 @@ export async function qrBackfillStats(db) {
   return row;
 }
 
-export async function backfillAssetQr(db, { apply = false, batchSize = 100, generateToken = randomUUID } = {}) {
+export async function backfillAssetQr(db, { apply = false, batchSize = 100, generateToken = randomUUID, assetIds } = {}) {
   if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1000)
     throw new DeploymentSafetyError('BATCH_INVALID', 'Batch size must be between 1 and 1000.');
   const before = await qrBackfillStats(db);
+  const assetFilter=scopedAssetFilter(assetIds);
   let inserted = 0, errors = 0, lastId = 0n;
   if (apply) {
     // Bounded keyset traversal: no infinite retries and no recurring failed rows.
@@ -38,6 +40,7 @@ export async function backfillAssetQr(db, { apply = false, batchSize = 100, gene
       const rows = await db.$queryRaw`SELECT a.id FROM public.assets a
         WHERE a.id > ${lastId} AND a.id <= ${limit.id} AND a.deleted_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM public.asset_qr_codes q WHERE q.asset_id = a.id)
+          ${assetFilter}
         ORDER BY a.id LIMIT ${batchSize}`;
       if (!rows.length) break;
       for (const row of rows) {
@@ -68,6 +71,9 @@ export async function backfillAssetQr(db, { apply = false, batchSize = 100, gene
 
 export async function runBackfill({ env = process.env, args = process.argv.slice(2), ClientClass, log = console.log } = {}) {
   const { target, apply } = resolveBackfillOptions(env, args);
+  const scoped = env.ASSET_QR_SECURITY_PROFILE===BACKFILL_PROFILE ? scopedBackfillCatalogCheck(env,target) : null;
+  if(scoped&&env.ASSET_QR_MIGRATION_SCOPE)
+    throw new DeploymentSafetyError('QR_SCOPE_CONFLICT','Scoped backfill cannot be combined with a migration scope.');
   const plan = loadQrMigrationPlan(fileURLToPath(new URL('../', import.meta.url)));
   const Client = ClientClass ?? (await import('@prisma/client')).PrismaClient;
   const db = new Client({ datasourceUrl: target.connectionString, log: [] });
@@ -78,9 +84,9 @@ export async function runBackfill({ env = process.env, args = process.argv.slice
       const [identity] = await tx.$queryRaw`SELECT current_database() AS name`;
       if (identity?.name !== target.database)
         throw new DeploymentSafetyError('CONNECTED_TARGET_MISMATCH', 'Connected database differs from the confirmed target.');
-      await inspectQrHistory(tx, plan, true, approvedQrCatalogCheck(env));
+      await inspectQrHistory(tx, plan, true, scoped?.check??approvedQrCatalogCheck(env));
     }, { isolationLevel: 'RepeatableRead', timeout: 45000 });
-    const result = apply ? await backfillAssetQr(db, { apply }) : await db.$transaction(async tx => {
+    const result = apply ? await backfillAssetQr(db, { apply,assetIds:scoped?.approval.assetIds }) : await db.$transaction(async tx => {
       await tx.$executeRaw`SET TRANSACTION READ ONLY`;
       return backfillAssetQr(tx);
     });

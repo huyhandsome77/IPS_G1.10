@@ -1,0 +1,105 @@
+{
+  "capturedAt": "2026-12-18T17:09:45.342Z",
+  "status": "BACKFILL_COMPLETED_DATABASE_AND_API_VERIFIED",
+  "sharedDatabaseWrites": true,
+  "backfillApplyInvoked": false,
+  "scopedProfileTests": {
+    "pass": 24,
+    "fail": 0,
+    "skipped": 0,
+    "log": "tests.txt"
+  },
+  "qrRegression": {
+    "pass": 94,
+    "fail": 0,
+    "skipped": 0,
+    "log": "qr-regression.txt"
+  },
+  "existingProfileRegression": {
+    "pass": 10,
+    "fail": 0,
+    "skipped": 0,
+    "includedInLog": "qr-regression.txt"
+  },
+  "runtimeProfileRegression": {
+    "pass": 22,
+    "fail": 0,
+    "skipped": 0,
+    "log": "runtime-profile-regression.txt"
+  },
+  "lint": {
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 0
+  },
+  "earlierRegressionAttempt": {
+    "qrUnitPass": 13,
+    "qrDatabasePass": 22,
+    "qrDatabaseFail": 2,
+    "skipped": 0,
+    "reason": "A watermark test wrapper requires the original tagged query call shape. Restored the tagged query while retaining the bound ID filter; original tests/assertions unchanged. Final complete regression passed.",
+    "rawLogs": "ignored local archive/scoped-backfill-rehearsal-raw"
+  },
+  "historicalMigrationsUnchanged": true,
+  "profileSha256": "a0439521cca1ef1972ab50e5a19a43434cd482d00f9ee81b9e441d095a1709cf",
+  "sqlSha256": "ab5c06e77df25ff9e02c959dbe86037fbec1ad149ac0d0dfb634937ee876f9cd",
+  "pendingApprovalFile": "docs/security/qr-backfill-profile-v1-review/approval.pending.json",
+  "remaining": [
+    "Implement authenticated /qr/[token] and the 05.4 result flow; current HTTPS route is 404 because the FE page is absent",
+    "SEC-03/DEP-01/DB-03 and full runtime/FE/domain/printer deployment readiness remain unchanged"
+  ],
+  "sharedWriteScope": "Agent applied approved grants/policies only; user subsequently inserted 11 QR records via the guarded backfill CLI.",
+  "approval": "USER_APPROVED_BACKFILL_PROFILE",
+  "roleSql": "ROLE_SQL_APPLIED_VERIFIED",
+  "roleApplyEvidence": "role-apply.json",
+  "executionPreference": "User chose to run the backfill in their own existing PowerShell terminal; no local credential export requested further.",
+  "apiPostmanOffline": {
+    "pass": 37,
+    "fail": 0,
+    "skipped": 0,
+    "log": "api-docs-check.txt"
+  },
+  "verification": "verification.json",
+  "updatedAt": "2026-12-18T17:34:56.553Z",
+  "userExecutionEvidence": "user-execution.json",
+  "postApplyVerificationEvidence": "post-apply-verification.json",
+  "dedicatedConnectionVerifiedByAgent": false,
+  "dedicatedConnectionVerificationSource": "User-reported successful guarded CLI dry-run/apply/rerun; no agent backfill connection used",
+  "dedicatedDryRunExecutedByUser": true,
+  "agentBackfillApplyInvoked": false,
+  "database": {
+    "canonicalHistoryAndCatalogPass": true,
+    "active_assets": 11,
+    "with_qr": 11,
+    "missing": 0,
+    "qr_rows": 11,
+    "distinct_assets": 11,
+    "distinct_tokens": 11,
+    "soft_deleted_qr": 0
+  },
+  "apiChecks": [
+    {
+      "route": "/api/assets/93/qr",
+      "status": 200
+    },
+    {
+      "route": "/api/assets/93/qr/image?format=png",
+      "status": 200
+    },
+    {
+      "route": "/api/assets/93/qr/image?format=svg",
+      "status": 200
+    },
+    {
+      "route": "/api/qr/{token}",
+      "status": 200
+    },
+    {
+      "route": "/api/assets/93",
+      "status": 200
+    }
+  ],
+  "localHttpsTransportAvailable": true,
+  "qrFrontendImplemented": false,
+  "commitReview": "commit-review.json"
+}

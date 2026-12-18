@@ -1,8 +1,12 @@
 # Phạm vi kiểm thử mã QR tài sản — Sprint 5
 
-Kết quả thực chạy mới nhất ngày 18/12: **94 QR tests PASS, 0 FAIL, 0 SKIP**, [evidence chạy lại](../reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T16-40-14-944Z/summary.json). Ghi riêng **22 profile**, **10 hồi quy profile** và **10 schema-only** đều PASS/0 FAIL/0 SKIP; không cộng vào 94 tests nghiệp vụ. **Migration #9 đã áp dụng/kiểm chứng trên Supabase**, dữ liệu 17 bảng cũ giữ nguyên, chưa backfill/runtime cutover, theo yêu cầu chỉ schema và miễn backup của người dùng. [Evidence apply](../reports/evidence/SPRINT-5-MIGRATION9-SUPABASE-APPLY-2026-12-18T14-05-44-251Z/README.md). [Readiness](../reports/SPRINT-5-FINAL-READINESS-REVIEW.md) phân biệt DDL đã hoàn tất với full rollout còn blockers. BA/FE/domain/printer approval giữ nguyên.
+Baseline ngày 18/12: **94 QR tests PASS, 0 FAIL, 0 SKIP**, [evidence](../reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T16-40-14-944Z/summary.json). Ghi riêng **22 profile**, **10 hồi quy profile** và **10 schema-only** đều PASS/0 FAIL/0 SKIP; không cộng vào 94 tests nghiệp vụ. Migration #9 đã áp dụng trên Supabase theo phạm vi chỉ schema/miễn backup riêng; backfill 11 tài sản hoàn tất sau đó theo phê duyệt riêng, như kết quả mới bên dưới. Full runtime cutover chưa thực hiện. [Readiness](../reports/SPRINT-5-FINAL-READINESS-REVIEW.md) phân biệt các phạm vi; BA/FE/domain/printer approval giữ nguyên.
 
 ## Ma trận kiểm thử
+
+Cập nhật backfill riêng ngày 19/12: **24 tests mới PASS/0 FAIL/0 SKIP**, chạy lại **94 QR + 22 runtime-profile + 10 hồi quy PASS/0 FAIL/0 SKIP**. [Evidence](../reports/evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/summary.json) ghi riêng ngoài 94; không phải dry-run/apply PASS trên Supabase. Không đổi các test/assertions QR cũ.
+
+Sau đó người dùng chạy shared dry-run/apply/rerun thành công (11/0 inserts). [Xác minh độc lập](../reports/evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/post-apply-verification.json): đủ 11 QR, không trùng, metadata/PNG/SVG/resolve/hồ sơ 93 HTTP 200, GET giữ UUID/dữ liệu. Đây là kiểm tra live API, không cộng vào 94 TAP tests; HTTPS local chưa chạy nên không chứng nhận mở URL/quét end-to-end.
 
 | Nhóm | Bộ kiểm thử | Nội dung đã kiểm chứng |
 | --- | --- | --- |
@@ -11,6 +15,7 @@ Kết quả thực chạy mới nhất ngày 18/12: **94 QR tests PASS, 0 FAIL, 
 | Xử lý lỗi | `qr.unit.test.mjs`, `http.test.mjs` | Phân biệt trùng asset/token; SQLSTATE; xung đột giao dịch; dịch vụ không khả dụng; JSON lỗi |
 | Migration | `migration.test.mjs` | Fresh 1–9, nâng 8→9; guard #8; chỉ đọc; giữ dữ liệu; identity/FK/CHECK/unique/RLS/INVOKER; chạy lại/checksum/catalog drift |
 | Profile bảo mật đã được chọn | `approved-profile.test.mjs` — ghi riêng ngoài 94 | Phê duyệt ghim hash, SQL chỉ sinh file và ràng buộc đích; preflight #8 với 48 policies; real guarded deploy #9 bằng dedicated non-owner/NOBYPASSRLS; chuẩn hóa #9 với 52 policies; chặn lệch RLS/owner/grants/membership/schema grant option/hàm/history |
+| Profile hẹp cho backfill, đã duyệt riêng tác vụ | `backfill-profile.test.mjs` — ghi riêng ngoài 94 | Chặn approval PENDING/sai hash/target/origin/risk, SQL giữ owner/grant cũ và policy khác nghĩa; canonical history/catalog; role không owner/bypass; chặn quyền thừa/membership/PUBLIC; dry-run/apply/rerun thật trên DB cô lập; bound IDs, soft-delete, RETIRED, giữ UUID/dữ liệu/sequence/security cũ. Shared đã chạy bởi người dùng; output và xác minh READ ONLY/API ghi riêng |
 | Chỉ migrate schema, bảo toàn trạng thái cũ | `schema-only.test.mjs` — ghi riêng ngoài 94 | Scope tường minh, không trộn runtime cutover; cấu trúc/history/checksum/RLS canonical; real guarded deploy #9; hash dữ liệu/sequence/ACL/policies 17 bảng trước–sau; client-deny QR; QR rỗng; chặn schema drift và thay đổi ACL cũ |
 | Giao dịch | `postgres.test.mjs`, `http.test.mjs` | Hồ sơ + QR + thông số + lịch sử nguyên tử; lỗi QR/dựng phản hồi hoàn tác; giữ trường hồ sơ hiện có |
 | Bổ sung QR | `postgres.test.mjs`, `qr.unit.test.mjs` | Chỉ tài sản chưa xóa mềm/thiếu QR; không sửa dữ liệu nghiệp vụ; hai tiến trình đồng thời; chạy lại; chỉ thử lại trùng token tối đa 3 lần |

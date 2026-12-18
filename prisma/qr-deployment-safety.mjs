@@ -21,7 +21,8 @@ export function loadQrMigrationPlan(root) {
     throw new DeploymentSafetyError('PROVIDER_MISMATCH', 'Expected PostgreSQL migration provider.');
   const files = ['prisma/schema.prisma', 'prisma/migrations/migration_lock.toml', 'package.json', 'package-lock.json', 'prisma/qr-catalog-manifest.json',
     'prisma/qr-runtime-profile.mjs', 'docs/security/qr-runtime-profile-v1.json', 'docs/security/qr-runtime-profile-v1.approval.json',
-    'scripts/inspect-database-security-profile.mjs', 'prisma/qr-schema-only.mjs', 'docs/security/qr-migration9-schema-only-decision.json'];
+    'scripts/inspect-database-security-profile.mjs', 'prisma/qr-schema-only.mjs', 'docs/security/qr-migration9-schema-only-decision.json',
+    'prisma/qr-backfill-profile.mjs', 'docs/security/qr-backfill-profile-v1.json'];
   const snapshots = Object.fromEntries(files.map(name => [name, createHash('sha256').update(readFileSync(join(root, name))).digest('hex')]));
   return { names, checksums, snapshots };
 }

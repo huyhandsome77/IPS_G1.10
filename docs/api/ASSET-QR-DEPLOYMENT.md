@@ -1,10 +1,10 @@
 # Hướng dẫn triển khai mã QR tài sản — PA1
 
-**Hiện tại:** Migration #9 đã áp dụng/kiểm chứng trên Supabase (schema-only, backup được miễn riêng cho DDL). 17 bảng cũ/11 tài sản giữ nguyên, QR chưa backfill. Lần dry-run mới nhất người dùng chạy dừng ở `QR_SECURITY_PROFILE_DRIFT`; full runtime profile chưa triển khai. Không chạy lại migration hoặc dùng schema-only để vượt gate backfill.
+**Hiện tại:** Migration #9 và backfill 11 tài sản đã hoàn tất trên Supabase. Người dùng chạy dry-run → apply (`inserted=11`) → rerun (`inserted=0`), errors/missingAfter=0. Kiểm tra READ ONLY độc lập xác nhận 11/11 có QR, UUID/asset_id không trùng; metadata/PNG/SVG/resolve và hồ sơ tài sản 93 trả 200 qua HTTP local. [Kết quả xác minh](../reports/evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/post-apply-verification.json). Full runtime profile chưa triển khai; không chạy lại migration hoặc dùng schema-only để vượt gate backfill.
 
 Người dùng cho phép commit/push lưu tiến độ và xử lý backfill sau. SEC-03, DEP-01, DB-03 vẫn BLOCKED; xem [readiness và quyết định cần duyệt](../reports/SPRINT-5-FINAL-READINESS-REVIEW.md), [evidence](../reports/evidence/README.md). Quyết định BA không tự là FE/deployment approval.
 
-**Local HTTPS:** đã chọn `https://localhost:3000` chỉ cho máy hiện tại. Dừng HTTP server chiếm port 3000 rồi chạy `npm run dev:https` và đăng nhập lại trên HTTPS; không tự cài CA hoặc chứng nhận HTTPS server đã chạy. Domain production/tem 50 × 40 mm/camera/printer chưa được duyệt.
+**Local HTTPS:** đã chọn `https://localhost:3000` chỉ cho máy hiện tại. Kiểm tra trước commit xác nhận HTTPS `/login` trả 200 với certificate development; trang FE `/qr/[token]` chưa triển khai nên link QR trả 404. Khi cần khởi động HTTPS dùng `npm run dev:https`; không tự cài CA hoặc phê duyệt certificate production. Domain production/tem 50 × 40 mm/camera/printer chưa được duyệt.
 
 ## 1. Điều kiện trước triển khai
 
@@ -87,6 +87,35 @@ Kiểm kê quyền trước/sau; cấp `asset.qr.read` theo từng tài khoản 
 4. Bổ sung QR cho dữ liệu cũ, kiểm tra đủ và chạy lại không tạo thêm. Chỉ bật lại worker/import đã tích hợp tự động tạo QR. Tài sản tạo sau mốc ID đầu lượt có thể làm `missingAfter>0`; phải loại nguồn gây thiếu rồi chạy lại, không lặp vô hạn để che lỗi triển khai.
 
 ## 5. Bổ sung mã QR có kiểm soát
+
+<a id="profile-backfill-rieng"></a>
+
+### Profile riêng cho tác vụ backfill — đã hoàn tất 11 tài sản
+
+Đã hiện thực `ips-qr-backfill/1.0.0` cho riêng script backfill, không thay profile runtime. Người dùng đã duyệt SQL và ngoại lệ cho đúng 11 tài sản; [quyết định đã duyệt](../security/qr-backfill-profile-v1-review/approval.json) ghim hash [đặc tả](../security/qr-backfill-profile-v1.json), [SQL](../security/qr-backfill-profile-v1-review/backfill-role.sql) và đích. SQL quyền/RLS áp dụng/kiểm chứng lúc 17:13 UTC 18/12 (00:13 ngày 19/12 địa phương), giữ dữ liệu/sequence/quyền khác của 17 bảng cũ; [kết quả trước backfill](../reports/evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/role-apply.json) khi đó QR còn 0 dòng. Sau đó người dùng tự chạy và cung cấp [kết quả 11 inserts, rerun 0 inserts](../reports/evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/user-execution.json); agent chỉ xác minh dữ liệu/API, không chạy backfill thay người dùng.
+
+Mẫu [approval.pending.json](../security/qr-backfill-profile-v1-review/approval.pending.json), status PENDING trong đặc tả gốc và header SQL review giữ nguyên để đối chiếu; không dùng chúng làm phê duyệt thực thi. File quyết định riêng ở trên mới ghi nhận phê duyệt thực tế, không phải deployment approval.
+
+SQL chỉ cấp quyền cho `ips_qr_backfill_v1`: CONNECT/USAGE, SELECT tài sản/QR/lịch sử migration, UPDATE(id) để khóa tài sản, INSERT QR, USAGE sequence và EXECUTE helper INVOKER; thêm/kiểm tra 5 policies của role (policy đọc lịch sử đã có sẽ được giữ nguyên nếu khớp). Không đổi owner, schema/migrations, quyền các role khác hoặc dữ liệu nghiệp vụ; policy có sẵn khác nghĩa thì dừng, không ghi đè.
+
+Các ngoại lệ **đã được người dùng duyệt riêng cho tác vụ này**: giữ TEMPORARY thừa hưởng PUBLIC; SELECT sẵn có trên hai view của extension pg_stat_statements; PUBLIC EXECUTE trên trigger/event_trigger functions; membership một chiều cho administrator đã nêu tên. Không cấp mới các quyền PUBLIC này, không thu hồi PUBLIC/global ACL để làm xanh. Profile kiểm tra extension membership của view và chặn các grant khác; đây không phải chứng nhận SQL sandbox. [PostgreSQL mô tả PUBLIC và TEMPORARY](https://www.postgresql.org/docs/17/ddl-priv.html).
+
+Quyết định ghi nhận chấp nhận trạng thái runtime/tooling hiện hữu **chỉ cho backfill**, không đóng SEC-03/DEP-01/DB-03 hoặc cho phép release. Thiếu quyết định hợp lệ thì CLI trả `BACKFILL_PROFILE_NOT_APPROVED`, kể cả có approval apply cũ. Không tự đổi status/các cờ trong mẫu thành đã duyệt.
+
+Không cần áp dụng lại SQL hoặc backfill. Các lệnh dưới giữ để đối chiếu/chạy thử trong terminal có `ASSET_QR_BACKFILL_DATABASE_URL` của role chuyên dụng; trạng thái hiện tại mong đợi `alreadyHasQr=11`, `missing=0`. Scope chỉ 11 IDs đã duyệt, không tự mở rộng cho tài sản thiếu QR mới ngoài danh sách.
+
+```powershell
+$env:DB_MIGRATION_ALLOWED_DB_USER = 'ips_qr_backfill_v1.xabzqahpuaocmeudmegw'
+$env:ASSET_QR_SECURITY_PROFILE = 'ips-qr-backfill/1.0.0'
+$env:ASSET_QR_BACKFILL_PROFILE_APPROVAL = 'docs/security/qr-backfill-profile-v1-review/approval.json'
+$env:ASSET_QR_BASE_URL = 'https://localhost:3000'
+Remove-Item Env:ASSET_QR_MIGRATION_SCOPE -ErrorAction SilentlyContinue
+node --env-file=.env scripts/backfill-asset-qr.mjs --dry-run
+```
+
+Vẫn cần URL/tuple riêng bên dưới. Approval ghim profile hash, endpoint/user, origin HTTPS và đúng 11 IDs `64–69, 90–94`. CLI kiểm tra canonical catalog/history #9 và capability/RLS của role thật, chặn tài sản thiếu QR ngoài danh sách; apply chỉ truy vấn các ID được duyệt. Tài sản mới được tạo QR qua POST hiện hữu; không thêm cron/startup/GET tự backfill.
+
+[24 tests profile mới](../reports/evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/summary.json), 94 QR tests, 22 runtime-profile và 10 hồi quy đều PASS/0 FAIL/0 SKIP trên PostgreSQL cô lập; lint thay đổi 0 errors/warnings. Dry-run/apply/rerun shared được ghi nhận từ output người dùng; kiểm tra READ ONLY/API độc lập xác nhận đủ QR, không trùng, PNG 512 × 512, SVG hợp lệ, resolve minimal đúng assetId 93 và GET không đổi UUID/dữ liệu. Tại lần xác minh API, server còn HTTP (HTTPS EPROTO); trước commit, HTTPS `/login` đã trả 200 nhưng thiếu trang FE `/qr/[token]` nên link QR còn 404. Cần trang xử lý đăng nhập/quay lại → resolve bằng asset.read → hồ sơ assetId → màn hình 05.4 → Xem chi tiết. Không biến Backend PASS thành FE/máy in hoặc deployment readiness.
 
 Dùng URL riêng `ASSET_QR_BACKFILL_DATABASE_URL` và bộ đích được duyệt; không tự dùng `DATABASE_URL` hoặc nạp `.env`.
 

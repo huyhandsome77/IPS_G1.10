@@ -1,6 +1,8 @@
 # Sprint 5 — Đánh giá sẵn sàng QR tài sản
 
-Cập nhật **18/12/2026**, branch `feat/asset-qr-management`. Người dùng cho phép commit/push để lưu tiến độ và xử lý backfill sau; không tạo PR/merge hoặc triển khai database trong lượt này.
+Branch `feat/asset-qr-management`. Checkpoint code đã push ngày 18/12/2026; sau đó người dùng duyệt riêng SQL/quyền/RLS và backfill 11 tài sản. Chưa tạo PR/merge, không suy ra cho phép full runtime rollout.
+
+**Backfill hoàn tất ngày 19/12 (Asia/Bangkok):** sau khi duyệt profile riêng/ngoại lệ, người dùng chạy dry-run/apply/rerun: 11 inserts rồi 0 inserts, không lỗi/không còn thiếu. [Output người dùng](evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/user-execution.json) ghi riêng với [xác minh trực tiếp](evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/post-apply-verification.json): 11/11 có QR, không trùng asset_id/UUID; metadata/PNG/SVG/resolve và hồ sơ 93 đều 200 qua HTTP local. Dữ liệu assets/history/specifications/transactions/items khớp evidence migration trước đó; GET giữ toàn bộ UUID/dữ liệu/sequence/security được kiểm kê. Agent không chạy backfill apply. 24 tests mới + 94 QR + 22 runtime-profile + 10 hồi quy PASS/0 FAIL/0 SKIP; phần backfill được chuẩn bị commit/push theo yêu cầu mới. HTTPS `/login` đã phục vụ 200 trước commit; trang FE `/qr/[token]` chưa triển khai nên link QR vẫn 404; [runbook](../api/ASSET-QR-DEPLOYMENT.md#profile-backfill-rieng).
 
 ## Trạng thái hiện tại
 
@@ -9,10 +11,10 @@ Cập nhật **18/12/2026**, branch `feat/asset-qr-management`. Người dùng c
 | Implementation QR PA1 | Sẵn sàng review; 94 QR tests PASS, 0 FAIL, 0 SKIP |
 | Lưu code lên branch | Người dùng đã cho phép; không đồng nghĩa phê duyệt phát hành |
 | Migration #9 | **APPLIED_VERIFIED** trên Supabase, chỉ schema; không cần chạy lại |
-| Backfill | **BLOCKED_BEFORE_APPLY** tại `QR_SECURITY_PROFILE_DRIFT`; chưa tạo QR bằng backfill |
+| Backfill | **COMPLETED_DATA_AND_API_VERIFIED** cho 11 tài sản; idempotency theo output rerun người dùng, API xác minh độc lập |
 | Deployment | **BLOCKED** bởi SEC-03, DEP-01, DB-03 |
 | BA | BA-01..05 đã xác nhận nghiệp vụ theo thông tin người dùng; technical AND/giao scope chưa có xác nhận BA riêng |
-| FE/ops | Chưa FE_APPROVED; domain production, 05.4/camera/printer và kích thước tem còn cần kiểm chứng |
+| FE/ops | Chưa có trang `/qr/[token]` nên link QR trả 404; chưa FE_APPROVED; 05.4/domain/camera/printer/kích thước tem còn cần triển khai hoặc kiểm chứng |
 
 Hợp đồng hiện hành: [API và phân quyền QR](../api/ASSET-QR-API.md), [quyết định BA](SPRINT-5-G1GO-90-BA-DECISION-LOG.md). Giữ UUID bất biến, atomic POST, minimal resolve bằng assetId, không ADMIN bypass/auto ALL; không mở PA2 hoặc Notification Module. [Lịch sử](SPRINT-5-IMPLEMENTATION-HISTORY.md) phân biệt các mốc đã được thay thế.
 
@@ -63,9 +65,9 @@ Migration `20261216000000_add_asset_qr_codes` đã áp dụng nguyên bản **14
 
 Người dùng đã cho phép backfill 11 tài sản chưa xóa mềm/thiếu QR nếu mọi gate PASS, giữ UUID và dữ liệu nghiệp vụ. [Preflight 16:00](evidence/QR-BACKFILL-PREFLIGHT-2026-12-18T16-00-02-015Z/README.md) ban đầu thiếu dedicated URL/role; sau đó người dùng cấu hình role và chạy tới `QR_SECURITY_PROFILE_DRIFT`. Đối chiếu READ ONLY xác nhận history/checksums đúng. Không tự chạy apply khi profile còn FAIL.
 
-Hướng tiếp tục: triển khai full profile sau review ảnh hưởng toàn hệ thống, hoặc xây dựng profile hẹp riêng cho backfill với verifier/SQL/tests và phê duyệt tương ứng. **Profile hẹp chưa được hiện thực hoặc phê duyệt.** Không bỏ selector/preflight, tự sửa manifest, dùng owner URL hoặc gọi SQL/helper trực tiếp để né gate.
+Hướng đã chọn: dùng profile hẹp riêng cho backfill với verifier/SQL/tests; [quyết định phê duyệt riêng](../security/qr-backfill-profile-v1-review/approval.json) chấp nhận ngoại lệ vận hành chỉ cho tác vụ này. SQL quyền/RLS đã áp dụng, người dùng đã chạy dedicated dry-run/apply/rerun thành công; dữ liệu/uniqueness/API xác minh độc lập như trên. Full runtime profile và các blocker deployment giữ nguyên. Không bỏ selector/preflight, tự sửa manifest, dùng owner URL hoặc gọi SQL/helper trực tiếp để né gate.
 
-Người dùng chọn [HTTPS localhost chỉ để kiểm thử](evidence/QR-LOCAL-HTTPS-CONFIG-2026-12-18T16-15-29-961Z/decision.json); không phải domain production. Sau khi gates PASS: dry-run → apply → đủ 11 tài sản có QR/không trùng → rerun inserted=0 → kiểm tra metadata/PNG/SVG/resolve tài sản 93. Các kiểm tra sau apply trên shared chưa chạy.
+Người dùng chọn [HTTPS localhost chỉ để kiểm thử](evidence/QR-LOCAL-HTTPS-CONFIG-2026-12-18T16-15-29-961Z/decision.json); không phải domain production. Chuỗi dry-run → apply → đủ 11 tài sản/không trùng → rerun inserted=0 đã được ghi nhận; metadata/PNG/SVG/resolve 93 xác minh qua server HTTP thực tế. HTTPS development hiện đã phục vụ `/login`; còn thiếu trang FE `/qr/[token]` cho luồng 05.4, không đổi origin/UUID hoặc chuyển sang assetCode để tránh 404.
 
 ## Quyết định còn cần duyệt
 

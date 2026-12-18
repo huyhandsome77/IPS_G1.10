@@ -1,0 +1,32 @@
+{
+  "capturedAt": "2026-12-18T17:13:08.313Z",
+  "status": "ROLE_SQL_APPLIED_VERIFIED",
+  "approvalSource": "Explicit user reply in this conversation after reviewing the scoped SQL and operation-only exceptions",
+  "userStatement": "Duyệt SQL và các ngoại lệ chỉ cho backfill 11 tài sản",
+  "profileSha256": "a0439521cca1ef1972ab50e5a19a43434cd482d00f9ee81b9e441d095a1709cf",
+  "sqlSha256": "ab5c06e77df25ff9e02c959dbe86037fbec1ad149ac0d0dfb634937ee876f9cd",
+  "targetBinding": "a075194919f6909a41847d27bf48e1abe4afd597079d96bc909ec937b7e53491",
+  "otherBusinessDataSequencesAndSecurityPreserved": true,
+  "oldQrRowsUnchanged": true,
+  "missingAssetIds": [
+    "64",
+    "65",
+    "66",
+    "67",
+    "68",
+    "69",
+    "90",
+    "91",
+    "92",
+    "93",
+    "94"
+  ],
+  "qrRows": 0,
+  "roleCapabilityMetadataMatches": true,
+  "dedicatedConnectionVerified": false,
+  "dedicatedDryRunExecuted": false,
+  "backfillApplyInvoked": false,
+  "newQrRows": 0,
+  "releaseApproved": false,
+  "securityBlockersClosed": false
+}

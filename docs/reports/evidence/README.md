@@ -2,6 +2,8 @@
 
 Kết quả hiện tại: [readiness](../SPRINT-5-FINAL-READINESS-REVIEW.md). Ngày 18/12/2026 người dùng yêu cầu tóm gọn tài liệu/evidence trước khi lưu code lên branch. Giữ summary, TAP cuối, bằng chứng DDL/backup/security và snapshot contract cần cho test. Log lặp, output generate/typegen, build lỗi trung gian, manifest trùng và browser attempts lỗi đã chuyển sang ignored archive cục bộ; không suy ra các lượt đó PASS.
 
+Backfill ngày 19/12 đã hoàn tất: [24 tests profile hẹp + 94 QR + 22 runtime-profile + 10 hồi quy](QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/summary.json) PASS/0 FAIL/0 SKIP, lint 0 errors/warnings. [SQL quyền/RLS đã duyệt và áp dụng](QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/role-apply.json), sau đó [người dùng chạy dry-run/apply 11/rerun 0](QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/user-execution.json), errors/missingAfter=0. [Xác minh READ ONLY/API độc lập](QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/post-apply-verification.json) xác nhận đủ/không trùng và các API 93 HTTP 200; Tại lần kiểm tra API server còn HTTP; kiểm tra trước commit xác nhận HTTPS `/login` 200 nhưng trang FE `/qr/[token]` chưa triển khai (404). Giữ một thư mục kết quả gọn, raw harness logs ở archive local; agent không chạy backfill apply hoặc chứng nhận FE/deployment readiness.
+
 | Nhóm | Bằng chứng chính |
 | --- | --- |
 | Checkpoint branch | [Scope](SPRINT-5-BRANCH-CHECKPOINT-2026-12-18T16-39-49-952Z/scope.json), [summary](SPRINT-5-BRANCH-CHECKPOINT-2026-12-18T16-39-49-952Z/summary.json) |
