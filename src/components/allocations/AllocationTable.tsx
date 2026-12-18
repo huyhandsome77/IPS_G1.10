@@ -1,4 +1,7 @@
+
 "use client";
+
+import Pagination from "@/components/common/Pagination";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -18,7 +21,6 @@ type AllocationTableProps = {
   pageSize?: number;
 };
 
-// Kiểm tra điều kiện phân bổ tài sản từ dữ liệu Backend (ưu tiên danh sách eligibleAssetIds)
 export function canSelectAsset(
   asset: UIAsset,
   eligibleAssetIds?: Set<string>
@@ -175,37 +177,12 @@ export default function AllocationTable({
           Hiển thị {start}–{end} trong {assets.length} tài sản
         </p>
 
-        <nav
-          aria-label="Phân trang danh sách tài sản"
-          className="flex items-center gap-1.5"
-        >
-          <button
-            type="button"
-            onClick={() => setPage(Math.max(1, currentPage - 1))}
-            disabled={currentPage === 1}
-            aria-label="Trang trước"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] text-[#64748B] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            ‹
-          </button>
-
-          <span
-            aria-current="page"
-            className="flex h-8 min-w-8 items-center justify-center rounded-md bg-[#2563EB] px-2 text-sm font-medium text-white"
-          >
-            {currentPage}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
-            disabled={currentPage === totalPages}
-            aria-label="Trang sau"
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#CBD5E1] text-[#64748B] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            ›
-          </button>
-        </nav>
+        <Pagination
+          ariaLabel="Phân trang danh sách tài sản"
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
     </section>
   );
