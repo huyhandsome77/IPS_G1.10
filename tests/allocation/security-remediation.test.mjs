@@ -51,7 +51,7 @@ function makeSecurityFixture(grantsFn) {
   ];
   const source = { load: async (_db, actor, permission) => grantsFn(actor, permission) };
   const policy = new RbacAllocationPolicy(source);
-  return { ...f, source, policy, service: new AllocationService(f.db, policy) };
+  return { ...f, source, policy, service: new AllocationService(f.db, policy, f.notifications) };
 }
 
 // ============================================================================
@@ -217,7 +217,7 @@ test('REG-M01-02: Mode B hides out-of-scope PENDING transaction in filter/list/c
     }));
   };
 
-  const svc = new AllocationService(f.db, f.policy);
+  const svc = new AllocationService(f.db, f.policy, f.notifications);
   // 1. Filter allocationStatus=PENDING_RECEIPT must NOT match the asset with only an out-of-scope pending tx
   const pendingSearch = await svc.searchAssets(10n, AssetSearchSchema.parse({ allocationStatus: 'PENDING_RECEIPT' }));
   assert.equal(pendingSearch.pagination.total, 0);

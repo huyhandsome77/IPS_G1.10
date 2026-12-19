@@ -117,7 +117,7 @@ test('union grants stay attached to the requested permission; missing permission
 test('Mode B intersects asset.read AND allocation.read scope before list/count', async () => {
   const f = securityFixture((_actor, p) => [grant(p, p === 'asset.read' ? 'ALL' : 'SELF')]);
   f.state.asset.custodianId = 15n; f.state.extraAssets.push({ ...structuredClone(f.state.asset), id: 102n, custodianId: 99n });
-  const result = await new AllocationService(f.db, f.policy).searchAssets(15n, AssetSearchSchema.parse({}));
+  const result = await new AllocationService(f.db, f.policy, f.notifications).searchAssets(15n, AssetSearchSchema.parse({}));
   assert.equal(result.pagination.total, 1); assert.deepEqual(result.data.map((a) => a.id), ['101']);
 });
 function linkedPending(f) {
@@ -126,7 +126,7 @@ function linkedPending(f) {
 }
 test('SELF recipient can see and receive the designated PENDING warehouse asset without warehouse listing', async () => {
   const f = securityFixture((_actor, p) => [grant(p, 'SELF')]); linkedPending(f);
-  const svc = new AllocationService(f.db, f.policy);
+  const svc = new AllocationService(f.db, f.policy, f.notifications);
   assert.equal((await svc.detail(15n, 501n, true)).id, '501');
   assert.equal((await svc.list(15n, { page: 1, limit: 20 }, true)).pagination.total, 1);
   assert.deepEqual((await svc.searchAssets(15n, AssetSearchSchema.parse({}))).data, []);
@@ -135,7 +135,7 @@ test('SELF recipient can see and receive the designated PENDING warehouse asset 
 test('deliverer/ADMIN label never permits substitute receipt', async () => {
   const f = securityFixture((_actor, p) => [grant(p, 'ALL')]); linkedPending(f);
   f.state.users[0].role = 'ADMIN';
-  await assert.rejects(new AllocationService(f.db, f.policy).receipt(10n, 501n, { result: 'RECEIVED', conditionAfter: 'GOOD' }), { code: 'RECEIPT_FORBIDDEN' });
+  await assert.rejects(new AllocationService(f.db, f.policy, f.notifications).receipt(10n, 501n, { result: 'RECEIVED', conditionAfter: 'GOOD' }), { code: 'RECEIPT_FORBIDDEN' });
 });
 test('representative needs explicit represent AND receive grants, membership alone is insufficient', async () => {
   let represent = false;
@@ -180,10 +180,10 @@ test('legacy profile writes stay denied until their own permission mapping is ap
 test('real policy rejects create outside asset scope and revoked grant on write without mutations', async () => {
   const f = securityFixture((_actor, p) => [grant(p, 'DEPARTMENT', 3n)]);
   const dto = { mode: 'DRAFT', assetId: '101', allocationType: 'INDIVIDUAL', custodianId: '15', locationId: '8' };
-  await assert.rejects(new AllocationService(f.db, f.policy).create(10n, dto), { code: 'ASSET_NOT_FOUND' });
+  await assert.rejects(new AllocationService(f.db, f.policy, f.notifications).create(10n, dto), { code: 'ASSET_NOT_FOUND' });
   assert.ok(!f.calls.some((c) => ['header.create', 'asset.update', 'history.create'].includes(c[0])));
   const denied = securityFixture(() => []);
-  await assert.rejects(new AllocationService(denied.db, denied.policy).receipt(15n, 501n, { result: 'RECEIVED', conditionAfter: 'GOOD' }), { code: 'FORBIDDEN' });
+  await assert.rejects(new AllocationService(denied.db, denied.policy, denied.notifications).receipt(15n, 501n, { result: 'RECEIVED', conditionAfter: 'GOOD' }), { code: 'FORBIDDEN' });
   assert.ok(!denied.calls.some((c) => ['header.update', 'asset.update', 'history.create'].includes(c[0])));
 });
 
@@ -191,7 +191,7 @@ test('target department and designated deliverer can see PENDING without gaining
   for (const [actor, scope] of [[15n, 'DEPARTMENT'], [10n, 'SELF']]) {
     const f = securityFixture((_actor, p) => [grant(p, scope, scope === 'DEPARTMENT' ? 3n : undefined)]);
     f.state.item.toDepartmentId = 3n; linkedPending(f);
-    const svc = new AllocationService(f.db, f.policy);
+    const svc = new AllocationService(f.db, f.policy, f.notifications);
     assert.equal((await svc.detail(actor, 501n, true)).id, '501');
     assert.equal((await svc.list(actor, { page: 1, limit: 20 }, true)).pagination.total, 1);
     assert.equal((await svc.history(actor, 'TS101', { page: 1, limit: 20, sortOrder: 'desc' })).pagination.total, 1);

@@ -15,7 +15,7 @@ const submission = { ...draft, mode: 'SUBMIT', handoverBy: '10', expectedHandove
 test('FB-01: PATCH must revalidate the resulting transaction against its action scope', async () => {
   const f = fixture(); f.state.header.status = 'DRAFT';
   f.scope.transactions = { items: { every: { toCustodianId: 15n } } };
-  await assert.rejects(new AllocationService(f.db, f.policy).patch(10n, 501n, { custodianId: '10' }), { code: 'ALLOCATION_NOT_FOUND' });
+  await assert.rejects(new AllocationService(f.db, f.policy, f.notifications).patch(10n, 501n, { custodianId: '10' }), { code: 'ALLOCATION_NOT_FOUND' });
   // The fixture checks the rejection boundary; real PostgreSQL rollback is a separate guarded test.
   assert.equal(f.calls.at(-1)[0], 'rejected');
 });
@@ -23,7 +23,7 @@ test('FB-01: PATCH must revalidate the resulting transaction against its action 
 test('FB-01: sending a DRAFT cannot move the handover outside the create-handover scope', async () => {
   const f = fixture(); f.state.header.status = 'DRAFT';
   f.scope.transactions = { handoverBy: 10n };
-  await assert.rejects(new AllocationService(f.db, f.policy).submit(10n,
+  await assert.rejects(new AllocationService(f.db, f.policy, f.notifications).submit(10n,
     { allocationId: '501', handoverBy: '15', expectedHandoverAt: submission.expectedHandoverAt }), { code: 'HANDOVER_NOT_FOUND' });
   assert.equal(f.calls.at(-1)[0], 'rejected');
 });
@@ -32,14 +32,14 @@ test('FB-01: direct SUBMIT must satisfy the resulting handover scope as well as 
   const f = fixture(); const authorize = f.policy.authorize;
   f.policy.authorize = async (client, actor, permission) => ({ ...await authorize(client, actor, permission),
     transactions: permission === 'asset.handover.create' ? { handoverBy: 10n } : f.scope.transactions });
-  await assert.rejects(new AllocationService(f.db, f.policy).create(10n,
+  await assert.rejects(new AllocationService(f.db, f.policy, f.notifications).create(10n,
     CreateAllocationSchema.parse({ ...submission, handoverBy: '15' })), { code: 'HANDOVER_NOT_FOUND' });
   assert.equal(f.calls.at(-1)[0], 'rejected');
 });
 
 for (const first of ['RECEIVED', 'NOT_RECEIVED']) for (const second of ['RECEIVED', 'NOT_RECEIVED'])
   test(`receipt ${first} followed by ${second} preserves the first result and metadata`, async () => {
-    const f = fixture(); const service = new AllocationService(f.db, f.policy);
+    const f = fixture(); const service = new AllocationService(f.db, f.policy, f.notifications);
     const input = (result) => result === 'RECEIVED' ? { result, conditionAfter: 'GOOD' } : { result, note: 'Not accepted' };
     await service.receipt(15n, 501n, input(first));
     const before = structuredClone({ header: f.state.header, item: f.state.item, asset: f.state.asset, histories: f.state.histories });
@@ -48,7 +48,7 @@ for (const first of ['RECEIVED', 'NOT_RECEIVED']) for (const second of ['RECEIVE
   });
 
 test('INDIVIDUAL never infers recipient department and keeps creator/deliverer distinct', async () => {
-  const f = fixture(); const service = new AllocationService(f.db, f.policy);
+  const f = fixture(); const service = new AllocationService(f.db, f.policy, f.notifications);
   const result = await service.create(10n, CreateAllocationSchema.parse({ ...submission, handoverBy: '15' }));
   assert.equal(result.to.departmentId, null); assert.equal(result.createdBy, '10'); assert.equal(result.handoverBy, '15');
   assert.ok(f.calls.some(([name, actor, deliverer]) => name === 'handover' && actor === 10n && deliverer === 15n));
@@ -62,13 +62,13 @@ test('handover visibility excludes unsent DRAFT/CANCELLED and non-ALLOCATION hea
   ]) {
     const f = fixture(); Object.assign(f.state.header, { transactionType: type, status,
       handoverBy: sent ? 10n : null, expectedHandoverAt: sent ? new Date(submission.expectedHandoverAt) : null });
-    const result = await new AllocationService(f.db, f.policy).list(10n, AllocationQuerySchema.parse({}), true);
+    const result = await new AllocationService(f.db, f.policy, f.notifications).list(10n, AllocationQuerySchema.parse({}), true);
     assert.equal(result.pagination.total, expected);
   }
 });
 
 test('history keeps matching half-open date bounds and order in both list and count', async () => {
-  const f = fixture(); const service = new AllocationService(f.db, f.policy);
+  const f = fixture(); const service = new AllocationService(f.db, f.policy, f.notifications);
   const at = f.state.header.createdAt.toISOString();
   const before = new Date(f.state.header.createdAt.getTime() - 1).toISOString();
   const after = new Date(f.state.header.createdAt.getTime() + 1).toISOString();
@@ -82,7 +82,7 @@ test('FB-02: trusted controller harness uses its injected DB for real service pr
     assert.ok(client === f.db || client === f.tx, 'Never touch a runtime database from the injected harness');
     return authorize(client, ...args);
   };
-  const service = new AllocationService(f.db, f.policy); let actor = 10n;
+  const service = new AllocationService(f.db, f.policy, f.notifications); let actor = 10n;
   const controller = createAllocationController(service, async () => actor, f.db);
   const ctx = { params: Promise.resolve({ id: '501' }) };
   const req = (value, query = '') => new NextRequest(`http://localhost/api/allocations${query}`, value ? {
