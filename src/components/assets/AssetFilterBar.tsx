@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -53,10 +54,7 @@ const custodians = [
 ];
 
 const inputClass =
-  "h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#334155] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100";
-
-const labelClass =
-  "mb-1.5 block text-sm font-medium text-[#334155]";
+  "h-9 w-full min-w-0 rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#334155] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100";
 
 export default function AssetFilterBar({
   filters,
@@ -77,10 +75,12 @@ export default function AssetFilterBar({
       ? catalogLocations
       : defaultLocations;
 
-  const departmentOptions = catalogDepartments ?? departments;
-  const custodianOptions = catalogCustodians ?? custodians;
+  const departmentOptions =
+    catalogDepartments ?? departments;
 
-  // Chỉ cập nhật trường được chọn, giữ lại các bộ lọc khác
+  const custodianOptions =
+    catalogCustodians ?? custodians;
+
   function updateFilter(
     field: keyof AssetFilters,
     value: string
@@ -98,17 +98,18 @@ export default function AssetFilterBar({
   return (
     <section
       aria-label="Bộ lọc tài sản"
-      className="rounded-lg border border-[#E2E8F0] bg-white p-5"
+      className="rounded-lg border border-[#E2E8F0] bg-white p-4"
     >
-      <div className="mb-4">
-        <label
-          htmlFor="asset-search"
-          className={labelClass}
-        >
-          Tìm kiếm tài sản
-        </label>
+      {/* Hàng 1: Tìm kiếm và nút thao tác */}
+      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center">
+        <div className="relative min-w-0 flex-1">
+          <label
+            htmlFor="asset-search"
+            className="sr-only"
+          >
+            Tìm kiếm tài sản
+          </label>
 
-        <div className="relative">
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
@@ -137,19 +138,39 @@ export default function AssetFilterBar({
             className={`${inputClass} pl-10`}
           />
         </div>
+
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="h-9 rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
+          >
+            Đặt lại
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSearch?.()}
+            className="h-9 rounded-md bg-[#2563EB] px-5 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            Tìm kiếm
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {/* Hàng 2 và 3: Sáu bộ lọc */}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label
             htmlFor="filter-category"
-            className={labelClass}
+            className="sr-only"
           >
             Loại thiết bị
           </label>
 
           <select
             id="filter-category"
+            aria-label="Lọc theo loại thiết bị"
             value={filters.category_id}
             onChange={(event) =>
               updateFilter(
@@ -175,13 +196,14 @@ export default function AssetFilterBar({
         <div>
           <label
             htmlFor="filter-location"
-            className={labelClass}
+            className="sr-only"
           >
             Vị trí
           </label>
 
           <select
             id="filter-location"
+            aria-label="Lọc theo vị trí"
             value={filters.location_id}
             onChange={(event) =>
               updateFilter(
@@ -207,13 +229,14 @@ export default function AssetFilterBar({
         <div>
           <label
             htmlFor="filter-department"
-            className={labelClass}
+            className="sr-only"
           >
             Đơn vị quản lý
           </label>
 
           <select
             id="filter-department"
+            aria-label="Lọc theo đơn vị quản lý"
             value={filters.department_id}
             onChange={(event) =>
               updateFilter(
@@ -239,13 +262,14 @@ export default function AssetFilterBar({
         <div>
           <label
             htmlFor="filter-custodian"
-            className={labelClass}
+            className="sr-only"
           >
             Người phụ trách
           </label>
 
           <select
             id="filter-custodian"
+            aria-label="Lọc theo người phụ trách"
             value={filters.custodian_id}
             onChange={(event) =>
               updateFilter(
@@ -273,13 +297,14 @@ export default function AssetFilterBar({
         <div>
           <label
             htmlFor="filter-condition"
-            className={labelClass}
+            className="sr-only"
           >
             Tình trạng kỹ thuật
           </label>
 
           <select
             id="filter-condition"
+            aria-label="Lọc theo tình trạng kỹ thuật"
             value={filters.condition_status}
             onChange={(event) =>
               updateFilter(
@@ -307,13 +332,14 @@ export default function AssetFilterBar({
         <div>
           <label
             htmlFor="filter-lifecycle"
-            className={labelClass}
+            className="sr-only"
           >
             Trạng thái vòng đời
           </label>
 
           <select
             id="filter-lifecycle"
+            aria-label="Lọc theo trạng thái vòng đời"
             value={filters.lifecycle_status}
             onChange={(event) =>
               updateFilter(
@@ -339,24 +365,6 @@ export default function AssetFilterBar({
             ))}
           </select>
         </div>
-      </div>
-
-      <div className="mt-5 flex flex-wrap justify-end gap-3">
-        <button
-          type="button"
-          onClick={handleReset}
-          className="h-10 rounded-md border border-[#CBD5E1] bg-white px-5 text-sm font-medium text-[#334155] hover:bg-slate-50"
-        >
-          Đặt lại
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSearch?.()}
-          className="h-10 rounded-md bg-[#2563EB] px-6 text-sm font-medium text-white hover:bg-blue-700"
-        >
-          Tìm kiếm
-        </button>
       </div>
     </section>
   );
