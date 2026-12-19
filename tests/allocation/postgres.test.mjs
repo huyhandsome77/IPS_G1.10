@@ -1,6 +1,7 @@
 import './register.mjs';
 import { createRequire } from 'node:module';
 import { proveContention } from './contention.mjs';
+import { regressionRuntime } from '../notifications/legacy-regression-runtime.mjs';
 const load = createRequire(import.meta.url);
 const { test, before, after } = load('node:test');
 const assert = load('node:assert/strict');
@@ -19,7 +20,7 @@ const flag = process.env.SPRINT3_ALLOW_DB_WRITES;
 const configured = Boolean(url || flag);
 const skip = configured ? false : 'BLOCKED: no explicitly authorized isolated PostgreSQL test database';
 const prefix = `S3T-${randomUUID().slice(0, 12)}`;
-let db, db2, observer, svc, creator, recipient, outsider, department, location, warehouse, model, sequence = 0;
+let db, businessDb, db2, observer, svc, creator, recipient, outsider, department, location, warehouse, model, sequence = 0;
 
 before(async () => {
   if (!configured) return;
@@ -27,13 +28,17 @@ before(async () => {
   try { target = new URL(url); } catch { throw new Error('Invalid isolated test database configuration (details suppressed).'); }
   assert.equal(flag, 'isolated-local-test', 'Explicit write authorization is required.');
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(target.hostname), 'Only a local isolated PostgreSQL server is accepted.');
-  assert.equal(target.pathname, '/ips_sprint3_test', 'Dedicated database ips_sprint3_test is required.');
+  if (process.env.NOTIFICATION_REGRESSION_RUNTIME_URL) {
+    assert.equal(target.pathname, new URL(process.env.NOTIFICATION_REGRESSION_RUNTIME_URL).pathname);
+    assert.match(target.pathname, /^\/ips_notification_[a-z0-9_]+$/);
+  } else assert.equal(target.pathname, '/ips_sprint3_test', 'Dedicated database ips_sprint3_test is required.');
   assert.ok(['postgres:', 'postgresql:'].includes(target.protocol));
   assert.ok([...target.searchParams].every(([key, value]) => key === 'schema' && value === 'public')
     && target.searchParams.getAll('schema').length <= 1,
   'Only optional schema=public is allowed; connection overrides are forbidden.');
   db = new PrismaClient({ datasourceUrl: url, log: [] });
-  db2 = new PrismaClient({ datasourceUrl: url, log: [] });
+  businessDb = await regressionRuntime(db, url) ?? db;
+  db2 = await regressionRuntime(db, url) ?? new PrismaClient({ datasourceUrl: url, log: [] });
   observer = new PrismaClient({ datasourceUrl: url, log: [] });
   await db.assetTransaction.count(); // Missing schema fails; never deploy automatically.
   department = await db.department.create({ data: { departmentCode: prefix, departmentName: prefix } });
@@ -58,10 +63,10 @@ before(async () => {
     },
     validateHandover: async (_tx, _actor, id) => { assert.equal(id, creator.id); },
   };
-  svc = new AllocationService(db, policy);
+  svc = new AllocationService(businessDb, policy);
 });
 after(async () => {
-  await Promise.all([db?.$disconnect(), db2?.$disconnect(), observer?.$disconnect()]);
+  await Promise.all([db?.$disconnect(), businessDb !== db ? businessDb?.$disconnect() : undefined, db2?.$disconnect(), observer?.$disconnect()]);
   // Keep this run's isolated fixtures for inspection. No business-data cleanup.
 });
 async function asset() {
@@ -80,7 +85,7 @@ async function snapshot(a, t) {
     history: await db.assetHistory.findMany({ where: { assetId: a.id } }) };
 }
 async function oneWinner(first, second, table, expectedLoser) {
-  const results = await proveContention(db, db2, observer, table,
+  const results = await proveContention(businessDb, db2, observer, table,
     (client) => first(new AllocationService(client, svc.policy)), (client) => second(new AllocationService(client, svc.policy)));
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
   const loser = results.find((r) => r.status === 'rejected');
@@ -184,7 +189,7 @@ test('PostgreSQL concurrency: RECEIVED races NOT_RECEIVED; only one result persi
   await assertReceived(a, t);
 });
 function faultClient(table, operation, mutate) {
-  return new Proxy(db, { get(target, key) {
+  return new Proxy(businessDb, { get(target, key) {
     if (key === '$transaction') return (run, options) => target.$transaction((tx) => run(new Proxy(tx, { get(inner, prop) {
       const value = inner[prop];
       if (prop === table) return new Proxy(value, { get(delegate, method) {
@@ -225,9 +230,9 @@ test('PostgreSQL: invalid representative and denied permission leave database un
         if (permission === 'asset.allocation.create') throw new AppError('Test policy denied.', 403, 'FORBIDDEN');
         return svc.policy.authorize(client, actor, permission);
       };
-      await new AllocationService(db, policy).list(creator.id, { page: 1, limit: 20 });
+      await new AllocationService(businessDb, policy).list(creator.id, { page: 1, limit: 20 });
     }
-    await assert.rejects(new AllocationService(db, policy).create(creator.id, input(a)), { code: 'FORBIDDEN' });
+    await assert.rejects(new AllocationService(businessDb, policy).create(creator.id, input(a)), { code: 'FORBIDDEN' });
     assert.deepEqual(await db.asset.findUnique({ where: { id: a.id } }), a);
     assert.equal(await db.assetTransactionItem.count({ where: { assetId: a.id } }), 0);
   }
@@ -274,14 +279,14 @@ test('PostgreSQL: assignmentStartedAt selects scoped matching effective history'
   }
   const result = await svc.searchAssets(creator.id, AssetSearchSchema.parse({ assetCode: a.assetCode, page: '1' }));
   assert.equal(result.data[0].assignmentStartedAt, '2031-01-01T00:00:00.000Z');
-  const restricted = new AllocationService(db, { ...svc.policy, authorize: async () => ({
+  const restricted = new AllocationService(businessDb, { ...svc.policy, authorize: async () => ({
     assets: { id: a.id }, transactions: { id: BigInt(t.id) } }) });
   assert.equal((await restricted.searchAssets(creator.id, AssetSearchSchema.parse({ assetCode: a.assetCode }))).data[0].assignmentStartedAt,
     (await snapshot(a, t)).header.receivedAt.toISOString());
 });
 test('PostgreSQL: scoped list/count/detail/write exclude private asset and transaction', { skip }, async () => {
   const a = await asset(); const allowed = await pending(a); const privateAsset = await asset(); const hidden = await pending(privateAsset);
-  const restricted = new AllocationService(db, { ...svc.policy, authorize: async () => ({ assets: { id: a.id }, transactions: { id: BigInt(allowed.id) } }) });
+  const restricted = new AllocationService(businessDb, { ...svc.policy, authorize: async () => ({ assets: { id: a.id }, transactions: { id: BigInt(allowed.id) } }) });
   const list = await restricted.list(creator.id, { page: 1, limit: 20 });
   assert.equal(list.pagination.total, 1); assert.equal(list.data[0].id, allowed.id);
   assert.equal((await restricted.searchAssets(creator.id, AssetSearchSchema.parse({}))).pagination.total, 1);
@@ -298,7 +303,7 @@ test('PostgreSQL: scoped list/count/detail/write exclude private asset and trans
   const editableBefore = await snapshot(editableAsset, editable);
   const targetPolicy = { ...svc.policy, validateDestination: async () => {},
     authorize: async () => ({ assets: { id: editableAsset.id }, transactions: { items: { every: { toCustodianId: recipient.id } } } }) };
-  await assert.rejects(new AllocationService(db, targetPolicy).patch(creator.id, BigInt(editable.id),
+  await assert.rejects(new AllocationService(businessDb, targetPolicy).patch(creator.id, BigInt(editable.id),
     { custodianId: outsider.id.toString() }), { code: 'ALLOCATION_NOT_FOUND' });
   assert.deepEqual(await snapshot(editableAsset, editable), editableBefore, 'post-write scope rejection rolls back header and item');
 
@@ -306,7 +311,7 @@ test('PostgreSQL: scoped list/count/detail/write exclude private asset and trans
     authorize: async () => ({ assets: { id: editableAsset.id }, transactions: { handoverBy: creator.id } }) };
   await svc.patch(creator.id, BigInt(editable.id), { handoverBy: creator.id.toString() });
   const beforeSend = await snapshot(editableAsset, editable);
-  await assert.rejects(new AllocationService(db, delivererPolicy).submit(creator.id,
+  await assert.rejects(new AllocationService(businessDb, delivererPolicy).submit(creator.id,
     { allocationId: editable.id, handoverBy: recipient.id.toString(), expectedHandoverAt: '2026-12-07T02:00:00Z' }), { code: 'HANDOVER_NOT_FOUND' });
   assert.deepEqual(await snapshot(editableAsset, editable), beforeSend, 'failed send restores DRAFT and source snapshot');
 
@@ -315,7 +320,7 @@ test('PostgreSQL: scoped list/count/detail/write exclude private asset and trans
   const directPolicy = { ...svc.policy, validateHandover: async () => {},
     authorize: async (_tx, _actor, permission) => ({ assets: { id: directAsset.id },
       transactions: permission === 'asset.handover.create' ? { handoverBy: creator.id } : { createdBy: creator.id } }) };
-  await assert.rejects(new AllocationService(db, directPolicy).create(creator.id,
+  await assert.rejects(new AllocationService(businessDb, directPolicy).create(creator.id,
     { ...input(directAsset), handoverBy: recipient.id.toString() }), { code: 'HANDOVER_NOT_FOUND' });
   assert.equal(await db.assetTransactionItem.count({ where: { assetId: directAsset.id } }), 0, 'failed direct SUBMIT leaves no header/item');
   assert.equal(await db.assetTransaction.count(), headersBeforeDirect, 'failed direct SUBMIT leaves no orphan header');
@@ -342,8 +347,8 @@ test('PostgreSQL concurrency: NOT_RECEIVED wins against RECEIVED with no usage/h
 });
 for (const operation of ['PATCH', 'DELETE']) test(`PostgreSQL concurrency: Sprint 2 ${operation} locks before RECEIVED`, { skip }, async () => {
   const a = await asset(); const t = await pending(a);
-  const auth = await requireAssetProfileWriteAuthorization(creator.id, operation === 'PATCH' ? 'asset.update' : 'asset.delete', db, svc.policy);
-  const results = await proveContention(db, db2, observer, 'assets',
+  const auth = await requireAssetProfileWriteAuthorization(creator.id, operation === 'PATCH' ? 'asset.update' : 'asset.delete', businessDb, svc.policy);
+  const results = await proveContention(businessDb, db2, observer, 'assets',
     (client) => operation === 'PATCH' ? new AssetRepository(client).updateAssetWithSpecificationsAndHistory(a.id, { conditionStatus: 'BROKEN' }, creator.id, undefined, undefined, auth)
       : new AssetRepository(client).softDeleteAssetWithHistory(a.id, creator.id, auth),
     (client) => new AllocationService(client, svc.policy).receipt(recipient.id, BigInt(t.id), { result: 'RECEIVED', conditionAfter: 'GOOD' }));
@@ -366,8 +371,8 @@ for (const operation of ['PATCH', 'DELETE']) test(`PostgreSQL concurrency: Sprin
 });
 test('PostgreSQL concurrency: RECEIVED wins before Sprint 2 DELETE', { skip }, async () => {
   const a = await asset(); const t = await pending(a);
-  const auth = await requireAssetProfileWriteAuthorization(creator.id, 'asset.delete', db, svc.policy);
-  const results = await proveContention(db, db2, observer, 'assets',
+  const auth = await requireAssetProfileWriteAuthorization(creator.id, 'asset.delete', businessDb, svc.policy);
+  const results = await proveContention(businessDb, db2, observer, 'assets',
     (client) => new AllocationService(client, svc.policy).receipt(recipient.id, BigInt(t.id), { result: 'RECEIVED', conditionAfter: 'GOOD' }),
     (client) => new AssetRepository(client).softDeleteAssetWithHistory(a.id, creator.id, auth));
   assert.equal(results[0].status, 'fulfilled'); assert.equal(results[1].status, 'rejected'); assert.equal(results[1].reason.code, 'ASSET_IN_USE');

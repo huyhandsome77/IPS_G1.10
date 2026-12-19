@@ -13,6 +13,8 @@ export function loadQrMigrationPlan(root) {
   }
   const directory = join(root, 'prisma/migrations');
   const names = readdirSync(directory, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name).sort();
+  if (JSON.stringify(names) === JSON.stringify([...QR_MIGRATIONS, '20261219080000_add_notifications']))
+    throw new DeploymentSafetyError('QR_STAGE_UNSUPPORTED', 'This QR runner supports only stages #8/#9. Notification stage #10 requires its versioned tooling; no migration/backfill was started.');
   if (JSON.stringify(names) !== JSON.stringify(QR_MIGRATIONS))
     throw new DeploymentSafetyError('LOCAL_CHAIN_MISMATCH', 'Expected the exact nine-migration QR chain.');
   const checksums = Object.fromEntries(names.map(name => [name,

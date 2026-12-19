@@ -25,6 +25,8 @@ import {
 } from "./movement.mapper";
 import { movementPolicy } from "./movement.policy";
 import { movementRepository, type MovementRepository } from "./movement.repository";
+import { NotificationService } from "../notifications/notification.service";
+import type { ApprovedNotificationEvent } from "../notifications/notification.types";
 import {
   assertDeliverableDraft,
   assertDraftEditable,
@@ -84,8 +86,15 @@ export class MovementService {
   constructor(
     private readonly db: PrismaClient = prisma,
     private readonly policy: MovementPolicy = movementPolicy,
-    private readonly repo: MovementRepository = movementRepository
+    private readonly repo: MovementRepository = movementRepository,
+    private readonly notifications: Pick<NotificationService, "emitForBusinessEvent"> = new NotificationService(db)
   ) {}
+
+  private async notifyMovement(tx: Prisma.TransactionClient, actorId: bigint, headerId: bigint,
+    type: ManagedMovementType, eventType: ApprovedNotificationEvent) {
+    const result = await this.notifications.emitForBusinessEvent(tx, { eventType, referenceType: type, headerId, actorId });
+    if (result.status === "SKIPPED") console.info("[notification]", { eventType, reason: result.reason });
+  }
 
   async authorize(db: SecurityDb, actorId: bigint, permission: Permission): Promise<MovementAccess> {
     const access = await this.policy.authorize(db, actorId, permission);
@@ -892,6 +901,7 @@ export class MovementService {
         "TRANSFER",
         { requireFull: true, notFoundCode: "TRANSFER_NOT_FOUND" }
       );
+      await this.notifyMovement(tx, actorId, delivered.id, "TRANSFER", "TRANSFER_HANDOVER_PENDING");
       const [mapped] = await this.mapTransactionsWithVisibility(tx, actorId, postAccess, [delivered]);
       return mapped;
     });
@@ -967,6 +977,7 @@ export class MovementService {
         "RECOVERY",
         { requireFull: true, notFoundCode: "RECOVERY_NOT_FOUND" }
       );
+      await this.notifyMovement(tx, actorId, delivered.id, "RECOVERY", "RECOVERY_HANDOVER_PENDING");
       const [mapped] = await this.mapTransactionsWithVisibility(tx, actorId, postAccess, [delivered]);
       return mapped;
     });
@@ -1117,6 +1128,10 @@ export class MovementService {
         include: movementInclude,
       });
 
+      await this.notifyMovement(tx, actorId, updated.id, type,
+        type === "TRANSFER"
+          ? (dto.result === "RECEIVED" ? "TRANSFER_RECEIVED" : "TRANSFER_NOT_RECEIVED")
+          : (dto.result === "RECEIVED" ? "RECOVERY_RECEIVED" : "RECOVERY_NOT_RECEIVED"));
       const [mapped] = await this.mapTransactionsWithVisibility(tx, actorId, access, [updated]);
       return mapped;
     });

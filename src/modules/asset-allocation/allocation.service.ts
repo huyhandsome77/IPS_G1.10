@@ -44,6 +44,8 @@ import {
 } from "./allocation.mapper";
 import { ASSET_INCLUDE_RELATIONS } from "../assets/asset.repository";
 import { AssetSearchSchema } from "./allocation.schema";
+import { NotificationService } from "../notifications/notification.service";
+import type { ApprovedNotificationEvent } from "../notifications/notification.types";
 
 const handoverWhere: Prisma.AssetTransactionWhereInput = {
   OR: [{ status: { in: ["PENDING", "COMPLETED"] } },
@@ -55,7 +57,13 @@ const usage = (a: Asset) => ({ departmentId: a.departmentId?.toString() ?? null,
   custodianId: a.custodianId?.toString() ?? null, lifecycleStatus: a.lifecycleStatus });
 
 export class AllocationService {
-  constructor(private readonly db: PrismaClient = prisma, private readonly policy: AllocationPolicy = allocationPolicy) {}
+  constructor(private readonly db: PrismaClient = prisma, private readonly policy: AllocationPolicy = allocationPolicy,
+    private readonly notifications: Pick<NotificationService, "emitForBusinessEvent"> = new NotificationService(db)) {}
+
+  private async notifyAllocation(tx: Prisma.TransactionClient, actorId: bigint, headerId: bigint, eventType: ApprovedNotificationEvent) {
+    const result = await this.notifications.emitForBusinessEvent(tx, { eventType, referenceType: "ALLOCATION", headerId, actorId });
+    if (result.status === "SKIPPED") console.info("[notification]", { eventType, reason: result.reason });
+  }
 
   async authorize(db: PolicyClient, actorId: bigint, permission: Permission) {
     // Re-run against the transaction client after locks for all writes.
@@ -238,6 +246,7 @@ export class AllocationService {
       const { transaction: created, access } = await this.getTransactionWithAccess(tx, actorId, "asset.allocation.create", t.id, { requireFull: true });
       if (dto.mode === "SUBMIT") {
         await this.getTransactionWithAccess(tx, actorId, "asset.handover.create", t.id, { handover: true, requireFull: true });
+        await this.notifyAllocation(tx, actorId, t.id, "ALLOCATION_HANDOVER_PENDING");
       }
       const [mapped] = await this.mapTransactionsWithVisibility(tx, actorId, access, [created]);
       return mapped;
@@ -266,6 +275,7 @@ export class AllocationService {
       }, include: transactionInclude });
       // Revalidate FULL source+destination scope before committing.
       const { transaction: sent, access } = await this.getTransactionWithAccess(tx, actorId, "asset.handover.create", id, { handover: true, requireFull: true });
+      await this.notifyAllocation(tx, actorId, sent.id, "ALLOCATION_HANDOVER_PENDING");
       const [mapped] = await this.mapTransactionsWithVisibility(tx, actorId, access, [sent]);
       return mapped;
     });
@@ -339,6 +349,7 @@ export class AllocationService {
         completedBy: dto.result === "RECEIVED" ? actorId : null, completedAt: dto.result === "RECEIVED" ? now : null,
         updatedAt: now,
       }, include: transactionInclude });
+      await this.notifyAllocation(tx, actorId, updated.id, dto.result === "RECEIVED" ? "ALLOCATION_RECEIVED" : "ALLOCATION_NOT_RECEIVED");
       const [mapped] = await this.mapTransactionsWithVisibility(tx, actorId, access, [updated]);
       return mapped;
     });

@@ -14,7 +14,7 @@ const { AppError } = load('../../src/lib/errors.ts');
 const { Prisma } = load('@prisma/client');
 const { NextRequest } = load('next/server');
 const query = (s) => AssetSearchSchema.parse(s);
-const service = (f) => new AllocationService(f.db, f.policy);
+const service = (f) => new AllocationService(f.db, f.policy, f.notifications);
 const draft = CreateAllocationSchema.parse({ mode: 'DRAFT', assetId: '101', allocationType: 'INDIVIDUAL', custodianId: '15', locationId: '8' });
 function assigned() {
   const f = fixture(); Object.assign(f.state.asset, { custodianId: 15n, departmentId: 3n, locationId: 8n, lifecycleStatus: 'IN_USE' });

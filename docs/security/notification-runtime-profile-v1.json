@@ -1,0 +1,22 @@
+{
+  "version": "ips-notification-runtime/1.0.0",
+  "status": "APPROVED_LOCAL_IMPLEMENTATION_ONLY",
+  "source": "User decisions N-06/N-07, 2026-12-19; docs/reports/SPRINT-5-NOTIFICATION-DECISION-LOG.md",
+  "inherits": "ips-qr-runtime/1.0.0",
+  "stage": 10,
+  "table": "notifications",
+  "owner": "ips_migration_owner_v1",
+  "runtime": "ips_app_runtime_v1",
+  "tablePrivileges": ["SELECT", "INSERT"],
+  "updateColumns": ["read_at"],
+  "sequence": "notifications_id_seq",
+  "sequencePrivileges": ["USAGE"],
+  "policies": [
+    {"name":"ips_notification_v1_runtime_read","command":"SELECT","using":"true","withCheck":null},
+    {"name":"ips_notification_v1_runtime_insert","command":"INSERT","using":null,"withCheck":"true"},
+    {"name":"ips_notification_v1_runtime_update","command":"UPDATE","using":"true","withCheck":"true"}
+  ],
+  "recipientIsolation": "Backend current-user recipient predicates; server-only RLS does not isolate end users",
+  "sharedDeploymentApproved": false,
+  "businessEmissionImplemented": false
+}

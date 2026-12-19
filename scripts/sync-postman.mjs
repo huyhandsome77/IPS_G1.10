@@ -15,6 +15,7 @@ const titles = {
     'Asset-Movement-Sprint4-API': ['MOVE', 'Biến động tài sản'],
     'Asset-QR-Sprint5-API': ['QR', 'Mã QR tài sản'],
     'Backend-Authorization': ['RBAC', 'Kiểm thử phân quyền'],
+    'Notification-API': ['NOTIF', 'Thông báo cá nhân'],
 };
 function format(source) {
     const parsed = ts.createSourceFile('postman.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);

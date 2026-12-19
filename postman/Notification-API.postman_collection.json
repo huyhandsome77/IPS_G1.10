@@ -1,0 +1,2224 @@
+{
+  "info": {
+    "name": "Thông báo cá nhân",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "**Môi trường dùng chung:** import IPS-Shared.postman_environment.json và điền authEmail/authPassword ở giá trị local. Tự đăng nhập trước request, dùng lại token còn hạn; tài khoản khác dùng cặp email/mật khẩu tương ứng. Xem postman/README.md. Không nhập token thủ công nếu đã điền tài khoản. Mặc định chặn ghi nghiệp vụ; chỉ bật trên DB localhost cô lập đã xác nhận. Các ca noauth/token sai giữ nguyên.\n\nBốn API inbox cá nhân. Không có API tạo/xóa, không ADMIN override. Chín ALLOCATION/TRANSFER/RECOVERY events đã tích hợp/kiểm chứng local tại STEP 05–06 trong cùng business transaction. Movement NOT_RECEIVED giữ PENDING chờ đối chiếu, reconcile không emit. Dữ liệu từ workflow local cô lập hoặc test-only seed, không backfill. PATCH chỉ chạy qua shared write guard trên localhost dùng DB cô lập. Thiếu JWT/ID fixture thì SKIP có lý do, không PASS. Xem docs/api/NOTIFICATION-API.md.\n\nBàn giao Backend STEP 08: docs/reports/SPRINT-5-NOTIFICATION-FINAL-REVIEW.md; event/authorization matrix, Frontend guide, test coverage và deployment runbook tại docs/api/NOTIFICATION-*.md. Chỉ local implementation readiness; Frontend tích hợp riêng, SEC-03/DEP-01/DB-03 vẫn BLOCKED. Không có Newman/Supabase E2E mới trong bước tài liệu này; giữ nguyên 35 requests, assertions và shared write guards."
+  },
+  "item": [
+    {
+      "name": "Inbox",
+      "item": [
+        {
+          "name": "NOTIF-01: GET | Danh sách thông báo",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] DTO và pagination tại root', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.data).to.be.an('array');",
+                  "    pm.expect(b.pagination).to.have.all.keys('page', 'limit', 'total', 'totalPages');",
+                  "    for (const n of b.data) {",
+                  "        pm.expect(n).to.have.all.keys('id', 'eventType', 'title', 'message', 'referenceType', 'referenceId', 'readAt', 'createdAt');",
+                  "        pm.expect(n.id).to.match(/^[1-9][0-9]*$/);",
+                  "        pm.expect(n.referenceId).to.be.a('string');",
+                  "        pm.expect(n.readAt === null || typeof n.readAt === 'string').to.eql(true);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-02: GET | Chỉ chưa đọc",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?status=UNREAD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "UNREAD"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] DTO và pagination tại root', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.data).to.be.an('array');",
+                  "    pm.expect(b.pagination).to.have.all.keys('page', 'limit', 'total', 'totalPages');",
+                  "    for (const n of b.data) {",
+                  "        pm.expect(n).to.have.all.keys('id', 'eventType', 'title', 'message', 'referenceType', 'referenceId', 'readAt', 'createdAt');",
+                  "        pm.expect(n.id).to.match(/^[1-9][0-9]*$/);",
+                  "        pm.expect(n.referenceId).to.be.a('string');",
+                  "        pm.expect(n.readAt === null || typeof n.readAt === 'string').to.eql(true);",
+                  "    }",
+                  "});",
+                  "pm.test('[Dữ liệu] Chưa đọc', () => pm.expect(pm.response.json().data.every(n => n.readAt === null)).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-03: GET | Chỉ đã đọc",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?status=READ",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "READ"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] DTO và pagination tại root', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.data).to.be.an('array');",
+                  "    pm.expect(b.pagination).to.have.all.keys('page', 'limit', 'total', 'totalPages');",
+                  "    for (const n of b.data) {",
+                  "        pm.expect(n).to.have.all.keys('id', 'eventType', 'title', 'message', 'referenceType', 'referenceId', 'readAt', 'createdAt');",
+                  "        pm.expect(n.id).to.match(/^[1-9][0-9]*$/);",
+                  "        pm.expect(n.referenceId).to.be.a('string');",
+                  "        pm.expect(n.readAt === null || typeof n.readAt === 'string').to.eql(true);",
+                  "    }",
+                  "});",
+                  "pm.test('[Dữ liệu] Đã đọc', () => pm.expect(pm.response.json().data.every(n => typeof n.readAt === 'string')).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-04: GET | Phân trang",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?page=1&limit=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] DTO và pagination tại root', () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.data).to.be.an('array');",
+                  "    pm.expect(b.pagination).to.have.all.keys('page', 'limit', 'total', 'totalPages');",
+                  "    for (const n of b.data) {",
+                  "        pm.expect(n).to.have.all.keys('id', 'eventType', 'title', 'message', 'referenceType', 'referenceId', 'readAt', 'createdAt');",
+                  "        pm.expect(n.id).to.match(/^[1-9][0-9]*$/);",
+                  "        pm.expect(n.referenceId).to.be.a('string');",
+                  "        pm.expect(n.readAt === null || typeof n.readAt === 'string').to.eql(true);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-05: GET | Đếm chưa đọc",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/unread-count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "unread-count"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] unreadCount là số không âm', () => { pm.expect(pm.response.json().data.unreadCount).to.be.a('number'); pm.expect(pm.response.json().data.unreadCount).to.be.at.least(0); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Thao tác đọc — chỉ DB local cô lập đã xác nhận",
+      "item": [
+        {
+          "name": "NOTIF-06: PATCH | Đánh dấu một thông báo",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] Đúng ID và readAt', () => { const d = pm.response.json().data; pm.expect(d.id).to.eql(String(pm.environment.get('notificationId'))); pm.expect(d.readAt).to.be.a('string'); });",
+                  "if (pm.response.code === 200)",
+                  "    pm.environment.set('notificationFirstReadAt', pm.response.json().data.readAt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-07: PATCH | Gọi lại giữ readAt đầu tiên",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('notificationFirstReadAt')) {",
+                  "    console.warn('[BỎ QUA] Chạy ca đánh dấu một thông báo thành công trước ca retry.');",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] Giữ thời điểm đọc đầu', () => pm.expect(pm.response.json().data.readAt).to.eql(pm.environment.get('notificationFirstReadAt')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-08: PATCH | Đọc tất cả",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] Số hàng thực cập nhật', () => { pm.expect(pm.response.json().data.updatedCount).to.be.a('number'); pm.expect(pm.response.json().data.updatedCount).to.be.at.least(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-09: PATCH | Gọi lại khi không có tin mới",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "Chỉ khẳng định 0 trong fixture cô lập không có thông báo mới commit giữa hai lần gọi."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(true); });",
+                  "pm.test('[Dữ liệu] Không còn unread trong fixture ổn định', () => pm.expect(pm.response.json().data.updatedCount).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Xác thực",
+      "item": [
+        {
+          "name": "NOTIF-10: GET | Thiếu Bearer",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 401', () => pm.response.to.have.status(401));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('AUTH_REQUIRED'); });",
+                  "pm.test('[Bảo mật] Bearer challenge', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-11: GET | Token sai",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid.jwt.signature",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 401', () => pm.response.to.have.status(401));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('AUTH_INVALID_TOKEN'); });",
+                  "pm.test('[Bảo mật] Bearer challenge', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-12: GET | Token hết hạn",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "Fixture tùy chọn: JWT local lấy trước khi hết hạn/thay đổi trạng thái; email/password profile để trống. Không có fixture thì shared script SKIP có lý do, không tính PASS.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{notificationExpiredToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 401', () => pm.response.to.have.status(401));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('AUTH_INVALID_TOKEN'); });",
+                  "pm.test('[Bảo mật] Bearer challenge', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-13: GET | Tài khoản nội bộ ngừng hoạt động",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "Fixture tùy chọn: JWT local lấy trước khi hết hạn/thay đổi trạng thái; email/password profile để trống. Không có fixture thì shared script SKIP có lý do, không tính PASS.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{notificationInactiveToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 401', () => pm.response.to.have.status(401));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('AUTH_REQUIRED'); });",
+                  "pm.test('[Bảo mật] Bearer challenge', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-14: GET | Provider identity chưa có mapping",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "Fixture tùy chọn: JWT local lấy trước khi hết hạn/thay đổi trạng thái; email/password profile để trống. Không có fixture thì shared script SKIP có lý do, không tính PASS.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{notificationUnmappedToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 401', () => pm.response.to.have.status(401));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('AUTH_REQUIRED'); });",
+                  "pm.test('[Bảo mật] Bearer challenge', () => pm.expect(pm.response.headers.get('WWW-Authenticate')).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cách ly người nhận",
+      "item": [
+        {
+          "name": "NOTIF-15: PATCH | ID thuộc người khác",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{foreignNotificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{{foreignNotificationId}}",
+                "read"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 404', () => pm.response.to.have.status(404));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('NOTIFICATION_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-16: PATCH | ID không tồn tại",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{missingNotificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{{missingNotificationId}}",
+                "read"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 404', () => pm.response.to.have.status(404));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('NOTIFICATION_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-17: PATCH | ADMIN không đọc hộ",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{foreignNotificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{{foreignNotificationId}}",
+                "read"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 404', () => pm.response.to.have.status(404));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('NOTIFICATION_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-18: GET | Từ chối recipient override",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?recipientId=123",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "recipientId",
+                  "value": "123"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-19: GET | Từ chối user override",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?userId=123",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "123"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation",
+      "item": [
+        {
+          "name": "NOTIF-20: GET | Query không hợp lệ: page=0",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-21: GET | Query không hợp lệ: limit=101",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?limit=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "101"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-22: GET | Query không hợp lệ: status=read",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?status=read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "read"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-23: GET | Query không hợp lệ: page=1&page=2",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?page=1&page=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-24: GET | Query không hợp lệ: unknown=1",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?unknown=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "unknown",
+                  "value": "1"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-25: GET | Query không hợp lệ: page=%2B1",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?page=%2B1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "+1"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-26: PATCH | BIGINT vượt giới hạn",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/9223372036854775808/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "9223372036854775808",
+                "read"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-27: PATCH | Body ngoài contract 1",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-28: PATCH | Body ngoài contract 2",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "null",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-29: PATCH | Body ngoài contract 3",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"recipientId\":\"123\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-30: PATCH | Body ngoài contract 4",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "plain text",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-31: PATCH | Body ngoài contract 5",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "   ",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-32: GET | GET không nhận body",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-33: GET | Count không nhận query",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/unread-count?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "unread-count"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-34: PATCH | Read-all không nhận query",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/read-all?status=ALL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "read-all"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ALL"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "NOTIF-35: PATCH | Mark-read không nhận query",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{notificationId}}/read?recipientId=123",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ],
+              "query": [
+                {
+                  "key": "recipientId",
+                  "value": "123"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dùng shared authentication và write guards; không tạo notification từ client."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('[HTTP] Trạng thái 400', () => pm.response.to.have.status(400));",
+                  "pm.test('[Bảo mật] Không cache inbox', () => { pm.expect(pm.response.headers.get('Cache-Control')).to.eql('private, no-store'); pm.expect(pm.response.headers.get('Vary').toLowerCase()).to.include('authorization'); pm.expect(pm.response.headers.get('Pragma')).to.eql('no-cache'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+                  "pm.test('[Dữ liệu] Envelope đúng contract', () => { const b = pm.response.json(); pm.expect(b.success).to.eql(false); pm.expect(b.error.code).to.eql('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }, { \"id\": \"notificationExpired\", \"email\": \"notificationExpiredEmail\", \"password\": \"notificationExpiredPassword\", \"tokens\": [\"notificationExpiredToken\"] }, { \"id\": \"notificationInactive\", \"email\": \"notificationInactiveEmail\", \"password\": \"notificationInactivePassword\", \"tokens\": [\"notificationInactiveToken\"] }, { \"id\": \"notificationUnmapped\", \"email\": \"notificationUnmappedEmail\", \"password\": \"notificationUnmappedPassword\", \"tokens\": [\"notificationUnmappedToken\"] }];",
+          "    const env = key => pm.environment.get(key);",
+          "    const variable = key => pm.variables.get(key);",
+          "    const empty = value => value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value));",
+          "    const rawJwt = value => typeof value === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(value);",
+          "    function skip(reason) {",
+          "        console.warn('[BỎ QUA] ' + reason);",
+          "        if (typeof pm.execution?.skipRequest !== 'function')",
+          "            throw new Error('Cần Postman hỗ trợ pm.execution.skipRequest.');",
+          "        pm.execution.skipRequest();",
+          "    }",
+          "    // Works in Postman/Newman sandboxes that do not expose the browser URL global.",
+          "    function origin(value) {",
+          "        const match = String(value || '').match(/^(https?):\\/\\/(\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?\\/?$/i);",
+          "        if (!match || (match[3] && (Number(match[3]) < 1 || Number(match[3]) > 65535)))",
+          "            throw new Error('Invalid origin');",
+          "        const protocol = match[1].toLowerCase() + ':';",
+          "        const hostname = match[2].toLowerCase();",
+          "        const port = match[3] && !((protocol === 'http:' && Number(match[3]) === 80) || (protocol === 'https:' && Number(match[3]) === 443)) ? ':' + Number(match[3]) : '';",
+          "        return { origin: protocol + '//' + hostname + port, protocol, hostname };",
+          "    }",
+          "    const method = pm.request.method.toUpperCase();",
+          "    pm.variables.unset('ipsAuthProfileId');",
+          "    pm.variables.unset('ipsAuthRequestContext');",
+          "    pm.variables.unset('ipsBaseOrigin');",
+          "    pm.variables.unset('ipsRequestPath');",
+          "    const rawUrl = pm.request.url.toString();",
+          "    const authSession = /^(?:\\{\\{baseUrl\\}\\}|https?:\\/\\/[^/?#]+)\\/api\\/auth\\/(login|refresh|logout)(?:\\?|$)/.test(rawUrl);",
+          "    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) && !authSession) {",
+          "        let isolated = false;",
+          "        try {",
+          "            const base = origin(variable('baseUrl'));",
+          "            const target = origin(variable('isolatedTestBaseUrl'));",
+          "            isolated = base.origin === target.origin && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);",
+          "        }",
+          "        catch {",
+          "            isolated = false;",
+          "        }",
+          "        if (variable('allowWriteTests') !== 'true' || variable('databaseIsolatedConfirmed') !== 'true' ||",
+          "            variable('testTarget') !== 'isolated-test' || !isolated) {",
+          "            return skip('Thao tác ghi chỉ chạy khi đủ ba cờ xác nhận và đúng máy chủ localhost dùng DB cô lập.');",
+          "        }",
+          "    }",
+          "    let base;",
+          "    let endpoint;",
+          "    try {",
+          "        base = origin(variable('baseUrl'));",
+          "        if (!(base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))))",
+          "            throw new Error('Invalid origin');",
+          "        const requestUrl = rawUrl.replace(/^\\{\\{baseUrl\\}\\}/, base.origin);",
+          "        const match = requestUrl.match(/^(https?:\\/\\/(?:\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::[0-9]{1,5})?)(\\/[^#]*)?$/i);",
+          "        if (!match || requestUrl.includes('\\\\') || origin(match[1]).origin !== base.origin)",
+          "            throw new Error('Wrong origin');",
+          "        endpoint = (match[2] || '/').split('?')[0];",
+          "        pm.variables.set('ipsBaseOrigin', base.origin);",
+          "        pm.variables.set('ipsRequestPath', endpoint);",
+          "    }",
+          "    catch {",
+          "        return skip('baseUrl phải là gốc URL HTTPS hoặc localhost và yêu cầu phải cùng máy chủ.');",
+          "    }",
+          "    const code = variable('assetCode');",
+          "    if (code)",
+          "        pm.variables.set('lowercaseAssetCode', String(code).toLowerCase());",
+          "    const runId = variable('testRunId');",
+          "    if (empty(runId) || runId === '{{$timestamp}}')",
+          "        pm.variables.set('testRunId', pm.variables.replaceIn('{{$timestamp}}'));",
+          "    const required = [...rawUrl.matchAll(/\\{\\{(\\w+)\\}\\}/g)].map(match => match[1]);",
+          "    const missing = required.filter(key => empty(variable(key)));",
+          "    if (missing.length)",
+          "        return skip('Thiếu biến dữ liệu: ' + [...new Set(missing)].join(', ') + '.');",
+          "    if (endpoint === '/api/auth/login') {",
+          "        if (empty(env('authEmail')) || empty(env('authPassword')))",
+          "            return skip('Điền authEmail và authPassword trong giá trị local của environment.');",
+          "        const previous = env('accessTokenAuthContext');",
+          "        for (const item of profiles) {",
+          "            const key = item.tokens[0];",
+          "            if (item.id === 'default' || (previous && env(key + 'AuthContext') === previous)) {",
+          "                for (const token of item.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "        pm.variables.set('ipsAuthRequestContext', base.origin + '\\n' + String(env('authEmail')).trim());",
+          "        pm.request.body.update(JSON.stringify({ email: String(env('authEmail')).trim(), password: String(env('authPassword')) }));",
+          "        return;",
+          "    }",
+          "    if (endpoint === '/api/auth/refresh') {",
+          "        if (empty(env('refreshToken')))",
+          "            return skip('Chưa có refreshToken; đăng nhập trước khi làm mới phiên.');",
+          "        pm.request.body.update(JSON.stringify({ refreshToken: env('refreshToken') }));",
+          "        return;",
+          "    }",
+          "    const auth = pm.request.auth;",
+          "    if (auth?.type === 'noauth')",
+          "        return;",
+          "    let tokenRef = '{{accessToken}}';",
+          "    if (auth?.type === 'bearer') {",
+          "        const entries = auth.bearer;",
+          "        tokenRef = Array.isArray(entries) ? entries.find(entry => entry.key === 'token')?.value : entries?.get?.('token');",
+          "        if (!tokenRef)",
+          "            tokenRef = auth.parameters?.().get?.('token');",
+          "    }",
+          "    const match = String(tokenRef ?? '').match(/^\\{\\{(\\w+)\\}\\}$/);",
+          "    // Literal tokens are intentional invalid-token cases. Never replace them with a login.",
+          "    if (!match)",
+          "        return;",
+          "    const tokenKey = match[1];",
+          "    const profile = profiles.find(item => item.tokens.includes(tokenKey));",
+          "    if (!profile)",
+          "        return skip('Chưa khai báo cấu hình tài khoản cho ' + tokenKey + '.');",
+          "    pm.variables.set('ipsAuthProfileId', profile.id);",
+          "    const contextKey = item => item.tokens[0] + 'AuthContext';",
+          "    const expiryKey = item => item.tokens[0] + 'ExpiresAt';",
+          "    function clear(item) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.unset(key);",
+          "            pm.variables.unset(key);",
+          "        }",
+          "        pm.environment.unset(contextKey(item));",
+          "        pm.environment.unset(expiryKey(item));",
+          "        if (item.id === 'default')",
+          "            pm.environment.unset('refreshToken');",
+          "    }",
+          "    function use(item, token, context, expiresAt) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.set(key, token);",
+          "            pm.variables.set(key, token);",
+          "        }",
+          "        pm.environment.set(contextKey(item), context);",
+          "        pm.environment.set(expiryKey(item), String(expiresAt));",
+          "    }",
+          "    let email = env(profile.email);",
+          "    let password = env(profile.password);",
+          "    if (profile.defaultCredentials && empty(email) && empty(password)) {",
+          "        email = env('authEmail');",
+          "        password = env('authPassword');",
+          "    }",
+          "    const existing = env(tokenKey) || profile.tokens.map(env).find(value => !empty(value));",
+          "    const previousContext = env(contextKey(profile));",
+          "    if (endpoint === '/api/auth/logout' || variable('autoLogin') === 'false' || (empty(email) && empty(password))) {",
+          "        if (!rawJwt(existing))",
+          "            return skip('Thiếu JWT thô hợp lệ cho ' + tokenKey + '; điền tài khoản local tương ứng.');",
+          "        if (previousContext && !String(previousContext).startsWith(base.origin + '\\n')) {",
+          "            clear(profile);",
+          "            return skip('Máy chủ đã đổi; cần đăng nhập lại tài khoản tương ứng.');",
+          "        }",
+          "        if (!previousContext || previousContext === base.origin + '\\n[manual]')",
+          "            pm.environment.set(contextKey(profile), base.origin + '\\n[manual:' + profile.id + ']');",
+          "        for (const key of profile.tokens)",
+          "            pm.variables.set(key, existing);",
+          "        return;",
+          "    }",
+          "    if (empty(email) || empty(password)) {",
+          "        clear(profile);",
+          "        return skip('Điền đủ ' + profile.email + ' và ' + profile.password + '; không thay bằng tài khoản khác.');",
+          "    }",
+          "    const context = base.origin + '\\n' + String(email).trim();",
+          "    const now = Math.floor(Date.now() / 1000);",
+          "    const cached = profiles.find(item => env(contextKey(item)) === context && Number(env(expiryKey(item))) > now + 30 && rawJwt(env(item.tokens[0])));",
+          "    if (cached) {",
+          "        use(profile, env(cached.tokens[0]), context, env(expiryKey(cached)));",
+          "        return;",
+          "    }",
+          "    clear(profile);",
+          "    // pm.sendRequest callbacks complete before request-level pre-request scripts run.",
+          "    pm.sendRequest({",
+          "        url: base.origin + '/api/auth/login', method: 'POST',",
+          "        header: { 'Content-Type': 'application/json', Accept: 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: String(email).trim(), password: String(password) }) }",
+          "    }, (error, response) => {",
+          "        let body;",
+          "        try {",
+          "            body = response?.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || now + Number(session?.expiresIn);",
+          "        if (error || response?.code !== 200 || body?.success !== true || session?.tokenType !== 'Bearer' ||",
+          "            !rawJwt(session?.accessToken) || typeof session?.refreshToken !== 'string' || !session.refreshToken ||",
+          "            typeof session?.user?.id !== 'string' || !Number.isFinite(expiresAt) || expiresAt <= now + 30) {",
+          "            clear(profile);",
+          "            return skip('Không lấy được phiên hợp lệ cho ' + profile.id + '. Kiểm tra tài khoản local và cấu hình máy chủ.');",
+          "        }",
+          "        use(profile, session.accessToken, context, expiresAt);",
+          "        if (profile.id === 'default')",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "    });",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }, { \"id\": \"notificationExpired\", \"email\": \"notificationExpiredEmail\", \"password\": \"notificationExpiredPassword\", \"tokens\": [\"notificationExpiredToken\"] }, { \"id\": \"notificationInactive\", \"email\": \"notificationInactiveEmail\", \"password\": \"notificationInactivePassword\", \"tokens\": [\"notificationInactiveToken\"] }, { \"id\": \"notificationUnmapped\", \"email\": \"notificationUnmappedEmail\", \"password\": \"notificationUnmappedPassword\", \"tokens\": [\"notificationUnmappedToken\"] }];",
+          "    const contentType = pm.response.headers.get('Content-Type') || '';",
+          "    if (/\\bapplication\\/json\\b/i.test(contentType)) {",
+          "        pm.test('[Chung] Phản hồi JSON hợp lệ', () => {",
+          "            pm.expect(pm.response.json()).to.be.an('object');",
+          "        });",
+          "    }",
+          "    const endpoint = pm.variables.get('ipsRequestPath');",
+          "    if (pm.response.code === 401) {",
+          "        const selected = profiles.find(item => item.id === pm.variables.get('ipsAuthProfileId'));",
+          "        const context = selected && pm.environment.get(selected.tokens[0] + 'AuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (selected && (profile.id === selected.id || (context && pm.environment.get(key + 'AuthContext') === context))) {",
+          "                for (const token of profile.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                if (profile.id === 'default')",
+          "                    pm.environment.unset('refreshToken');",
+          "            }",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/login' || endpoint === '/api/auth/refresh') {",
+          "        let body;",
+          "        try {",
+          "            body = pm.response.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || Math.floor(Date.now() / 1000) + Number(session?.expiresIn);",
+          "        const valid = pm.response.code === 200 && body?.success === true && session?.tokenType === 'Bearer' &&",
+          "            typeof session?.accessToken === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(session.accessToken) &&",
+          "            typeof session?.refreshToken === 'string' && session.refreshToken && typeof session?.user?.id === 'string' &&",
+          "            Number.isFinite(expiresAt) && expiresAt > Math.floor(Date.now() / 1000) + 30;",
+          "        if (pm.response.code === 200)",
+          "            pm.test('[Bảo mật] Phiên đăng nhập hợp lệ', () => pm.expect(Boolean(valid)).to.equal(true));",
+          "        if (valid) {",
+          "            pm.environment.set('accessToken', session.accessToken);",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "            pm.environment.set('accessTokenExpiresAt', String(expiresAt));",
+          "            const context = endpoint === '/api/auth/refresh'",
+          "                ? pm.environment.get('accessTokenAuthContext')",
+          "                : pm.variables.get('ipsAuthRequestContext');",
+          "            pm.environment.set('accessTokenAuthContext', context || pm.variables.get('ipsBaseOrigin') + '\\n[manual]');",
+          "        }",
+          "        else {",
+          "            const context = pm.environment.get('accessTokenAuthContext');",
+          "            for (const profile of profiles) {",
+          "                const key = profile.tokens[0];",
+          "                if (context && pm.environment.get(key + 'AuthContext') === context) {",
+          "                    for (const token of profile.tokens)",
+          "                        pm.environment.unset(token);",
+          "                    pm.environment.unset(key + 'AuthContext');",
+          "                    pm.environment.unset(key + 'ExpiresAt');",
+          "                }",
+          "            }",
+          "            for (const key of ['accessToken', 'refreshToken', 'accessTokenExpiresAt', 'accessTokenAuthContext'])",
+          "                pm.environment.unset(key);",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/logout' && pm.response.code === 200) {",
+          "        const context = pm.environment.get('accessTokenAuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (profile.id === 'default' || (context && pm.environment.get(key + 'AuthContext') === context)) {",
+          "                for (const token of profile.tokens)",
+          "                    pm.environment.unset(token);",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "    }",
+          "})();"
+        ]
+      }
+    }
+  ]
+}

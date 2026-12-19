@@ -1,4 +1,5 @@
 import './register.mjs';
+import { regressionRuntime } from '../notifications/legacy-regression-runtime.mjs';
 import { createRequire } from 'node:module';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,6 +33,7 @@ const allowed =
 const skip = allowed ? false : 'Requires explicitly approved isolated local PostgreSQL test database';
 
 let db;
+let businessDb;
 let policy;
 let allocationSvc;
 let assetSvc;
@@ -78,9 +80,10 @@ before(async () => {
     assert.notEqual(tuple(url), tuple(process.env.DATABASE_URL), 'Never write to runtime DATABASE_URL');
   }
   db = new PrismaClient({ datasourceUrl: url, log: [] });
+  businessDb = await regressionRuntime(db, url) ?? db;
   policy = new RbacAllocationPolicy(databaseGrantSource);
-  allocationSvc = new AllocationService(db, policy);
-  assetSvc = new AssetService(new AssetRepository(db));
+  allocationSvc = new AllocationService(businessDb, policy);
+  assetSvc = new AssetService(new AssetRepository(businessDb));
 
   // Upsert canonical roles + alias
   for (const [roleCode, roleName] of [
@@ -243,18 +246,19 @@ before(async () => {
 
 after(async () => {
   await db?.$disconnect();
+  if (businessDb !== db) await businessDb?.$disconnect();
 });
 
 test('PG-AUTHZ-01: Pure ADMIN with stale ALL grants is denied on FR-01, catalogs, FR-02, and /me returns []', { skip }, async () => {
   for (const perm of ENABLED_RUNTIME_PERMISSIONS) {
-    await assert.rejects(policy.authorize(db, uAdminOnly.id, perm), { statusCode: 403, code: 'FORBIDDEN' });
+    await assert.rejects(policy.authorize(businessDb, uAdminOnly.id, perm), { statusCode: 403, code: 'FORBIDDEN' });
   }
   const catalog = await loadEffectivePermissionCatalog(db, databaseGrantSource, uAdminOnly.id, ENABLED_RUNTIME_PERMISSIONS);
   assert.deepEqual(catalog, []);
 });
 
 test('PG-AUTHZ-02: Dual-role ADMIN(stale ALL) + ASSET_MANAGER(Dept B) keeps ONLY Dept B across asset.read and eligible-for-allocation', { skip }, async () => {
-  const readAuth = await requireAssetReadAuthorization(uDualAdminNvqltsB.id, db, policy);
+  const readAuth = await requireAssetReadAuthorization(uDualAdminNvqltsB.id, businessDb, policy);
   const assets = await assetSvc.getAssetsList(readAuth);
   const ids = assets.map((a) => a.id);
   assert.ok(ids.includes(assetDeptB.id.toString()));
@@ -270,7 +274,7 @@ test('PG-AUTHZ-02: Dual-role ADMIN(stale ALL) + ASSET_MANAGER(Dept B) keeps ONLY
 });
 
 test('PG-AUTHZ-03: NQL broad read (Dept A) + NVQLTS manage (Dept B) preserves independent per-permission scopes', { skip }, async () => {
-  const readAuth = await requireAssetReadAuthorization(uDualNqlANvqltsB.id, db, policy);
+  const readAuth = await requireAssetReadAuthorization(uDualNqlANvqltsB.id, businessDb, policy);
   const aDetail = await assetSvc.getAssetById(assetDeptA.id.toString(), readAuth);
   assert.equal(aDetail.id, assetDeptA.id.toString());
 
@@ -294,26 +298,27 @@ test('PG-AUTHZ-04: Eligible-for-allocation allows NVQLTS in scope and denies NVK
 
 test('PG-AUTHZ-05: Blocked permissions fail closed even with active PostgreSQL grants; inactive user denied', { skip }, async () => {
   for (const blocked of ['asset.update', 'asset.delete']) {
-    await assert.rejects(requireAssetProfileWriteAuthorization(uNvqltsA.id, blocked, db, policy), { statusCode: 403, code: 'FORBIDDEN' });
+    await assert.rejects(requireAssetProfileWriteAuthorization(uNvqltsA.id, blocked, businessDb, policy), { statusCode: 403, code: 'FORBIDDEN' });
   }
   for (const blocked of ['category.create', 'model.create']) {
-    await assert.rejects(requireCatalogAuthorization(db, uNvqltsA.id, blocked, policy), { statusCode: 403, code: 'FORBIDDEN' });
+    await assert.rejects(requireCatalogAuthorization(businessDb, uNvqltsA.id, blocked, policy), { statusCode: 403, code: 'FORBIDDEN' });
   }
-  await assert.rejects(policy.authorize(db, uInactive.id, 'asset.read'), { statusCode: 403, code: 'FORBIDDEN' });
+  await assert.rejects(policy.authorize(businessDb, uInactive.id, 'asset.read'), { statusCode: 403, code: 'FORBIDDEN' });
 
   // Inactive department grant must fail closed on loadScopes (INVALID_SECURITY_GRANT) and be excluded from /me
   const inactiveDeptGrant = await grantEdge(uNqlA.id, 'NQL', 'asset.read', 'DEPARTMENT', deptInactive.id);
   try {
-    await assert.rejects(policy.authorize(db, uNqlA.id, 'asset.read'), { statusCode: 403, code: 'INVALID_SECURITY_GRANT' });
+    await assert.rejects(policy.authorize(businessDb, uNqlA.id, 'asset.read'), { statusCode: 403, code: 'INVALID_SECURITY_GRANT' });
     const meCatalog = await loadEffectivePermissionCatalog(db, databaseGrantSource, uNqlA.id, ['asset.read']);
     assert.deepEqual(meCatalog, [{ permission: 'asset.read', scopes: [{ type: 'DEPARTMENT_TREE', departmentId: deptA.id.toString() }] }]);
   } finally {
-    await db.permissionScopeGrant.update({ where: { id: inactiveDeptGrant.id }, data: { revokedAt: new Date() } });
+    await db.$executeRaw`UPDATE public.permission_scope_grants
+      SET revoked_at = GREATEST(created_at, statement_timestamp()) WHERE id = ${inactiveDeptGrant.id}`;
   }
 });
 
 test('PG-AUTHZ-06: Misconfigured NPT broad grant is stripped; NPT reads ONLY own assigned asset', { skip }, async () => {
-  const readAuth = await requireAssetReadAuthorization(uNpt.id, db, policy);
+  const readAuth = await requireAssetReadAuthorization(uNpt.id, businessDb, policy);
   const list = await assetSvc.getAssetsList(readAuth);
   assert.deepEqual(list.map((a) => a.id), [assetAssignedNpt.id.toString()]);
   await assert.rejects(assetSvc.getAssetById(assetDeptA.id.toString(), readAuth), { statusCode: 404, code: 'ASSET_NOT_FOUND' });
@@ -372,7 +377,7 @@ test('PG-AUTHZ-07: FULL vs PERSONAL visibility, anti-inference ?departmentId, an
 
   // 6. NPT loses custody (asset reassigned to NVKT): NPT gets 404 on GET asset, but still sees PERSONAL history with allocationEvents=[]
   await db.asset.update({ where: { id: whAsset.id }, data: { custodianId: uNvktA.id } });
-  const nptReadAuth = await requireAssetReadAuthorization(uNpt.id, db, policy);
+  const nptReadAuth = await requireAssetReadAuthorization(uNpt.id, businessDb, policy);
   await assert.rejects(assetSvc.getAssetById(whAsset.id.toString(), nptReadAuth), { statusCode: 404, code: 'ASSET_NOT_FOUND' });
   const nptHist = await allocationSvc.history(uNpt.id, whAsset.assetCode, HistoryQuerySchema.parse({}));
   assert.equal(nptHist.pagination.total, 1);

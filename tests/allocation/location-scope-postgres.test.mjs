@@ -1,4 +1,5 @@
 import './register.mjs';
+import { regressionRuntime } from '../notifications/legacy-regression-runtime.mjs';
 import { createRequire } from 'node:module';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,6 +25,7 @@ const allowed =
 const skip = allowed ? false : 'Requires explicitly approved isolated local PostgreSQL 17 test database';
 
 let db;
+let businessDb;
 let policy;
 let allocationSvc;
 let assetSvc;
@@ -61,9 +63,10 @@ before(async () => {
   const parsed = new URL(url);
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname), 'Isolated localhost DB required');
   db = new PrismaClient({ datasourceUrl: url, log: [] });
+  businessDb = await regressionRuntime(db, url) ?? db;
   policy = new RbacAllocationPolicy(databaseGrantSource);
-  allocationSvc = new AllocationService(db, policy);
-  assetSvc = new AssetService(new AssetRepository(db));
+  allocationSvc = new AllocationService(businessDb, policy);
+  assetSvc = new AssetService(new AssetRepository(businessDb));
 
   for (const [roleCode, roleName] of [
     ['NVQLTS', 'Nhan vien quan ly tai san'],
@@ -198,11 +201,12 @@ before(async () => {
 
 after(async () => {
   await db?.$disconnect();
+  if (businessDb !== db) await businessDb?.$disconnect();
 });
 
 test('LOC-PG-01: LOCATION, LOCATION_TREE, warehouse departmentId=NULL, IN_STOCK, and NULL locationId fail-closed in real PG17', { skip }, async () => {
   // LOCATION(WH1) reads ONLY assetWh1 (excludes WH1Shelf, WH2, NULL-location, RoomA)
-  const wh1Scope = await requireAssetReadAuthorization(uWh1Only.id, db, policy);
+  const wh1Scope = await requireAssetReadAuthorization(uWh1Only.id, businessDb, policy);
   const wh1Rows = await db.asset.findMany({ where: { AND: [wh1Scope.assets, { assetCode: { startsWith: marker } }] }, select: { id: true } });
   assert.deepEqual(wh1Rows.map((r) => r.id), [assetWh1.id]);
 
@@ -211,7 +215,7 @@ test('LOC-PG-01: LOCATION, LOCATION_TREE, warehouse departmentId=NULL, IN_STOCK,
   await assert.rejects(assetSvc.getAssetById(assetNullLoc.id.toString(), wh1Scope), { code: 'ASSET_NOT_FOUND' });
 
   // LOCATION_TREE(Campus) expands active descendants (WH1, WH1Shelf, RoomA) and excludes inactive subtree (locInactiveChild) & WH2 & NULL
-  const treeScope = await requireAssetReadAuthorization(uCampusTree.id, db, policy);
+  const treeScope = await requireAssetReadAuthorization(uCampusTree.id, businessDb, policy);
   const treeRows = await db.asset.findMany({ where: { AND: [treeScope.assets, { assetCode: { startsWith: marker } }] }, select: { id: true } });
   assert.deepEqual(new Set(treeRows.map((r) => r.id)), new Set([assetWh1.id, assetWh1Shelf.id, assetRoomA.id]));
   assert.ok(!treeRows.some((r) => r.id === assetInactiveChild.id));
@@ -279,25 +283,25 @@ test('LOC-PG-02: Source-only, dest-only, both source+dest, and multi-item SQL ev
 
 test('LOC-PG-03: Multi-role, permission-specific isolation, expired/revoked grants, and pure ADMIN denied on real PG17', { skip }, async () => {
   // Dual ADMIN(ALL) + NVQLTS(LOCATION WH1) -> sees ONLY WH1, never WH2; /me omits ADMIN ALL
-  const dualScope = await requireAssetReadAuthorization(uDualAdminWh1.id, db, policy);
+  const dualScope = await requireAssetReadAuthorization(uDualAdminWh1.id, businessDb, policy);
   const dualRows = await db.asset.findMany({ where: { AND: [dualScope.assets, { assetCode: { startsWith: marker } }] }, select: { id: true } });
   assert.deepEqual(dualRows.map((r) => r.id), [assetWh1.id]);
   const dualCatalog = await loadEffectivePermissionCatalog(db, databaseGrantSource, uDualAdminWh1.id, ['asset.read']);
   assert.deepEqual(dualCatalog, [{ permission: 'asset.read', scopes: [{ type: 'LOCATION', departmentId: null, locationId: locWh1.id.toString() }] }]);
 
   // Permission-specific isolation: asset.read=WH1, asset.allocation.create=WH2
-  const isoRead = await requireAssetReadAuthorization(uPermIso.id, db, policy);
+  const isoRead = await requireAssetReadAuthorization(uPermIso.id, businessDb, policy);
   const isoReadRows = await db.asset.findMany({ where: { AND: [isoRead.assets, { assetCode: { startsWith: marker } }] }, select: { id: true } });
   assert.deepEqual(isoReadRows.map((r) => r.id), [assetWh1.id]);
   const isoElig = await allocationSvc.eligible(uPermIso.id, EligibleQuerySchema.parse({ search: marker }));
   assert.deepEqual(isoElig.data.map((a) => a.id), [assetWh2Free.id.toString()]);
 
   // Expired and revoked LOCATION grants -> 403 FORBIDDEN
-  await assert.rejects(policy.authorize(db, uExpiredRevoked.id, 'asset.read'), { statusCode: 403, code: 'FORBIDDEN' });
-  await assert.rejects(policy.authorize(db, uExpiredRevoked.id, 'asset.allocation.read'), { statusCode: 403, code: 'FORBIDDEN' });
+  await assert.rejects(policy.authorize(businessDb, uExpiredRevoked.id, 'asset.read'), { statusCode: 403, code: 'FORBIDDEN' });
+  await assert.rejects(policy.authorize(businessDb, uExpiredRevoked.id, 'asset.allocation.read'), { statusCode: 403, code: 'FORBIDDEN' });
 
   // Pure ADMIN with stale LOCATION & LOCATION_TREE grants -> 403 FORBIDDEN and catalog []
-  await assert.rejects(policy.authorize(db, uAdminStale.id, 'asset.read'), { statusCode: 403, code: 'FORBIDDEN' });
+  await assert.rejects(policy.authorize(businessDb, uAdminStale.id, 'asset.read'), { statusCode: 403, code: 'FORBIDDEN' });
   assert.deepEqual(await loadEffectivePermissionCatalog(db, databaseGrantSource, uAdminStale.id, ['asset.read']), []);
 });
 
@@ -314,7 +318,7 @@ test('LOC-PG-04: PERSONAL visibility via expectedReceiverId redacts nested data,
   assert.equal(detail.items[0].note, null);
 
   // Underlying assetWh2 is STILL NOT readable via asset.read!
-  const nptRead = await requireAssetReadAuthorization(uExpReceiver.id, db, policy);
+  const nptRead = await requireAssetReadAuthorization(uExpReceiver.id, businessDb, policy);
   await assert.rejects(assetSvc.getAssetById(assetWh2.id.toString(), nptRead), { code: 'ASSET_NOT_FOUND' });
 
   // Anti-inference: probing ?departmentId on list returns total=0
@@ -346,7 +350,7 @@ test('LOC-PG-05: Real PG17 provisioning & read-only inventory support LOCATION/L
     authUserId: sub, roleCode: 'NVQLTS', roleName: 'QLTS',
     grants: [{ permission: 'asset.read', scope: 'LOCATION_TREE', locationId: locCampus.id.toString() }],
   }));
-  const provAccess = await requireAssetReadAuthorization(provUser.id, db, policy);
+  const provAccess = await requireAssetReadAuthorization(provUser.id, businessDb, policy);
   const provRows = await db.asset.findMany({ where: { AND: [provAccess.assets, { assetCode: { startsWith: marker } }] }, select: { id: true } });
   assert.ok(provRows.some((r) => r.id === assetWh1.id));
   assert.ok(!provRows.some((r) => r.id === assetWh2.id));

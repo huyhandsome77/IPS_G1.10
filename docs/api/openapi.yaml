@@ -107,6 +107,9 @@ tags:
   - name: Permission Administration
     x-displayName: Quản lý phân quyền
     description: ADMIN đang hoạt động quản lý các grant riêng của người dùng theo vai trò đã có; không cấp quyền nghiệp vụ mặc định cho ADMIN.
+  - name: Notifications
+    x-displayName: Thông báo cá nhân
+    description: Inbox cá nhân đã xác thực; không phát sinh thông báo từ client và không có ADMIN override. Chín events đã tích hợp và kiểm chứng local; bàn giao Backend theo docs/reports/SPRINT-5-NOTIFICATION-FINAL-REVIEW.md. Frontend tích hợp riêng; SEC-03/DEP-01/DB-03 vẫn BLOCKED, không production deployment approval. Event/authorization matrix và runbook tại docs/api/NOTIFICATION-EVENT-AUTHORIZATION-MATRIX.md và docs/api/NOTIFICATION-DEPLOYMENT.md.
 x-workflow:
   title: Luồng tích hợp phân bổ → bàn giao → tiếp nhận
   steps:
@@ -4498,6 +4501,622 @@ paths:
           $ref: '#/components/responses/S3InternalFailure'
         '503':
           $ref: '#/components/responses/S3ServiceUnavailable'
+  /api/notifications:
+    get:
+      tags:
+        - Notifications
+      security:
+        - SupabaseBearer: []
+      x-implementation-status: IMPLEMENTED
+      x-permission: Authenticated self-access
+      x-required-permissions: []
+      x-data-scope: recipient_id của authenticated internal user; ADMIN chỉ truy cập inbox của chính mình.
+      x-no-request-body: true
+      x-query-validation: >-
+        Strict allowlist; URL decode trước validation; reject duplicate keys trước Object.fromEntries; không
+        trim/coerce biểu diễn không canonical.
+      operationId: listNotifications
+      summary: Danh sách thông báo cá nhân
+      description: >-
+        Không nhận request body (kể cả {}, null, plain text hoặc whitespace). Có Content-Length dương/chunked
+        framing hoặc actual stream bytes đều trả 400. Không nhận query lạ/trùng; identity header không thay
+        current user. Mọi inbox operation là authenticated self-access, không permission mới/ADMIN bypass. Thông
+        báo cũ giữ trong inbox sau business grant revocation; API phiếu đích kiểm tra lại quyền. Sort createdAt
+        DESC, id DESC. Filter/count/items trước pagination, cùng REPEATABLE READ snapshot. Page vượt totalPages
+        vẫn 200/data rỗng.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+          description: Chuỗi số nguyên thập phân canonical trên URL; không 01, +1, 1e2, khoảng trắng hoặc số thực.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - ALL
+              - READ
+              - UNREAD
+            default: ALL
+      responses:
+        '200':
+          description: data là array, pagination ở root; inbox rỗng totalPages=0.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationListResponse'
+              example:
+                success: true
+                data:
+                  - id: '101'
+                    eventType: ALLOCATION_HANDOVER_PENDING
+                    title: Phiếu chờ tiếp nhận
+                    message: Bạn có phiếu bàn giao chờ tiếp nhận.
+                    referenceType: ALLOCATION
+                    referenceId: '25'
+                    readAt: null
+                    createdAt: '2026-12-19T08:00:00.000Z'
+                pagination:
+                  page: 1
+                  limit: 20
+                  total: 1
+                  totalPages: 1
+        '400':
+          description: Yêu cầu không hợp lệ.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Yêu cầu không hợp lệ.
+                error:
+                  code: VALIDATION_ERROR
+                  field: null
+                  details: null
+        '401':
+          description: >-
+            AUTH_REQUIRED hoặc AUTH_INVALID_TOKEN; giữ kiểm tra provider, mapping, active và provider ban của
+            resolver.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: A Bearer access token is required.
+                error:
+                  code: AUTH_REQUIRED
+                  field: null
+                  details: null
+        '500':
+          description: Đã xảy ra lỗi nội bộ.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Đã xảy ra lỗi nội bộ.
+                error:
+                  code: INTERNAL_SERVER_ERROR
+                  field: null
+                  details: null
+        '503':
+          description: >-
+            DATABASE_UNAVAILABLE, AUTH_PROVIDER_UNAVAILABLE hoặc AUTH_NOT_CONFIGURED theo resolver/mapper hiện
+            hành.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Dịch vụ tạm thời không khả dụng.
+                error:
+                  code: DATABASE_UNAVAILABLE
+                  field: null
+                  details: null
+  /api/notifications/unread-count:
+    get:
+      tags:
+        - Notifications
+      security:
+        - SupabaseBearer: []
+      x-implementation-status: IMPLEMENTED
+      x-permission: Authenticated self-access
+      x-required-permissions: []
+      x-data-scope: recipient_id của authenticated internal user; ADMIN chỉ truy cập inbox của chính mình.
+      x-no-request-body: true
+      x-query-validation: >-
+        Strict allowlist; URL decode trước validation; reject duplicate keys trước Object.fromEntries; không
+        trim/coerce biểu diễn không canonical.
+      operationId: countUnreadNotifications
+      summary: Đếm thông báo chưa đọc
+      description: >-
+        Không nhận request body (kể cả {}, null, plain text hoặc whitespace). Có Content-Length dương/chunked
+        framing hoặc actual stream bytes đều trả 400. Không nhận query lạ/trùng; identity header không thay
+        current user. Mọi inbox operation là authenticated self-access, không permission mới/ADMIN bypass. Thông
+        báo cũ giữ trong inbox sau business grant revocation; API phiếu đích kiểm tra lại quyền. Không nhận
+        query. Chỉ read_at IS NULL của current user; không đếm toàn hệ thống.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationUnreadResponse'
+              example:
+                success: true
+                message: Lấy số thông báo chưa đọc thành công.
+                data:
+                  unreadCount: 5
+        '400':
+          description: Yêu cầu không hợp lệ.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Yêu cầu không hợp lệ.
+                error:
+                  code: VALIDATION_ERROR
+                  field: null
+                  details: null
+        '401':
+          description: >-
+            AUTH_REQUIRED hoặc AUTH_INVALID_TOKEN; giữ kiểm tra provider, mapping, active và provider ban của
+            resolver.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: A Bearer access token is required.
+                error:
+                  code: AUTH_REQUIRED
+                  field: null
+                  details: null
+        '500':
+          description: Đã xảy ra lỗi nội bộ.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Đã xảy ra lỗi nội bộ.
+                error:
+                  code: INTERNAL_SERVER_ERROR
+                  field: null
+                  details: null
+        '503':
+          description: >-
+            DATABASE_UNAVAILABLE, AUTH_PROVIDER_UNAVAILABLE hoặc AUTH_NOT_CONFIGURED theo resolver/mapper hiện
+            hành.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Dịch vụ tạm thời không khả dụng.
+                error:
+                  code: DATABASE_UNAVAILABLE
+                  field: null
+                  details: null
+  /api/notifications/{id}/read:
+    patch:
+      tags:
+        - Notifications
+      security:
+        - SupabaseBearer: []
+      x-implementation-status: IMPLEMENTED
+      x-permission: Authenticated self-access
+      x-required-permissions: []
+      x-data-scope: recipient_id của authenticated internal user; ADMIN chỉ truy cập inbox của chính mình.
+      x-no-request-body: true
+      x-query-validation: >-
+        Strict allowlist; URL decode trước validation; reject duplicate keys trước Object.fromEntries; không
+        trim/coerce biểu diễn không canonical.
+      operationId: markNotificationRead
+      summary: Đánh dấu một thông báo đã đọc
+      description: >-
+        Không nhận request body (kể cả {}, null, plain text hoặc whitespace). Có Content-Length dương/chunked
+        framing hoặc actual stream bytes đều trả 400. Không nhận query lạ/trùng; identity header không thay
+        current user. Mọi inbox operation là authenticated self-access, không permission mới/ADMIN bypass. Thông
+        báo cũ giữ trong inbox sau business grant revocation; API phiếu đích kiểm tra lại quyền. Không nhận
+        query. Conditional UPDATE id AND recipient_id AND read_at IS NULL; retry/concurrency giữ timestamp lần
+        đầu. Missing, foreign và ADMIN foreign cùng 404/code/message, không 403.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+      responses:
+        '200':
+          description: Giữ readAt cũ nếu đã đọc.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReadResponse'
+              example:
+                success: true
+                message: Đánh dấu thông báo đã đọc thành công.
+                data:
+                  id: '101'
+                  readAt: '2026-12-19T08:05:00.000Z'
+        '400':
+          description: Yêu cầu không hợp lệ.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Yêu cầu không hợp lệ.
+                error:
+                  code: VALIDATION_ERROR
+                  field: null
+                  details: null
+        '401':
+          description: >-
+            AUTH_REQUIRED hoặc AUTH_INVALID_TOKEN; giữ kiểm tra provider, mapping, active và provider ban của
+            resolver.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: A Bearer access token is required.
+                error:
+                  code: AUTH_REQUIRED
+                  field: null
+                  details: null
+        '404':
+          description: Không tìm thấy thông báo.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Không tìm thấy thông báo.
+                error:
+                  code: NOTIFICATION_NOT_FOUND
+                  field: null
+                  details: null
+        '500':
+          description: Đã xảy ra lỗi nội bộ.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Đã xảy ra lỗi nội bộ.
+                error:
+                  code: INTERNAL_SERVER_ERROR
+                  field: null
+                  details: null
+        '503':
+          description: >-
+            DATABASE_UNAVAILABLE, AUTH_PROVIDER_UNAVAILABLE hoặc AUTH_NOT_CONFIGURED theo resolver/mapper hiện
+            hành.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Dịch vụ tạm thời không khả dụng.
+                error:
+                  code: DATABASE_UNAVAILABLE
+                  field: null
+                  details: null
+  /api/notifications/read-all:
+    patch:
+      tags:
+        - Notifications
+      security:
+        - SupabaseBearer: []
+      x-implementation-status: IMPLEMENTED
+      x-permission: Authenticated self-access
+      x-required-permissions: []
+      x-data-scope: recipient_id của authenticated internal user; ADMIN chỉ truy cập inbox của chính mình.
+      x-no-request-body: true
+      x-query-validation: >-
+        Strict allowlist; URL decode trước validation; reject duplicate keys trước Object.fromEntries; không
+        trim/coerce biểu diễn không canonical.
+      operationId: markAllNotificationsRead
+      summary: Đánh dấu tất cả thông báo đã đọc
+      description: >-
+        Không nhận request body (kể cả {}, null, plain text hoặc whitespace). Có Content-Length dương/chunked
+        framing hoặc actual stream bytes đều trả 400. Không nhận query lạ/trùng; identity header không thay
+        current user. Mọi inbox operation là authenticated self-access, không permission mới/ADMIN bypass. Thông
+        báo cũ giữ trong inbox sau business grant revocation; API phiếu đích kiểm tra lại quyền. Không nhận
+        query. Một UPDATE unread của current user, giữ timestamp cũ, updatedCount là số hàng thực đổi. Retry khi
+        không còn unread trả 0; row commit sau UPDATE snapshot có thể vẫn unread.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReadAllResponse'
+              example:
+                success: true
+                message: Đánh dấu tất cả thông báo đã đọc thành công.
+                data:
+                  updatedCount: 5
+        '400':
+          description: Yêu cầu không hợp lệ.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Yêu cầu không hợp lệ.
+                error:
+                  code: VALIDATION_ERROR
+                  field: null
+                  details: null
+        '401':
+          description: >-
+            AUTH_REQUIRED hoặc AUTH_INVALID_TOKEN; giữ kiểm tra provider, mapping, active và provider ban của
+            resolver.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: A Bearer access token is required.
+                error:
+                  code: AUTH_REQUIRED
+                  field: null
+                  details: null
+        '500':
+          description: Đã xảy ra lỗi nội bộ.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Đã xảy ra lỗi nội bộ.
+                error:
+                  code: INTERNAL_SERVER_ERROR
+                  field: null
+                  details: null
+        '503':
+          description: >-
+            DATABASE_UNAVAILABLE, AUTH_PROVIDER_UNAVAILABLE hoặc AUTH_NOT_CONFIGURED theo resolver/mapper hiện
+            hành.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                success: false
+                message: Dịch vụ tạm thời không khả dụng.
+                error:
+                  code: DATABASE_UNAVAILABLE
+                  field: null
+                  details: null
 components:
   securitySchemes:
     SupabaseBearer:
@@ -4507,7 +5126,207 @@ components:
       description: >-
         Official Supabase SDK verification and current account lookup. No x-user-id bypass. Live acceptance blocked by
         missing config/grant storage.
+  headers:
+    NotificationCacheControl:
+      schema:
+        type: string
+        const: private, no-store
+    NotificationVary:
+      description: Có Authorization; merge các giá trị Vary hiện có, không ghi đè.
+      schema:
+        type: string
+        pattern: '[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]'
+    NotificationPragma:
+      schema:
+        type: string
+        const: no-cache
+    NotificationNosniff:
+      schema:
+        type: string
+        const: nosniff
+    NotificationBearerChallenge:
+      schema:
+        type: string
+        const: Bearer
   schemas:
+    NotificationId:
+      type: string
+      pattern: ^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])
+      maxLength: 19
+      description: Positive canonical PostgreSQL BIGINT decimal string, tối đa 9223372036854775807; Backend kiểm tra range chính xác bằng bigint, không qua Number.
+      x-maximum-decimal-string: '9223372036854775807'
+      example: '9007199254740993'
+    NotificationDto:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - eventType
+        - title
+        - message
+        - referenceType
+        - referenceId
+        - readAt
+        - createdAt
+      description: >-
+        Chín ALLOCATION/TRANSFER/RECOVERY events BUSINESS_APPROVED, IMPLEMENTED và VERIFIED_LOCALLY tại STEP 05–06
+        trong cùng business transaction; Movement NOT_RECEIVED giữ PENDING chờ đối chiếu, reconcile không emit. Không đổi REST contract; không
+        recipientId/actorId/eventKey/href/isRead.
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        eventType:
+          type: string
+          enum:
+            - ALLOCATION_HANDOVER_PENDING
+            - ALLOCATION_RECEIVED
+            - ALLOCATION_NOT_RECEIVED
+            - TRANSFER_HANDOVER_PENDING
+            - TRANSFER_RECEIVED
+            - TRANSFER_NOT_RECEIVED
+            - RECOVERY_HANDOVER_PENDING
+            - RECOVERY_RECEIVED
+            - RECOVERY_NOT_RECEIVED
+          x-business-approved-events:
+            - ALLOCATION_HANDOVER_PENDING
+            - ALLOCATION_RECEIVED
+            - ALLOCATION_NOT_RECEIVED
+            - TRANSFER_HANDOVER_PENDING
+            - TRANSFER_RECEIVED
+            - TRANSFER_NOT_RECEIVED
+            - RECOVERY_HANDOVER_PENDING
+            - RECOVERY_RECEIVED
+            - RECOVERY_NOT_RECEIVED
+        title:
+          type: string
+          maxLength: 200
+        message:
+          type: string
+        referenceType:
+          type: string
+          enum:
+            - ALLOCATION
+            - TRANSFER
+            - RECOVERY
+        referenceId:
+          $ref: '#/components/schemas/NotificationId'
+        readAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    NotificationPagination:
+      type: object
+      additionalProperties: false
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    NotificationListResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - data
+        - pagination
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationDto'
+        pagination:
+          $ref: '#/components/schemas/NotificationPagination'
+    NotificationUnreadResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties: false
+          required:
+            - unreadCount
+          properties:
+            unreadCount:
+              type: integer
+              minimum: 0
+    NotificationReadResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - readAt
+          properties:
+            id:
+              $ref: '#/components/schemas/NotificationId'
+            readAt:
+              type: string
+              format: date-time
+    NotificationReadAllResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties: false
+          required:
+            - updatedCount
+          properties:
+            updatedCount:
+              type: integer
+              minimum: 0
     AdminCreatePermissionGrant:
       type: object
       additionalProperties: false

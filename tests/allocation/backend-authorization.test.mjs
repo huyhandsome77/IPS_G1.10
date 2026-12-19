@@ -82,7 +82,7 @@ function buildRoleFixture(grantsByActor) {
     },
   };
   const policy = new RbacAllocationPolicy(source);
-  return { ...f, source, policy, service: new AllocationService(f.db, policy) };
+  return { ...f, source, policy, service: new AllocationService(f.db, policy, f.notifications) };
 }
 
 function linkTicketToAsset(asset, header, item) {
@@ -642,35 +642,102 @@ test('G1GO72-16: Read-only authorization inventory detects stale, ADMIN, blocked
 
 test('G1GO72-17: Backend-Authorization Postman collection validates scripts, empty secrets and fail-closed write guard', () => {
   const pm = JSON.parse(readFileSync(new URL('../../postman/Backend-Authorization.postman_collection.json', import.meta.url), 'utf8'));
-  const vars = Object.fromEntries(pm.variable.map((v) => [v.key, v.value]));
+  // Shared templates are the committed source; never read the credential-bearing local environment.
+  const environment = JSON.parse(readFileSync(new URL('../../postman/IPS-Shared.template.json', import.meta.url), 'utf8'));
+  const profiles = JSON.parse(readFileSync(new URL('../../postman/auth-profiles.json', import.meta.url), 'utf8'));
+  assert.equal(pm.variable, undefined, 'Shared configuration must not be shadowed by collection-local variables');
+  assert.equal(environment._postman_variable_scope, 'environment');
+  assert.ok(Array.isArray(environment.values));
+  const variables = new Map(environment.values.map((v) => [v.key, v]));
+  assert.equal(variables.size, environment.values.length, 'Shared variable names must be unique');
+  const requireVariable = (key) => {
+    assert.ok(variables.has(key), `Missing shared variable ${key}`);
+    assert.equal(variables.get(key).enabled, true, `Shared variable ${key} must be enabled`);
+  };
+  const vars = Object.fromEntries(environment.values.map((v) => [v.key, v.value]));
+  for (const key of ['baseUrl', 'isolatedTestBaseUrl', 'testTarget', 'allowWriteTests', 'databaseIsolatedConfirmed', 'autoLogin']) requireVariable(key);
   assert.equal(vars.allowWriteTests, 'false');
   assert.equal(vars.databaseIsolatedConfirmed, 'false');
-  for (const key of Object.keys(vars).filter((k) => k.endsWith('Token'))) {
-    assert.equal(vars[key], '', `Token variable ${key} must be empty`);
+  assert.equal(vars.testTarget, 'unverified');
+  assert.equal(vars.isolatedTestBaseUrl, '');
+  assert.equal(vars.autoLogin, 'true');
+  assert.ok(Array.isArray(profiles) && profiles.length > 0);
+  const tokenProfiles = new Map();
+  for (const profile of profiles) {
+    assert.ok(Array.isArray(profile.tokens) && profile.tokens.length > 0);
+    for (const key of [profile.email, profile.password, ...profile.tokens, profile.tokens[0] + 'AuthContext', profile.tokens[0] + 'ExpiresAt']) requireVariable(key);
+    for (const key of profile.tokens) {
+      assert.equal(tokenProfiles.has(key), false, `Token ${key} must identify exactly one auth profile`);
+      tokenProfiles.set(key, profile);
+    }
+    if (['admin', 'outsideScope'].includes(profile.id)) assert.equal(profile.defaultCredentials, undefined, 'Negative profiles must not borrow default credentials');
   }
-  const guard = pm.event[0].script.exec.join('\n');
+  requireVariable('refreshToken');
+  for (const key of Object.keys(vars).filter((k) => /token|password|email/i.test(k))) {
+    assert.equal(vars[key], '', `Credential/cache variable ${key} must be empty`);
+    assert.equal(variables.get(key).type, 'secret', `Credential/cache variable ${key} must use secret type`);
+  }
+  assert.equal(pm.auth.type, 'bearer');
+  assert.equal(pm.auth.bearer.find((entry) => entry.key === 'token').value, '{{accessToken}}');
+  for (const match of JSON.stringify(pm).matchAll(/\{\{(\w+)\}\}/g)) requireVariable(match[1]);
+  const guard = pm.event.find((event) => event.listen === 'prerequest').script.exec.join('\n');
   new Script(guard);
+  for (const event of pm.event) new Script(event.script.exec.join('\n'));
   const allItems = pm.item.flatMap((folder) => folder.item);
   assert.ok(allItems.length >= 18);
   for (const item of allItems) {
     for (const ev of item.event ?? []) new Script(ev.script.exec.join('\n'), { filename: item.name });
+    if (item.request.auth?.type === 'bearer') {
+      const token = item.request.auth.bearer.find((entry) => entry.key === 'token').value;
+      const match = token.match(/^\{\{(\w+)\}\}$/);
+      if (match) assert.ok(tokenProfiles.has(match[1]), `Unknown auth profile for ${item.name}`);
+      else assert.equal(token, 'invalid.jwt.signature', 'Only the intentional invalid-token case may use a literal');
+    }
   }
-  // Verify write requests skip by default
+  // Exercise the current shared script, including its local variable API, before any login/network call.
   const writeItems = allItems.filter((item) => ['POST', 'PATCH', 'DELETE'].includes(item.request.method));
   assert.ok(writeItems.length >= 4);
+  const confirmed = { allowWriteTests: 'true', databaseIsolatedConfirmed: 'true', testTarget: 'isolated-test', isolatedTestBaseUrl: vars.baseUrl };
+  const blockedCases = [
+    { name: 'defaults', overrides: {} },
+    ...['allowWriteTests', 'databaseIsolatedConfirmed', 'testTarget', 'isolatedTestBaseUrl'].map((key) => ({ name: `missing ${key}`, overrides: { ...confirmed, [key]: undefined } })),
+    { name: 'writes disabled', overrides: { ...confirmed, allowWriteTests: 'false' } },
+    { name: 'database unconfirmed', overrides: { ...confirmed, databaseIsolatedConfirmed: 'false' } },
+    { name: 'target unverified', overrides: { ...confirmed, testTarget: 'unverified' } },
+    { name: 'different origin', overrides: { ...confirmed, isolatedTestBaseUrl: 'http://localhost:3005' } },
+    { name: 'shared host', overrides: { ...confirmed, baseUrl: 'https://shared.example.invalid', isolatedTestBaseUrl: 'https://shared.example.invalid' } },
+  ];
   for (const item of writeItems) {
-    const skipped = new Error('SKIPPED');
-    const store = new Map(Object.entries({ ...vars, nvqltsToken: 'a.b.c', otherUserToken: 'a.b.c' }));
-    const ctx = {
-      pm: {
-        variables: { get: (k) => store.get(k) },
-        request: { method: item.request.method, auth: item.request.auth },
-        execution: { skipRequest() { throw skipped; } },
-      },
-      console: { warn() {} },
-      URL,
-    };
-    assert.throws(() => runInNewContext(guard, ctx), (err) => err === skipped, `${item.name} must skip by default`);
+    for (const scenario of [...blockedCases, { name: 'confirmed local target', overrides: confirmed, allowed: true }]) {
+      const skipped = new Error('SKIPPED');
+      const store = new Map(Object.entries({ ...vars, autoLogin: 'false', ...scenario.overrides }));
+      for (const key of tokenProfiles.keys()) store.set(key, 'offline.test.signature');
+      for (const match of item.request.url.raw.matchAll(/\{\{(\w+)\}\}/g)) {
+        if (match[1] !== 'baseUrl') store.set(match[1], '101');
+      }
+      const local = new Map();
+      const warnings = [];
+      const ctx = {
+        pm: {
+          environment: { get: (k) => store.get(k), set: (k, v) => store.set(k, v), unset: (k) => store.delete(k) },
+          variables: { get: (k) => local.has(k) ? local.get(k) : store.get(k), set: (k, v) => local.set(k, v), unset: (k) => local.delete(k), replaceIn: () => 'offline-run' },
+          request: { method: item.request.method, auth: item.request.auth, url: { toString: () => item.request.url.raw } },
+          execution: { skipRequest() { throw skipped; } },
+          sendRequest() { assert.fail('Write-guard verification must not send a login/network request'); },
+        },
+        console: { warn(message) { warnings.push(message); } },
+        URL,
+      };
+      const label = `${item.name}: ${scenario.name}`;
+      if (scenario.allowed) {
+        assert.doesNotThrow(() => runInNewContext(guard, ctx), label);
+        assert.equal(warnings.length, 0, label);
+      } else {
+        assert.throws(() => runInNewContext(guard, ctx), (err) => err === skipped, label);
+        assert.equal(warnings.length, 1, label);
+        assert.match(warnings[0], /Thao tác ghi chỉ chạy/, `${label} must stop at the write gate, not at an unrelated missing-variable/auth check`);
+      }
+    }
   }
 });
 

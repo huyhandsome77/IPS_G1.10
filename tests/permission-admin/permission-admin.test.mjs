@@ -1,4 +1,5 @@
 import '../allocation/register.mjs';
+import {permissionAdminIsolatedFixture} from './isolated-profile.fixture.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import Module,{createRequire} from 'node:module';
@@ -33,15 +34,18 @@ test('Login redirect accepts authorized local paths and rejects external, encode
 });
 
 test('Permission administration against isolated PostgreSQL: authorization, ceiling, scopes, idempotence and revocation',{
-  skip:!process.env.PERMISSION_ADMIN_TEST_DATABASE_URL&&'Requires explicit isolated local database',timeout:120000
+  skip:!process.env.PERMISSION_ADMIN_TEST_DATABASE_URL&&!process.env.PERMISSION_ADMIN_ISOLATED_PROFILE&&'Requires explicit isolated local database',timeout:120000
 },async t=>{
-  const endpoint=new URL(process.env.PERMISSION_ADMIN_TEST_DATABASE_URL);
-  assert.equal(endpoint.hostname,'127.0.0.1');assert.equal(endpoint.port,'54324');assert.equal(endpoint.pathname,'/postgres');
-  const cluster=new PrismaClient({datasourceUrl:endpoint.toString(),log:[]});
+  const isolated=process.env.PERMISSION_ADMIN_ISOLATED_PROFILE?await permissionAdminIsolatedFixture():null;
+  const endpoint=isolated?null:new URL(process.env.PERMISSION_ADMIN_TEST_DATABASE_URL);
+  if(!isolated){assert.equal(endpoint.hostname,'127.0.0.1');assert.equal(endpoint.port,'54324');assert.equal(endpoint.pathname,'/postgres');}
+  const cluster=isolated?null:new PrismaClient({datasourceUrl:endpoint.toString(),log:[]});
   const name='ips_permission_admin_'+Date.now();assert.match(name,/^ips_permission_admin_\d+$/);
-  const target=new URL(endpoint);target.pathname='/'+name;
-  const db=new PrismaClient({datasourceUrl:target.toString(),log:[]});let created=false;
+  const target=isolated?null:new URL(endpoint);if(target)target.pathname='/'+name;
+  const db=isolated?.db??new PrismaClient({datasourceUrl:target.toString(),log:[]});let created=false;
+  const business=isolated?.business??db;
   try{
+    if(!isolated){
     const [server]=await cluster.$queryRaw`SELECT current_setting('data_directory') AS directory`;
     assert.equal(realpathSync(server.directory),path.join(realpathSync('.'),'archive/qr-postgres/data'));
     await cluster.$executeRawUnsafe(`CREATE DATABASE ${name}`);created=true;
@@ -49,6 +53,7 @@ test('Permission administration against isolated PostgreSQL: authorization, ceil
     const deploy=spawnSync(process.execPath,[require.resolve('prisma/build/index.js'),'migrate','deploy','--schema','prisma/schema.prisma'],{
       env:{...process.env,DATABASE_URL:target.toString(),DIRECT_URL:target.toString()},encoding:'utf8',windowsHide:true,timeout:60000
     });assert.equal(deploy.status,0,deploy.stderr);
+    }
     const users={},memberships={};
     for(const roleCode of ['ADMIN','NVQLTS','NPT']){
       const authUserId=randomUUID();await db.$executeRaw`INSERT INTO auth.users(id) VALUES(${authUserId}::uuid)`;
@@ -58,8 +63,8 @@ test('Permission administration against isolated PostgreSQL: authorization, ceil
     }
     const department=await db.department.create({data:{departmentCode:'TEST',departmentName:'Test'}});
     const location=await db.location.create({data:{locationCode:'TEST',locationName:'Test',departmentId:department.id}});
-    const actor=users.ADMIN.id,service=new PermissionAdminService(db);
-    const resolver=createAuthenticatedUserResolver(db,{verify:async token=>{
+    const actor=users.ADMIN.id,service=new PermissionAdminService(business);
+    const resolver=createAuthenticatedUserResolver(business,{verify:async token=>{
       const role=token.split('.')[1];if(!users[role])throw Error('Unknown test identity');return {subject:users[role].authUserId};
     }});
     const controller=createPermissionAdminController(service,resolver);
@@ -82,7 +87,7 @@ test('Permission administration against isolated PostgreSQL: authorization, ceil
       const response=await controller.grant(req('POST',input));assert.equal(response.status,201);
       grantId=(await response.json()).data.id;
       assert.equal(await db.permissionScopeGrant.count(),1);
-      const catalog=await loadEffectivePermissionCatalog(db,databaseGrantSource,users.NVQLTS.id,ENABLED_RUNTIME_PERMISSIONS);
+      const catalog=await loadEffectivePermissionCatalog(business,databaseGrantSource,users.NVQLTS.id,ENABLED_RUNTIME_PERMISSIONS);
       assert.deepEqual(catalog.map(p=>p.permission),['asset.qr.read']);assert.equal(catalog[0].scopes[0].type,'LOCATION');
     });
     await t.test('Repeating an identical request is idempotent',async()=>{
@@ -108,7 +113,7 @@ test('Permission administration against isolated PostgreSQL: authorization, ceil
       const context={params:Promise.resolve({id:grantId})};assert.equal((await controller.revoke(req('DELETE'),context)).status,200);
       const old=await db.permissionScopeGrant.findUniqueOrThrow({where:{id:BigInt(grantId)}});assert.equal(old.isActive,false);assert.ok(old.revokedAt);
       assert.equal((await controller.revoke(req('DELETE'),context)).status,200);
-      assert.deepEqual(await loadEffectivePermissionCatalog(db,databaseGrantSource,users.NVQLTS.id,ENABLED_RUNTIME_PERMISSIONS),[]);
+      assert.deepEqual(await loadEffectivePermissionCatalog(business,databaseGrantSource,users.NVQLTS.id,ENABLED_RUNTIME_PERMISSIONS),[]);
       assert.equal(await db.userRole.count(),3);
     });
     await t.test('Explicit regrant creates a new row and preserves revoked history',async()=>{
@@ -123,5 +128,5 @@ test('Permission administration against isolated PostgreSQL: authorization, ceil
       await db.userRole.update({where:{id:memberships.ADMIN.id},data:{isActive:false,revokedAt:new Date()}});
       assert.equal((await controller.overview(req('GET'))).status,403);assert.equal((await controller.grant(req('POST',input))).status,403);
     });
-  }finally{await db.$disconnect();if(created)await cluster.$executeRawUnsafe(`DROP DATABASE ${name} WITH(FORCE)`);await cluster.$disconnect();}
+  }finally{if(isolated)await isolated.close();else{await db.$disconnect();if(created)await cluster.$executeRawUnsafe(`DROP DATABASE ${name} WITH(FORCE)`);await cluster.$disconnect();}}
 });

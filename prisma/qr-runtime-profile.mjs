@@ -53,9 +53,9 @@ export function qrProfileExpectations(count,profile=loadApprovedQrProfile().prof
   return {profile:p,count,tableGrants,columnGrants,sequences,functions,policies};
 }
 const equal=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
-export function evaluateQrSecurityProfile(actual,catalog,count) {
-  const e=qrProfileExpectations(count),p=e.profile,errors=[];
-  const manifest=JSON.parse(readFileSync(new URL('./qr-catalog-manifest.json',import.meta.url))).baselines[String(count)];
+export function evaluateQrSecurityProfile(actual,catalog,count,expectations,structuralManifest) {
+  const e=expectations??qrProfileExpectations(count),p=e.profile,errors=[];
+  const manifest=structuralManifest??JSON.parse(readFileSync(new URL('./qr-catalog-manifest.json',import.meta.url))).baselines[String(count)];
   const fingerprint=fingerprintQrCatalog(catalog);
   for(const kind of ['columns','constraints','indexes','triggers','functions'])
     if(JSON.stringify(fingerprint[kind])!==JSON.stringify(manifest[kind]))errors.push(`structure:${kind}`);

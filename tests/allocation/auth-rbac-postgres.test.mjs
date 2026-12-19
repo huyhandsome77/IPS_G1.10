@@ -1,4 +1,5 @@
 import './register.mjs';
+import { regressionRuntime } from '../notifications/legacy-regression-runtime.mjs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -114,11 +115,12 @@ test('RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays no
   const first = new PrismaClient({ datasourceUrl: url, log: [] });
   const second = new PrismaClient({ datasourceUrl: url, log: [] });
   const marker = randomUUID().replaceAll('-', '');
-  let rows; let reader;
+  let rows; let reader; let businessDb;
   let unlock; let locked;
   const release = new Promise(resolve => { unlock = resolve; });
   const ready = new Promise(resolve => { locked = resolve; });
   try {
+    businessDb = await regressionRuntime(second, url) ?? second;
     rows = await first.$transaction(async tx => {
       const user = await tx.user.create({ data: { username: 'lock-' + marker, email: marker + '@example.invalid', fullName: 'Grant contention fixture' } });
       const existingRole = await tx.role.findUnique({ where: { roleCode: 'NVQLTS' } });
@@ -158,7 +160,7 @@ test('RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays no
     await second.permissionScopeGrant.update({ where: { id: rows.grant.id }, data: { revokedAt: new Date() } });
     assert.deepEqual(await databaseGrantSource.load(second, rows.user.id, 'asset.allocation.create'), []);
     // 3. Real AllocationService write with RbacAllocationPolicy(databaseGrantSource) rejects revoked grant with 0 persisted mutations.
-    const svc = new AllocationService(second, new RbacAllocationPolicy(databaseGrantSource));
+    const svc = new AllocationService(businessDb, new RbacAllocationPolicy(databaseGrantSource));
     await assert.rejects(svc.create(rows.user.id, CreateAllocationSchema.parse({
       mode: 'DRAFT', assetId: rows.asset.id.toString(), allocationType: 'INDIVIDUAL',
       custodianId: rows.user.id.toString(), locationId: rows.location.id.toString(),
@@ -178,6 +180,6 @@ test('RBAC PostgreSQL concurrency: FOR SHARE blocks revocation, loadAll stays no
       if (rows.createdRole) await tx.role.delete({ where: { id: rows.role.id } });
       await tx.user.delete({ where: { id: rows.user.id } });
     });
-    await Promise.all([first.$disconnect(), second.$disconnect()]);
+    await Promise.all([first.$disconnect(), second.$disconnect(), businessDb !== second ? businessDb?.$disconnect() : undefined]);
   }
 });

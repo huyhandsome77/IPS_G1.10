@@ -64,7 +64,7 @@ function buildLocationFixture(grantsByActor) {
     },
   };
   const policy = new RbacAllocationPolicy(source);
-  return { ...f, source, policy, service: new AllocationService(f.db, policy) };
+  return { ...f, source, policy, service: new AllocationService(f.db, policy, f.notifications) };
 }
 
 function linkTicketToAsset(asset, header, item) {

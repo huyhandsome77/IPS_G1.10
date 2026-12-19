@@ -8,7 +8,7 @@ const { AllocationService } = load('../../src/modules/asset-allocation/allocatio
 const { CreateAllocationSchema, AllocationQuerySchema, EligibleQuerySchema, HistoryQuerySchema, AssetSearchSchema } = load('../../src/modules/asset-allocation/allocation.schema.ts');
 const draft = { mode: 'DRAFT', assetId: '101', allocationType: 'INDIVIDUAL', custodianId: '15', locationId: '8' };
 const submit = { ...draft, mode: 'SUBMIT', handoverBy: '10', expectedHandoverAt: '2026-12-07T02:00:00Z' };
-const service = (f) => new AllocationService(f.db, f.policy);
+const service = (f) => new AllocationService(f.db, f.policy, f.notifications);
 const writes = (f) => f.calls.filter(([name]) => ['asset.update', 'history.create', 'header.create', 'header.update', 'item.update'].includes(name));
 
 test('direct SUBMIT locks asset first, snapshots source, adds one item, leaves asset and history alone', async () => {

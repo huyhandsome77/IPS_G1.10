@@ -11,28 +11,28 @@ export const APPLICATION_TABLES = Object.freeze(['asset_categories','asset_histo
   'asset_spec_definitions','asset_specifications','asset_transaction_items','asset_transactions','assets','departments',
   'locations','manufacturers','permission_scope_grants','permissions','role_permissions','roles','user_roles','users']);
 
-export async function readSecurityProfile(tx) {
+export async function readSecurityProfile(tx, applicationTables = APPLICATION_TABLES) {
   const tables = await tx.$queryRaw`SELECT c.relname AS table_name, pg_get_userbyid(c.relowner) AS owner,
     c.relrowsecurity AS rls, c.relforcerowsecurity AS force_rls
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-    WHERE n.nspname='public' AND c.relname IN (${Prisma.join(APPLICATION_TABLES)}) ORDER BY c.relname`;
+    WHERE n.nspname='public' AND c.relname IN (${Prisma.join(applicationTables)}) ORDER BY c.relname`;
   const policies = await tx.$queryRaw`SELECT tablename, policyname, permissive, roles::text, cmd, qual, with_check
-    FROM pg_policies WHERE schemaname='public' AND tablename IN (${Prisma.join(APPLICATION_TABLES)}) ORDER BY tablename,policyname`;
+    FROM pg_policies WHERE schemaname='public' AND tablename IN (${Prisma.join(applicationTables)}) ORDER BY tablename,policyname`;
   const tableGrants = await tx.$queryRaw`SELECT c.relname AS table_name,
     CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee,
     a.privilege_type, a.is_grantable FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
-    WHERE n.nspname='public' AND c.relname IN (${Prisma.join(APPLICATION_TABLES)}) ORDER BY 1,2,3`;
+    WHERE n.nspname='public' AND c.relname IN (${Prisma.join(applicationTables)}) ORDER BY 1,2,3`;
   const columnGrants = await tx.$queryRaw`SELECT c.relname AS table_name, col.attname AS column_name,
     CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee, a.privilege_type,a.is_grantable
     FROM pg_attribute col JOIN pg_class c ON c.oid=col.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace
     CROSS JOIN LATERAL aclexplode(col.attacl) a
-    WHERE n.nspname='public' AND c.relname IN (${Prisma.join(APPLICATION_TABLES)}) ORDER BY 1,2,3,4`;
+    WHERE n.nspname='public' AND c.relname IN (${Prisma.join(applicationTables)}) ORDER BY 1,2,3,4`;
   const sequences = await tx.$queryRaw`SELECT c.relname, pg_get_userbyid(c.relowner) AS owner,
     CASE WHEN a.grantee=0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END AS grantee, a.privilege_type,a.is_grantable
     FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     CROSS JOIN LATERAL aclexplode(coalesce(c.relacl,acldefault('S',c.relowner))) a
-    WHERE n.nspname='public' AND c.relkind='S' AND c.relname IN (${Prisma.join(APPLICATION_TABLES.map(table=>table+'_id_seq'))})
+    WHERE n.nspname='public' AND c.relkind='S' AND c.relname IN (${Prisma.join(applicationTables.map(table=>table+'_id_seq'))})
     ORDER BY 1,3,4`;
   const functions = await tx.$queryRaw`SELECT p.proname, pg_get_function_identity_arguments(p.oid) AS arguments,
     pg_get_userbyid(p.proowner) AS owner, p.prosecdef AS security_definer, p.proconfig,
@@ -41,7 +41,7 @@ export async function readSecurityProfile(tx) {
     CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
     WHERE n.nspname='public' AND (p.proname='insert_asset_qr_code' OR p.oid IN (
       SELECT t.tgfoid FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace ns ON ns.oid=c.relnamespace
-      WHERE ns.nspname='public' AND c.relname IN (${Prisma.join(APPLICATION_TABLES)}) AND NOT t.tgisinternal))
+      WHERE ns.nspname='public' AND c.relname IN (${Prisma.join(applicationTables)}) AND NOT t.tgisinternal))
     ORDER BY 1,2,6`;
   const roles = await tx.$queryRaw`SELECT rolname, rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolbypassrls, rolreplication
     FROM pg_roles WHERE rolname=current_user OR rolname IN ('anon','authenticated','service_role')

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "source": "Exact SQL chain #1-#10 on a fresh isolated PostgreSQL cluster; not a shared/live catalog acceptance",
+  "migrationChecksums": {
+    "20261119050000_init_assets": "a8efefde5c3d8679c45cbd8994a9f4a077b8da40f1b9555572107b00a31b339e",
+    "20261119060000_add_asset_profile_fr01": "cd820dacfac0cb988969a45655e8c55473a9419c43ab17ab4519602571d4624c",
+    "20261120000000_refine_asset_profile_constraints": "064402ab11997cc8d406a7117bfd86b6deb9d50848176276c5f28f6921641dae",
+    "20261120010000_link_users_supabase_auth": "4e84001852c915b1b33238945fa6670ef23a3a889245945787ece26e785dae63",
+    "20261202000000_add_asset_allocation_handover": "9656863363559cda4955d76fa25ff470d79c33851d3482cafebbf9833d73dbed",
+    "20261204000000_add_rbac": "9c0053e39d88645fa6adcd99e2a7824aceaf2f23aaa19987d4e063ee647f94c4",
+    "20261208000000_add_asset_movement_sprint4": "32bb73e2e7782b2ced61a75cccb5c33bccafb5740f6ce31c7c181bb008c539e5",
+    "20261212000000_extend_movement_audit_and_location_scope": "f9928bff55df5c2118ea53e4ff7abd580880b29b8959637da6420146e47cc9a6",
+    "20261216000000_add_asset_qr_codes": "fa20ce658f2728dabbab8d6b3fad189ef709d91f7933c17c1df40cd13f64dbdf",
+    "20261219080000_add_notifications": "15d7b0f716063ffd92f080c8f37a8de87b5827f500c17cea24668733e133b045"
+  },
+  "profileSha256": "42c4d52d3f89f79a79a6d565b657a3dc261ed2f98b0cf9eaefae82c45b73c4b0",
+  "baselines": {
+    "10": {
+      "tables": {
+        "count": 19,
+        "sha256": "7a525bc278ccfbc344b608d8f5d23096624575388682ba546e35a8760db4d486"
+      },
+      "columns": {
+        "count": 196,
+        "sha256": "78a04d29cc17404f0191de39e5e777fe4e8d2c1e498c5b61bde9dc43ba710181"
+      },
+      "constraints": {
+        "count": 122,
+        "sha256": "562841582168ceafbc6dcee600c2e9eba927257c2b51b66742f79d57cacc1935"
+      },
+      "indexes": {
+        "count": 85,
+        "sha256": "7bd13ba87c7c67a805390dbc9a1c7c420fb321797988f04b20b4904891a04c79"
+      },
+      "triggers": {
+        "count": 3,
+        "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+      },
+      "functions": {
+        "count": 4,
+        "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+      }
+    }
+  }
+}

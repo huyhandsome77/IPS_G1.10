@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { resolveBackfillOptions, backfillAssetQr } from '../../scripts/backfill-asset-qr.mjs';
 import { loadQrMigrationPlan, inspectQrHistory, QR_MIGRATIONS } from '../../prisma/qr-deployment-safety.mjs';
 import { fileURLToPath } from 'node:url';
+import { stageQrBaseline } from '../movement/sprint4-baseline.mjs';
 
 const require = createRequire(import.meta.url);
 const { NextRequest } = require('next/server');
@@ -140,7 +141,7 @@ test('Backfill defaults to dry-run, requires approved exact target for writes, r
 });
 
 test('Migration #9 chain preflight requires completed history and matching checksums', async () => {
-  const plan = loadQrMigrationPlan(fileURLToPath(new URL('../../', import.meta.url)));
+  const plan = loadQrMigrationPlan(stageQrBaseline(fileURLToPath(new URL('../../', import.meta.url))));
   const rows = QR_MIGRATIONS.map(migration_name => ({ migration_name, checksum: plan.checksums[migration_name], finished_at: new Date(), rolled_back_at: null }));
   const fixture = history => {
     const responses = [history, [{ columns: 2, rls: 5 }]];

@@ -51,8 +51,8 @@ function harness(input = {}, options = {}) {
 }
 const bearer = key => ({ type: 'bearer', bearer: [{ key: 'token', value: '{{' + key + '}}' }] });
 
-test('all six collections share generated scripts and one blank-secret environment, retaining 151 requests', () => {
-    assert.equal(files.length, 6);
+test('all seven collections share generated scripts and one blank-secret environment, retaining 151 existing plus 35 Notification requests', () => {
+    assert.equal(files.length, 7);
     assert.ok(readdirSync(new URL('../../postman/', import.meta.url)).filter(name => name.endsWith('.postman_environment.json')).every(name => name === 'IPS-Shared.postman_environment.json'));
     assert.equal(new Set(environment.values.map(value => value.key)).size, environment.values.length);
     for (const value of environment.values.filter(value => /token|password|email/i.test(value.key))) assert.equal(value.value, '', value.key);
@@ -74,7 +74,7 @@ test('all six collections share generated scripts and one blank-secret environme
             for (const event of item.event) new Script(event.script.exec.join('\n'));
         }
     }
-    assert.deepEqual(counts.sort((a, b) => a - b), [5, 23, 25, 28, 30, 40]);
+    assert.deepEqual(counts.sort((a, b) => a - b), [5, 23, 25, 28, 30, 35, 40]);
     execFileSync(process.execPath, ['scripts/sync-postman.mjs', '--check']);
 });
 
@@ -177,6 +177,25 @@ test('autoLogin=false keeps raw manual tokens and binds them to the current host
     const changed = harness({}, { store: ctx.store }); await changed.run(); assert.equal(changed.skipped, true);
     const bad = harness({ autoLogin: 'false', accessToken: 'Bearer manual.valid.signature' });
     await bad.run(); assert.equal(bad.skipped, true);
+});
+
+test('manual negative auth profiles have separate cache contexts; expired-token 401 cannot erase inactive/unmapped/default fixtures', async () => {
+    const input = { accessToken: 'manual.default.signature', notificationExpiredToken: 'manual.expired.signature',
+        notificationInactiveToken: 'manual.inactive.signature', notificationUnmappedToken: 'manual.unmapped.signature',
+        notificationExpiredTokenAuthContext: 'http://localhost:3000\n[manual]' };
+    const first = harness(input); await first.run(); assert.equal(first.skipped, false);
+    let expired;
+    for (const kind of ['Expired', 'Inactive', 'Unmapped']) {
+        const ctx = harness({}, { store: first.store, auth: bearer('notification' + kind + 'Token') });
+        await ctx.run(); assert.equal(ctx.skipped, false); assert.equal(ctx.calls.length, 0);
+        assert.equal(ctx.store.get('notification' + kind + 'TokenAuthContext'), 'http://localhost:3000\n[manual:notification' + kind + ']');
+        if (kind === 'Expired') expired = ctx;
+    }
+    expired.post(response({ success: false }, 401));
+    assert.equal(first.store.has('notificationExpiredToken'), false);
+    assert.equal(first.store.get('notificationInactiveToken'), input.notificationInactiveToken);
+    assert.equal(first.store.get('notificationUnmappedToken'), input.notificationUnmappedToken);
+    assert.equal(first.store.get('accessToken'), input.accessToken);
 });
 
 test('every collection blocks business writes before auth unless isolation controls all match', async () => {
