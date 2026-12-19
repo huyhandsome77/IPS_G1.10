@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-export const AdminIdSchema = z.string().regex(/^[1-9]\d{0,18}$/).refine(value => BigInt(value) <= BigInt("9223372036854775807"));
+// Regex issues do not abort refinements; guard BigInt and reject trailing whitespace.
+export const AdminIdSchema = z.string().regex(/^[1-9]\d{0,18}$/).refine(
+  value => value.trim() === value && /^[1-9]\d{0,18}$/.test(value) && BigInt(value) <= BigInt("9223372036854775807")
+);
 export const AdminPermissionQuerySchema = z.object({
   search: z.string().trim().max(100).default(""),
   userId: AdminIdSchema.optional(),
