@@ -116,7 +116,8 @@
     if (endpoint === '/api/auth/logout' || variable('autoLogin') === 'false' || (empty(email) && empty(password))) {
         if (!rawJwt(existing)) return skip('Thiếu JWT thô hợp lệ cho ' + tokenKey + '; điền tài khoản local tương ứng.');
         if (previousContext && !String(previousContext).startsWith(base.origin + '\n')) { clear(profile); return skip('Máy chủ đã đổi; cần đăng nhập lại tài khoản tương ứng.'); }
-        if (!previousContext) pm.environment.set(contextKey(profile), base.origin + '\n[manual]');
+        if (!previousContext || previousContext === base.origin + '\n[manual]')
+            pm.environment.set(contextKey(profile), base.origin + '\n[manual:' + profile.id + ']');
         for (const key of profile.tokens) pm.variables.set(key, existing);
         return;
     }

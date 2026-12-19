@@ -15,5 +15,8 @@
   { "id": "qrScopeOutside", "email": "qrScopeOutsideEmail", "password": "qrScopeOutsidePassword", "tokens": ["qrScopeOutsideAccessToken"] },
   { "id": "disjointScope", "email": "disjointScopeEmail", "password": "disjointScopePassword", "tokens": ["disjointScopeAccessToken"] },
   { "id": "createReadOnly", "email": "createReadOnlyEmail", "password": "createReadOnlyPassword", "tokens": ["createReadOnlyAccessToken"] },
-  { "id": "createQrScoped", "email": "createQrScopedEmail", "password": "createQrScopedPassword", "tokens": ["createQrScopedAccessToken"] }
+  { "id": "createQrScoped", "email": "createQrScopedEmail", "password": "createQrScopedPassword", "tokens": ["createQrScopedAccessToken"] },
+  {"id":"notificationExpired","email":"notificationExpiredEmail","password":"notificationExpiredPassword","tokens":["notificationExpiredToken"]},
+  {"id":"notificationInactive","email":"notificationInactiveEmail","password":"notificationInactivePassword","tokens":["notificationInactiveToken"]},
+  {"id":"notificationUnmapped","email":"notificationUnmappedEmail","password":"notificationUnmappedPassword","tokens":["notificationUnmappedToken"]}
 ]

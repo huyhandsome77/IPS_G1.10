@@ -1016,6 +1016,139 @@
       "enabled": true,
       "type": "secret",
       "description": "Tự động gắn phiên với máy chủ/tài khoản."
+    },
+    {
+      "key": "notificationExpiredEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationExpiredPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationExpiredToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationExpiredTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationExpiredTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationInactiveEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationInactivePassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationInactiveToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationInactiveTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationInactiveTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationUnmappedEmail",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationUnmappedPassword",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationUnmappedToken",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationUnmappedTokenExpiresAt",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationUnmappedTokenAuthContext",
+      "value": "",
+      "enabled": true,
+      "type": "secret",
+      "description": "Fixture xác thực âm tính Notification; để trống email/password khi dùng JWT local đã có trước khi hết hạn/vô hiệu hóa/bỏ mapping. Không commit token thật."
+    },
+    {
+      "key": "notificationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID thông báo thuộc tài khoản mặc định, có sẵn trong fixture local."
+    },
+    {
+      "key": "foreignNotificationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID thông báo của người khác; cũng phải khác ADMIN đang dùng trong ca âm tính."
+    },
+    {
+      "key": "missingNotificationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "BIGINT canonical đã xác nhận không tồn tại trong fixture."
+    },
+    {
+      "key": "notificationFirstReadAt",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Lưu thời điểm đọc đầu cho ca retry; tự động ghi sau mark-read thành công."
     }
   ],
   "_postman_variable_scope": "environment"
