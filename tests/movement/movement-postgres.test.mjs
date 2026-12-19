@@ -1,4 +1,5 @@
 import '../allocation/register.mjs';
+import { regressionRuntime } from '../notifications/legacy-regression-runtime.mjs';
 import { createRequire } from 'node:module';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,6 +24,7 @@ const allowed =
 const skip = allowed ? false : 'Requires explicitly approved isolated local PostgreSQL 17 test database';
 
 let db;
+let businessDb;
 let policy;
 let svc;
 let allocSvc;
@@ -91,9 +93,10 @@ before(async () => {
   const parsed = new URL(url);
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname), 'Isolated localhost DB required');
   db = new PrismaClient({ datasourceUrl: url, log: [] });
+  businessDb = await regressionRuntime(db, url) ?? db;
   policy = new RbacMovementPolicy(databaseGrantSource);
-  svc = new MovementService(db, policy, new MovementRepository());
-  allocSvc = new AllocationService(db, new RbacAllocationPolicy(databaseGrantSource));
+  svc = new MovementService(businessDb, policy, new MovementRepository());
+  allocSvc = new AllocationService(businessDb, new RbacAllocationPolicy(databaseGrantSource));
 
   for (const [roleCode, roleName] of [
     ['NVQLTS', 'Nhan vien quan ly tai san'],
@@ -181,6 +184,7 @@ before(async () => {
 });
 
 after(async () => {
+  if (businessDb !== db) await businessDb?.$disconnect();
   if (!db) return;
   try {
     const assets = await db.asset.findMany({ where: { assetCode: { startsWith: marker } }, select: { id: true } });
@@ -198,6 +202,9 @@ after(async () => {
     const users = await db.user.findMany({ where: { username: { startsWith: marker.toLowerCase() } }, select: { id: true } });
     const userIds = users.map((u) => u.id);
     if (userIds.length) {
+      // Isolated fixture cleanup only: notifications reference these test users
+      // with RESTRICT, so remove this run's inbox rows before its identities.
+      await db.notification.deleteMany({ where: { OR: [{ recipientId: { in: userIds } }, { actorId: { in: userIds } }] } });
       const urs = await db.userRole.findMany({ where: { userId: { in: userIds } }, select: { id: true } });
       const urIds = urs.map((r) => r.id);
       if (urIds.length) await db.permissionScopeGrant.deleteMany({ where: { userRoleId: { in: urIds } } });
@@ -252,7 +259,7 @@ test('MOV-PG-12: exceptional cancellation locks receiver evidence against concur
   await db.user.update({ where: { id: receiver.id }, data: { isActive: false } });
   const writer = new PrismaClient({ datasourceUrl: url, log: [] });
   try {
-    await db.$transaction(async (tx) => {
+    await businessDb.$transaction(async (tx) => {
       await policy.verifyExceptionCancelCondition(tx, 'TRANSFER', receiver.id, 'RECEIVER_LOCKED', deptB.id, locRoomB.id);
       await assert.rejects(writer.$transaction(async (other) => {
         await other.$executeRaw`SET LOCAL lock_timeout = '150ms'`;
@@ -872,7 +879,7 @@ test('MOV-PG-08: Concurrency (parallel deliver & parallel receipt) and atomic ro
       throw new Error('Injected rollback failure after asset update');
     },
   };
-  const failingSvc = new MovementService(db, failingPolicy, new MovementRepository());
+  const failingSvc = new MovementService(businessDb, failingPolicy, new MovementRepository());
   await assert.rejects(
     () => failingSvc.changeLocation(uMgrAll.id, aRoll.assetCode, { locationId: locRoomA2.id.toString(), reason: 'Must rollback' }),
     /Injected rollback failure/
