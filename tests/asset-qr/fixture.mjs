@@ -1,13 +1,54 @@
 import { PrismaClient } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import { readFileSync, realpathSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { NOTIFICATION_MIGRATIONS } from '../../prisma/notification-deployment-safety.mjs';
+
+function stage10QrTarget(env, urls) {
+  if (env.SPRINT5_NOTIFICATION_STAGE !== 'notification-stage10') return null;
+  const name = env.SPRINT5_STAGE10_DATABASE_NAME;
+  if (!/^ips_notification_qr_step07_\d+$/.test(name ?? '') || !env.SPRINT5_STAGE10_DATA_DIR
+    || !/^\d+$/.test(env.SPRINT5_STAGE10_PORT ?? '') || !env.PG_BIN)
+    throw new Error('Explicit STEP 07 QR stage #10 fingerprint required.');
+  for (const [index, value] of urls.entries()) {
+    const url = new URL(value);
+    if (url.hostname !== '127.0.0.1' || url.port !== env.SPRINT5_STAGE10_PORT || url.pathname !== '/' + name
+      || decodeURIComponent(url.username) !== ['qr_admin', 'ips_app_runtime_v1', 'ips_no_policy'][index])
+      throw new Error('STEP 07 QR role/target mismatch.');
+  }
+  const result = spawnSync(join(env.PG_BIN, 'psql.exe'), ['--no-psqlrc', '--tuples-only', '--no-align', '--set', 'ON_ERROR_STOP=1'], {
+    input: `SELECT json_build_object('directory',current_setting('data_directory'),'host',host(inet_server_addr()),
+      'port',inet_server_port(),'database',current_database(),'role',current_user,
+      'runtime_safe',EXISTS(SELECT 1 FROM pg_roles WHERE rolname='ips_app_runtime_v1' AND NOT rolsuper AND NOT rolbypassrls
+        AND NOT pg_has_role(rolname,'ips_migration_owner_v1','MEMBER')),
+      'history',(SELECT json_agg(json_build_object('name',migration_name,'checksum',checksum,'completed',finished_at IS NOT NULL AND rolled_back_at IS NULL)
+        ORDER BY migration_name) FROM public._prisma_migrations));`,
+    encoding: 'utf8', windowsHide: true, timeout: 15000,
+    env: { ...env, PGHOST: '127.0.0.1', PGPORT: env.SPRINT5_STAGE10_PORT, PGDATABASE: name, PGUSER: 'qr_admin',
+      PGPASSWORD: decodeURIComponent(new URL(urls[0]).password), PGOPTIONS: '' },
+  });
+  if (result.status !== 0) throw new Error('STEP 07 QR server fingerprint query failed.');
+  const actual = JSON.parse(result.stdout.trim());
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const history = NOTIFICATION_MIGRATIONS.map(name => ({ name, checksum: createHash('sha256')
+    .update(readFileSync(join(root, 'prisma/migrations', name, 'migration.sql'))).digest('hex'), completed: true }));
+  if (realpathSync(actual.directory) !== realpathSync(env.SPRINT5_STAGE10_DATA_DIR) || actual.host !== '127.0.0.1'
+    || actual.port !== Number(env.SPRINT5_STAGE10_PORT) || actual.database !== name || actual.role !== 'qr_admin'
+    || actual.runtime_safe !== true || JSON.stringify(actual.history) !== JSON.stringify(history))
+    throw new Error('STEP 07 QR fingerprint, stage #10 history or runtime identity mismatch.');
+  return '/' + name;
+}
 
 export function isolatedQrUrls(env = process.env) {
   if (env.SPRINT5_ALLOW_DB_WRITES !== 'isolated-local-test') throw new Error('Set SPRINT5_ALLOW_DB_WRITES=isolated-local-test.');
   const urls = [env.SPRINT5_TEST_DATABASE_URL, env.SPRINT5_RUNTIME_DATABASE_URL, env.SPRINT5_NOPOLICY_DATABASE_URL];
+  const stage10Path = stage10QrTarget(env, urls);
   for (const value of urls) {
     const url = new URL(value);
     if (!['postgres:', 'postgresql:'].includes(url.protocol) || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
-      || url.pathname !== '/ips_sprint3_test' || url.hash || [...url.searchParams].some(([key]) => key !== 'schema'))
+      || url.pathname !== (stage10Path ?? '/ips_sprint3_test') || url.hash || [...url.searchParams].some(([key]) => key !== 'schema'))
       throw new Error('QR tests require a dedicated localhost /ips_sprint3_test database.');
     if (env.DATABASE_URL) {
       const app = new URL(env.DATABASE_URL);

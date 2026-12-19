@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { stageSprint4Baseline } from '../movement/sprint4-baseline.mjs';
+import { stageSprint4Baseline, stageQrBaseline } from '../movement/sprint4-baseline.mjs';
 import { isolatedQrUrls } from './fixture.mjs';
 import { loadQrMigrationPlan, inspectQrHistory } from '../../prisma/qr-deployment-safety.mjs';
 import { deployQr } from '../../prisma/migrate-qr.mjs';
@@ -25,6 +25,7 @@ test('QR Migration #9 upgrades the exact #8 baseline, preserves data, enforces s
   const targetUrl = new URL(urls.admin); targetUrl.pathname = `/${database}`;
   const db = new PrismaClient({ datasourceUrl: targetUrl.toString() });
   const staged = stageSprint4Baseline(root);
+  const qrStaged = stageQrBaseline(root);
   const migrate = schema => spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy', '--schema', schema], {
     cwd: root, env: { ...process.env, DATABASE_URL: targetUrl.toString(), DIRECT_URL: targetUrl.toString() }, encoding: 'utf8',
   });
@@ -41,12 +42,12 @@ test('QR Migration #9 upgrades the exact #8 baseline, preserves data, enforces s
     const model = await db.assetModel.create({ data: { categoryId: category.id, modelName: 'Migration' } });
     await db.asset.create({ data: { assetCode: 'QRM', assetName: 'Existing', modelId: model.id, createdBy: user.id } });
     const before = await db.$queryRaw`SELECT to_jsonb(a) AS row FROM public.assets a ORDER BY id`;
-    const plan = loadQrMigrationPlan(root);
-    await t.test('read-only deployer reports only #9 pending and does not spawn without apply', async () => {
+    const plan = loadQrMigrationPlan(qrStaged);
+    await t.test('legacy QR runner stops safely on Notification source before any migration spawn', async () => {
       let spawned = false;
-      assert.equal(await deployQr({ env: { DB_MIGRATION_TARGET: 'development', DB_MIGRATION_ALLOWED_HOST: targetUrl.hostname,
+      await assert.rejects(deployQr({ env: { DB_MIGRATION_TARGET: 'development', DB_MIGRATION_ALLOWED_HOST: targetUrl.hostname,
         DB_MIGRATION_ALLOWED_PORT: targetUrl.port, DB_MIGRATION_ALLOWED_DB_NAME: database, DB_MIGRATION_ALLOWED_DB_USER: 'qr_admin',
-        DIRECT_URL: targetUrl.toString() }, args: [], spawn: () => { spawned = true; }, log: () => {} }), 0);
+        DIRECT_URL: targetUrl.toString() }, args: [], spawn: () => { spawned = true; }, log: () => {} }), { code: 'QR_STAGE_UNSUPPORTED' });
       assert.equal(spawned, false);
       assert.deepEqual((await inspectQrHistory(db, plan)).pending, ['20261216000000_add_asset_qr_codes']);
     });
@@ -63,7 +64,7 @@ test('QR Migration #9 upgrades the exact #8 baseline, preserves data, enforces s
       assert.equal(row.name, null);
     });
     await t.test('all nine migrations deploy; assets unchanged; QR backfill remains separate', async () => {
-      const result = migrate(join(root, 'prisma/schema.prisma')); assert.equal(result.status, 0, result.stdout + result.stderr);
+      const result = migrate(join(qrStaged, 'prisma/schema.prisma')); assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.deepEqual(await db.$queryRaw`SELECT to_jsonb(a) AS row FROM public.assets a ORDER BY id`, before);
       assert.equal(await db.assetQrCode.count(), 0);
       assert.deepEqual(await inspectQrHistory(db, plan, true), { pending: [] });
@@ -89,7 +90,7 @@ test('QR Migration #9 upgrades the exact #8 baseline, preserves data, enforces s
       }
     });
     await t.test('rerun has no pending migrations and checksum drift is rejected', async () => {
-      const rerun = migrate(join(root, 'prisma/schema.prisma')); assert.equal(rerun.status, 0); assert.match(rerun.stdout, /No pending migrations/);
+      const rerun = migrate(join(qrStaged, 'prisma/schema.prisma')); assert.equal(rerun.status, 0); assert.match(rerun.stdout, /No pending migrations/);
       await assert.rejects(inspectQrHistory(db, { ...plan, checksums: { ...plan.checksums, [plan.names[8]]: 'changed' } }), { code: 'HISTORY_CONFLICT' });
     });
     await t.test('preflight rejects catalog drift while history/checksums remain unchanged', async () => {
@@ -116,7 +117,7 @@ test('QR Migration #9 upgrades the exact #8 baseline, preserves data, enforces s
       await cluster.$executeRawUnsafe(`CREATE DATABASE ${freshName}`);
       try {
         await fresh.$executeRawUnsafe('CREATE SCHEMA auth'); await fresh.$executeRawUnsafe('CREATE TABLE auth.users(id UUID PRIMARY KEY)');
-        const result = spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy', '--schema', join(root, 'prisma/schema.prisma')], {
+        const result = spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy', '--schema', join(qrStaged, 'prisma/schema.prisma')], {
           cwd: root, env: { ...process.env, DATABASE_URL: freshUrl.toString(), DIRECT_URL: freshUrl.toString() }, encoding: 'utf8',
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
