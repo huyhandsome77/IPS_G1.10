@@ -1,0 +1,32 @@
+{
+  "version": "ips-qr-runtime/1.0.0-proposed",
+  "status": "PROPOSED_LOCAL_ONLY",
+  "approval": null,
+  "applicationAuthorization": "Backend JWT + permission contract 1.3.0 + current data scope; SQL credentials are server-only",
+  "rls": true,
+  "forceRls": false,
+  "owner": "ips_migration_owner_v1",
+  "roles": {
+    "runtime": "ips_app_runtime_v1",
+    "provisioner": "ips_security_provisioner_v1",
+    "backfill": "ips_qr_backfill_v1",
+    "migration": "ips_migration_login_v1"
+  },
+  "readTables": ["asset_categories", "asset_histories", "asset_models", "asset_qr_codes", "asset_spec_definitions", "asset_specifications", "asset_transaction_items", "asset_transactions", "assets", "departments", "locations", "manufacturers", "permission_scope_grants", "permissions", "role_permissions", "roles", "user_roles", "users"],
+  "insertTables": ["assets", "asset_specifications", "asset_histories", "asset_transactions", "asset_transaction_items", "asset_qr_codes"],
+  "updateColumns": {
+    "assets": ["asset_name", "serial_number", "description", "received_date", "warranty_expiry_date", "condition_status", "lifecycle_status", "department_id", "location_id", "custodian_id", "updated_at", "deleted_at"],
+    "asset_specifications": ["value_text", "updated_at"],
+    "asset_transactions": ["status", "reason", "updated_at", "completed_by", "completed_at", "received_by", "received_at", "handover_by", "expected_receiver_id", "expected_handover_at", "allocation_type", "receipt_result", "receipt_note", "responded_by", "responded_at", "reconciled_by", "reconciled_at", "reconcile_note", "cancelled_by", "cancelled_at", "cancel_reason", "exception_category"],
+    "asset_transaction_items": ["from_department_id", "to_department_id", "from_location_id", "to_location_id", "from_custodian_id", "to_custodian_id", "note", "condition_after", "inspected_by", "inspected_at", "inspection_result", "inspection_note"]
+  },
+  "lockOnlyTables": ["users", "roles", "permissions", "user_roles", "role_permissions", "permission_scope_grants"],
+  "lockOnlyColumn": "id",
+  "lockUpdatePolicy": {"using": "true", "withCheck": "false"},
+  "deleteTables": [],
+  "runtimeSequenceUsage": ["assets_id_seq", "asset_specifications_id_seq", "asset_histories_id_seq", "asset_transactions_id_seq", "asset_transaction_items_id_seq", "asset_qr_codes_id_seq"],
+  "runtimeExecute": ["insert_asset_qr_code(bigint,uuid)"],
+  "clientRoles": ["anon", "authenticated"],
+  "clientApplicationPrivileges": [],
+  "currentPreflight": "UNCHANGED: CATALOG_DRIFT on this proposal; production profile integration requires separate approval and implementation"
+}

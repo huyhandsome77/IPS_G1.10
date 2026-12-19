@@ -1,0 +1,93 @@
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env
+✓ Running next.config.ts took 81ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.2s
+  Running TypeScript ...
+  Finished TypeScript in 14.4s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/41) ...
+  Generating static pages using 15 workers (10/41)
+  Generating static pages using 15 workers (20/41)
+  Generating static pages using 15 workers (30/41)
+✓ Generating static pages using 15 workers (41/41) in 1045ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /allocations
+├   /allocations/[id]
+│ └ ◐ /allocations/[id]
+├ ○ /allocations/new
+├ ƒ /api/admin/permission-grants
+├ ƒ /api/admin/permission-grants/[id]
+├ ƒ /api/allocations
+├ ƒ /api/allocations/[id]
+├ ƒ /api/allocations/options
+├ ƒ /api/assets
+├ ƒ /api/assets/[id]
+├ ƒ /api/assets/[id]/allocation-history
+├ ƒ /api/assets/[id]/location-change
+├ ƒ /api/assets/[id]/movement-history
+├ ƒ /api/assets/[id]/qr
+├ ƒ /api/assets/[id]/qr/image
+├ ƒ /api/assets/[id]/recovery-history
+├ ƒ /api/assets/[id]/transfer-history
+├ ƒ /api/assets/eligible-for-allocation
+├ ƒ /api/assets/eligible-for-recovery
+├ ƒ /api/assets/eligible-for-transfer
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/refresh
+├ ƒ /api/categories
+├ ƒ /api/categories/[id]
+├ ƒ /api/docs
+├ ƒ /api/handovers
+├ ƒ /api/handovers/[id]
+├ ƒ /api/handovers/[id]/receipt
+├ ƒ /api/health/db
+├ ƒ /api/models
+├ ƒ /api/models/[id]
+├ ƒ /api/movements/[id]/reconcile
+├ ƒ /api/movements/options
+├ ƒ /api/qr/[token]
+├ ƒ /api/recoveries
+├ ƒ /api/recoveries/[id]
+├ ƒ /api/recoveries/[id]/cancel
+├ ƒ /api/recoveries/[id]/deliver
+├ ƒ /api/recoveries/[id]/receipt
+├ ƒ /api/transfers
+├ ƒ /api/transfers/[id]
+├ ƒ /api/transfers/[id]/cancel
+├ ƒ /api/transfers/[id]/deliver
+├ ƒ /api/transfers/[id]/receipt
+├ ○ /assets
+├   /assets/[id]
+│ └ ◐ /assets/[id]
+├ ○ /assets/new
+├ ○ /handovers
+├   /handovers/[id]
+│ └ ◐ /handovers/[id]
+├ ○ /handovers/history
+├ ○ /handovers/new
+├ ○ /login
+├ ○ /movements
+├   /movements/documents/[id]
+│ └ ◐ /movements/documents/[id]
+├   /movements/recalls/[id]
+│ └ ◐ /movements/recalls/[id]
+├ ○ /movements/recalls/new
+├   /movements/transfers/[id]
+│ └ ◐ /movements/transfers/[id]
+├ ○ /movements/transfers/new
+└ ○ /permissions
+
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand

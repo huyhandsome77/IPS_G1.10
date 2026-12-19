@@ -1,4 +1,4 @@
-# Đặc tả Phân quyền Backend (Backend Authorization Specification — G1GO-72)
+# Đặc tả phân quyền Backend
 
 - **Dự án:** IPS_G1.10 — Hệ thống quản lý tài sản và thiết bị an ninh
 - **Nguồn đặc tả nghiệp vụ:** [PERMISSION-MATRIX-FR01-FR03.md](../reports/PERMISSION-MATRIX-FR01-FR03.md)
@@ -29,6 +29,10 @@ Mọi API nghiệp vụ (FR-01, danh mục, FR-02) bắt buộc đi qua chuỗi 
 - **Bảo vệ HTTP Headers:** Mọi protected API luôn trả `Cache-Control: no-store`, `Pragma: no-cache`, `Vary: Authorization`, và `WWW-Authenticate: Bearer` khi `401`.
 
 ---
+
+### Bổ sung QR 17/12/2026 — Contract v1.3.0
+
+`asset.qr.read` là quyền riêng để xem thông tin/ảnh và in lại mã QR tài sản, chỉ có trần quyền cho NVQLTS/ASSET_MANAGER; không tự cấp quyền thực tế. Hai API xem thông tin/ảnh cần đồng thời asset.read và asset.qr.read, áp dụng **giao hai phạm vi được xác định độc lập**. Tra cứu `/api/qr/{token}` chỉ cần asset.read. POST luôn cấp QR nguyên tử, chỉ trả data.qr khi đủ hai quyền/phạm vi trong giao dịch. Công cụ cấp/kiểm kê quyền đọc cùng hợp đồng, không tự cấp ALL hoặc sao chép quyền. Xem [phân quyền mã QR tài sản](./ASSET-QR-API.md#phan-quyen); không đổi quyền FR-01/02/03 hoặc bỏ qua kiểm tra cho ADMIN.
 
 ## 2. Vai trò, Alias và Trần Quyền (`permission-contract.json`)
 

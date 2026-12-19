@@ -1,0 +1,13 @@
+{
+  "userId": "<APPROVED_INTERNAL_USER_ID>",
+  "authUserId": "<APPROVED_SUPABASE_AUTH_UUID>",
+  "roleCode": "NVQLTS",
+  "roleName": "Nhân viên quản lý tài sản",
+  "grants": [
+    {
+      "permission": "asset.qr.read",
+      "scope": "LOCATION",
+      "locationId": "<APPROVED_LOCATION_ID>"
+    }
+  ]
+}

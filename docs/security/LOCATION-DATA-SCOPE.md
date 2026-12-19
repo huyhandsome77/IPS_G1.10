@@ -1,6 +1,6 @@
 # ĐẶC TẢ BẢO MẬT DATA SCOPE THEO VỊ TRÍ & KHO (`LOCATION` / `LOCATION_TREE`)
 
-- **Phiên bản Contract:** `permission-contract.json` `v1.1.0`
+- **Phiên bản Contract hiện tại:** `permission-contract.json` `v1.3.0` (mô hình location scope dưới đây không thay đổi)
 - **Migration nền tảng:** `20261212000000_extend_movement_audit_and_location_scope` (Migration #8)
 - **Tệp thực thi chính:** `src/lib/security/grants.ts`, `src/lib/security/database-grants.ts`, `src/lib/security/permission-contract.json`, `src/lib/security/movement-contract.ts`, `src/modules/asset-allocation/allocation.policy.ts`, `src/modules/asset-allocation/allocation.mapper.ts`, `scripts/security-provision.mjs`, `scripts/authorization-inventory.mjs`.
 
@@ -18,6 +18,7 @@
 | `SELF` | *(không có)* | `department_id`, `location_id` | Chỉ tài sản đang trực tiếp phụ trách (`custodian_id = actorId`) và phiếu liên quan cá nhân (`PERSONAL`). Không bao giờ khớp tài sản chưa phân bổ (`custodian_id IS NULL`). |
 
 ### Nguyên tắc bảo mật bất biến
+0. **QR tem:** asset.read và asset.qr.read được resolve riêng; asset phải thỏa AND của hai predicate. Đây là giao giữa hai permission, không thay semantics OR các grants trong cùng permission. NVQLTS có thể được provision scope LOCATION/LOCATION_TREE/DEPARTMENT và các scope hiện có theo contract; không copy read scope, không scope mặc định. Resolve QR chỉ dùng asset.read. Xem [QR authorization](../api/ASSET-QR-API.md#phan-quyen).
 1. **Permission-specific Data Scope:** Mỗi permission tải và biên dịch `ResolvedScope` riêng biệt; tuyệt đối không gộp scope giữa các permission khác nhau (ví dụ `asset.read` ở Kho 1 không mở rộng `asset.allocation.create` ở Kho 2).
 2. **Không tự ánh xạ chéo:** `LOCATION` không tự suy ra `DEPARTMENT` (dù `locations.department_id` có giá trị) và không tự mở rộng `SELF`. `DEPARTMENT` không tự đọc được tài sản có `department_id = NULL` tại kho chung.
 3. **`NULL` không bao giờ là công khai hay wildcard:** Tài sản kho (`department_id = NULL`), tài sản chưa gán vị trí (`location_id = NULL`), hoặc dòng phiếu có `from_*/to_* = NULL` bị chặn mặc định trừ khi có grant hợp lệ khớp trường không-NULL (hoặc `ALL`).

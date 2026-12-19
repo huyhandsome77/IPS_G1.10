@@ -83,6 +83,18 @@ export function assertAssetReadAuthorization(
   }
 }
 
+// Narrow a verified asset.read context with AND; this cannot issue a new grant.
+export function restrictAssetReadAuthorization(
+  authorization: AssetReadAuthorization,
+  additionalScope: Prisma.AssetWhereInput
+): AssetReadAuthorization {
+  assertAssetReadAuthorization(authorization);
+  if (!isPlainScopeObject(additionalScope))
+    throw new AppError("Asset data scope is required.", 403, "AUTHORIZATION_NOT_CONFIGURED");
+  return Object.freeze({ ...authorization, scopeMode: "SCOPED" as const,
+    assets: deepFreezeScope({ AND: [authorization.assets, additionalScope] }) });
+}
+
 export function assertProfileWriteAuthorization(
   authorization: unknown,
   expectedPermission?: ProfilePermission,

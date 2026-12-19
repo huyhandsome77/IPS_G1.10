@@ -1,0 +1,272 @@
+[
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_histories",
+      "conname": "asset_histories_event_type_check",
+      "convalidated": true,
+      "definition": "CHECK (event_type::text = ANY (ARRAY['CREATED'::character varying, 'ALLOCATED'::character varying, 'TRANSFERRED'::character varying, 'RECOVERED'::character varying, 'LOCATION_CHANGED'::character varying, 'RECONCILED'::character varying, 'MAINTENANCE'::character varying, 'REPAIRED'::character varying, 'INVENTORIED'::character varying, 'RETIRED'::character varying, 'UPDATED'::character varying]::text[]))"
+    },
+    "after": {
+      "relname": "asset_histories",
+      "conname": "asset_histories_event_type_check",
+      "convalidated": true,
+      "definition": "CHECK (event_type::text = ANY (ARRAY['CREATED'::character varying::text, 'ALLOCATED'::character varying::text, 'TRANSFERRED'::character varying::text, 'RECOVERED'::character varying::text, 'LOCATION_CHANGED'::character varying::text, 'RECONCILED'::character varying::text, 'MAINTENANCE'::character varying::text, 'REPAIRED'::character varying::text, 'INVENTORIED'::character varying::text, 'RETIRED'::character varying::text, 'UPDATED'::character varying::text]))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_spec_definitions",
+      "conname": "asset_spec_definitions_data_type_check",
+      "convalidated": true,
+      "definition": "CHECK (data_type::text = ANY (ARRAY['STRING'::character varying, 'NUMBER'::character varying, 'BOOLEAN'::character varying, 'DATE'::character varying]::text[]))"
+    },
+    "after": {
+      "relname": "asset_spec_definitions",
+      "conname": "asset_spec_definitions_data_type_check",
+      "convalidated": true,
+      "definition": "CHECK (data_type::text = ANY (ARRAY['STRING'::character varying::text, 'NUMBER'::character varying::text, 'BOOLEAN'::character varying::text, 'DATE'::character varying::text]))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transaction_items",
+      "conname": "asset_transaction_items_condition_after_check",
+      "convalidated": true,
+      "definition": "CHECK (condition_after IS NULL OR (condition_after::text = ANY (ARRAY['GOOD'::character varying, 'DEGRADED'::character varying, 'BROKEN'::character varying, 'UNKNOWN'::character varying]::text[])))"
+    },
+    "after": {
+      "relname": "asset_transaction_items",
+      "conname": "asset_transaction_items_condition_after_check",
+      "convalidated": true,
+      "definition": "CHECK (condition_after IS NULL OR (condition_after::text = ANY (ARRAY['GOOD'::character varying::text, 'DEGRADED'::character varying::text, 'BROKEN'::character varying::text, 'UNKNOWN'::character varying::text])))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transaction_items",
+      "conname": "asset_transaction_items_inspection_result_check",
+      "convalidated": true,
+      "definition": "CHECK (inspection_result IS NULL OR (inspection_result::text = ANY (ARRAY['ELIGIBLE_FOR_TRANSFER'::character varying, 'NOT_ELIGIBLE'::character varying]::text[])))"
+    },
+    "after": {
+      "relname": "asset_transaction_items",
+      "conname": "asset_transaction_items_inspection_result_check",
+      "convalidated": true,
+      "definition": "CHECK (inspection_result IS NULL OR (inspection_result::text = ANY (ARRAY['ELIGIBLE_FOR_TRANSFER'::character varying::text, 'NOT_ELIGIBLE'::character varying::text])))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_allocation_handover_check",
+      "convalidated": true,
+      "definition": "CHECK (transaction_type::text <> 'ALLOCATION'::text OR (status::text <> ALL (ARRAY['PENDING'::character varying, 'COMPLETED'::character varying]::text[])) OR handover_by IS NOT NULL AND expected_handover_at IS NOT NULL AND allocation_type IS NOT NULL)"
+    },
+    "after": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_allocation_handover_check",
+      "convalidated": true,
+      "definition": "CHECK (transaction_type::text <> 'ALLOCATION'::text OR (status::text <> ALL (ARRAY['PENDING'::character varying::text, 'COMPLETED'::character varying::text])) OR handover_by IS NOT NULL AND expected_handover_at IS NOT NULL AND allocation_type IS NOT NULL)"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_allocation_type_check",
+      "convalidated": true,
+      "definition": "CHECK (allocation_type IS NULL OR (allocation_type::text = ANY (ARRAY['DEPARTMENT'::character varying, 'INDIVIDUAL'::character varying]::text[])))"
+    },
+    "after": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_allocation_type_check",
+      "convalidated": true,
+      "definition": "CHECK (allocation_type IS NULL OR (allocation_type::text = ANY (ARRAY['DEPARTMENT'::character varying::text, 'INDIVIDUAL'::character varying::text])))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_exception_category_check",
+      "convalidated": true,
+      "definition": "CHECK (exception_category IS NULL OR (exception_category::text = ANY (ARRAY['RECEIVER_LOCKED'::character varying, 'RECEIVER_PERMISSION_REVOKED'::character varying, 'RECEIVER_INELIGIBLE'::character varying]::text[])))"
+    },
+    "after": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_exception_category_check",
+      "convalidated": true,
+      "definition": "CHECK (exception_category IS NULL OR (exception_category::text = ANY (ARRAY['RECEIVER_LOCKED'::character varying::text, 'RECEIVER_PERMISSION_REVOKED'::character varying::text, 'RECEIVER_INELIGIBLE'::character varying::text])))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_movement_completed_check",
+      "convalidated": true,
+      "definition": "CHECK ((transaction_type::text <> ALL (ARRAY['TRANSFER'::character varying, 'RECOVERY'::character varying, 'LOCATION_CHANGE'::character varying]::text[])) OR status::text <> 'COMPLETED'::text OR completed_by IS NOT NULL AND completed_at IS NOT NULL AND (transaction_type::text = 'LOCATION_CHANGE'::text OR NOT receipt_result::text IS DISTINCT FROM 'RECEIVED'::text AND received_by IS NOT NULL AND received_at IS NOT NULL))"
+    },
+    "after": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_movement_completed_check",
+      "convalidated": true,
+      "definition": "CHECK ((transaction_type::text <> ALL (ARRAY['TRANSFER'::character varying::text, 'RECOVERY'::character varying::text, 'LOCATION_CHANGE'::character varying::text])) OR status::text <> 'COMPLETED'::text OR completed_by IS NOT NULL AND completed_at IS NOT NULL AND (transaction_type::text = 'LOCATION_CHANGE'::text OR NOT receipt_result::text IS DISTINCT FROM 'RECEIVED'::text AND received_by IS NOT NULL AND received_at IS NOT NULL))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_movement_handover_check",
+      "convalidated": true,
+      "definition": "CHECK ((transaction_type::text <> ALL (ARRAY['TRANSFER'::character varying, 'RECOVERY'::character varying]::text[])) OR (status::text <> ALL (ARRAY['PENDING'::character varying, 'COMPLETED'::character varying]::text[])) OR handover_by IS NOT NULL AND expected_receiver_id IS NOT NULL AND expected_handover_at IS NOT NULL)"
+    },
+    "after": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_movement_handover_check",
+      "convalidated": true,
+      "definition": "CHECK ((transaction_type::text <> ALL (ARRAY['TRANSFER'::character varying::text, 'RECOVERY'::character varying::text])) OR (status::text <> ALL (ARRAY['PENDING'::character varying::text, 'COMPLETED'::character varying::text])) OR handover_by IS NOT NULL AND expected_receiver_id IS NOT NULL AND expected_handover_at IS NOT NULL)"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_receipt_result_check",
+      "convalidated": true,
+      "definition": "CHECK (receipt_result IS NULL OR (receipt_result::text = ANY (ARRAY['RECEIVED'::character varying, 'NOT_RECEIVED'::character varying]::text[])))"
+    },
+    "after": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_receipt_result_check",
+      "convalidated": true,
+      "definition": "CHECK (receipt_result IS NULL OR (receipt_result::text = ANY (ARRAY['RECEIVED'::character varying::text, 'NOT_RECEIVED'::character varying::text])))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_status_check",
+      "convalidated": true,
+      "definition": "CHECK (status::text = ANY (ARRAY['DRAFT'::character varying, 'PENDING'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying]::text[]))"
+    },
+    "after": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_status_check",
+      "convalidated": true,
+      "definition": "CHECK (status::text = ANY (ARRAY['DRAFT'::character varying::text, 'PENDING'::character varying::text, 'COMPLETED'::character varying::text, 'CANCELLED'::character varying::text]))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_transaction_type_check",
+      "convalidated": true,
+      "definition": "CHECK (transaction_type::text = ANY (ARRAY['ALLOCATION'::character varying, 'TRANSFER'::character varying, 'RECOVERY'::character varying, 'RETIREMENT'::character varying, 'LOCATION_CHANGE'::character varying]::text[]))"
+    },
+    "after": {
+      "relname": "asset_transactions",
+      "conname": "asset_transactions_transaction_type_check",
+      "convalidated": true,
+      "definition": "CHECK (transaction_type::text = ANY (ARRAY['ALLOCATION'::character varying::text, 'TRANSFER'::character varying::text, 'RECOVERY'::character varying::text, 'RETIREMENT'::character varying::text, 'LOCATION_CHANGE'::character varying::text]))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "assets",
+      "conname": "assets_condition_status_check",
+      "convalidated": true,
+      "definition": "CHECK (condition_status::text = ANY (ARRAY['GOOD'::character varying, 'DEGRADED'::character varying, 'BROKEN'::character varying, 'UNKNOWN'::character varying]::text[]))"
+    },
+    "after": {
+      "relname": "assets",
+      "conname": "assets_condition_status_check",
+      "convalidated": true,
+      "definition": "CHECK (condition_status::text = ANY (ARRAY['GOOD'::character varying::text, 'DEGRADED'::character varying::text, 'BROKEN'::character varying::text, 'UNKNOWN'::character varying::text]))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "assets",
+      "conname": "assets_lifecycle_status_check",
+      "convalidated": true,
+      "definition": "CHECK (lifecycle_status::text = ANY (ARRAY['IN_STOCK'::character varying, 'IN_USE'::character varying, 'RETIRED'::character varying, 'LOST'::character varying]::text[]))"
+    },
+    "after": {
+      "relname": "assets",
+      "conname": "assets_lifecycle_status_check",
+      "convalidated": true,
+      "definition": "CHECK (lifecycle_status::text = ANY (ARRAY['IN_STOCK'::character varying::text, 'IN_USE'::character varying::text, 'RETIRED'::character varying::text, 'LOST'::character varying::text]))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "locations",
+      "conname": "locations_location_type_check",
+      "convalidated": true,
+      "definition": "CHECK (location_type IS NULL OR (location_type::text = ANY (ARRAY['WAREHOUSE'::character varying, 'ROOM'::character varying, 'AREA'::character varying]::text[])))"
+    },
+    "after": {
+      "relname": "locations",
+      "conname": "locations_location_type_check",
+      "convalidated": true,
+      "definition": "CHECK (location_type IS NULL OR (location_type::text = ANY (ARRAY['WAREHOUSE'::character varying::text, 'ROOM'::character varying::text, 'AREA'::character varying::text])))"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "permission_scope_grants",
+      "conname": "psg_scope_department_check",
+      "convalidated": true,
+      "definition": "CHECK ((scope_type::text = ANY (ARRAY['ALL'::character varying, 'SELF'::character varying, 'LOCATION'::character varying, 'LOCATION_TREE'::character varying]::text[])) AND department_id IS NULL OR (scope_type::text = ANY (ARRAY['DEPARTMENT'::character varying, 'DEPARTMENT_TREE'::character varying]::text[])) AND department_id IS NOT NULL)"
+    },
+    "after": {
+      "relname": "permission_scope_grants",
+      "conname": "psg_scope_department_check",
+      "convalidated": true,
+      "definition": "CHECK ((scope_type::text = ANY (ARRAY['ALL'::character varying::text, 'SELF'::character varying::text, 'LOCATION'::character varying::text, 'LOCATION_TREE'::character varying::text])) AND department_id IS NULL OR (scope_type::text = ANY (ARRAY['DEPARTMENT'::character varying::text, 'DEPARTMENT_TREE'::character varying::text])) AND department_id IS NOT NULL)"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "permission_scope_grants",
+      "conname": "psg_scope_location_check",
+      "convalidated": true,
+      "definition": "CHECK ((scope_type::text = ANY (ARRAY['ALL'::character varying, 'SELF'::character varying, 'DEPARTMENT'::character varying, 'DEPARTMENT_TREE'::character varying]::text[])) AND location_id IS NULL OR (scope_type::text = ANY (ARRAY['LOCATION'::character varying, 'LOCATION_TREE'::character varying]::text[])) AND location_id IS NOT NULL)"
+    },
+    "after": {
+      "relname": "permission_scope_grants",
+      "conname": "psg_scope_location_check",
+      "convalidated": true,
+      "definition": "CHECK ((scope_type::text = ANY (ARRAY['ALL'::character varying::text, 'SELF'::character varying::text, 'DEPARTMENT'::character varying::text, 'DEPARTMENT_TREE'::character varying::text])) AND location_id IS NULL OR (scope_type::text = ANY (ARRAY['LOCATION'::character varying::text, 'LOCATION_TREE'::character varying::text])) AND location_id IS NOT NULL)"
+    }
+  },
+  {
+    "kind": "constraints",
+    "before": {
+      "relname": "permission_scope_grants",
+      "conname": "psg_scope_type_check",
+      "convalidated": true,
+      "definition": "CHECK (scope_type::text = ANY (ARRAY['ALL'::character varying, 'DEPARTMENT_TREE'::character varying, 'DEPARTMENT'::character varying, 'LOCATION_TREE'::character varying, 'LOCATION'::character varying, 'SELF'::character varying]::text[]))"
+    },
+    "after": {
+      "relname": "permission_scope_grants",
+      "conname": "psg_scope_type_check",
+      "convalidated": true,
+      "definition": "CHECK (scope_type::text = ANY (ARRAY['ALL'::character varying::text, 'DEPARTMENT_TREE'::character varying::text, 'DEPARTMENT'::character varying::text, 'LOCATION_TREE'::character varying::text, 'LOCATION'::character varying::text, 'SELF'::character varying::text]))"
+    }
+  }
+]

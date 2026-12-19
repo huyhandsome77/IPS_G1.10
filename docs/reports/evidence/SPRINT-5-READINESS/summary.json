@@ -1,0 +1,391 @@
+{
+  "date": "2026-12-17",
+  "head": "400fc7e61f66743c7f1d99ac05d915872b16e32f",
+  "qr": {
+    "pass": 85,
+    "fail": 0,
+    "skipped": 0,
+    "leafTests": 80,
+    "parentContainers": 5
+  },
+  "suites": {
+    "qr-unit-contract": {
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-unit-contract.txt"
+    },
+    "qr-database": {
+      "tests": 24,
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-database.txt"
+    },
+    "qr-http": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-http.txt"
+    },
+    "qr-authorization": {
+      "tests": 34,
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-authorization.txt"
+    },
+    "profile-acl-final": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "profile-acl-final.txt"
+    },
+    "standalone-smoke": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "standalone-smoke.txt"
+    },
+    "regression-offline": {
+      "tests": 413,
+      "pass": 369,
+      "fail": 0,
+      "skipped": 44,
+      "evidence": "regression-offline.txt"
+    },
+    "regression-postgres": {
+      "tests": 57,
+      "pass": 56,
+      "fail": 0,
+      "skipped": 1,
+      "evidence": "regression-postgres.txt"
+    },
+    "historical-movement-rerun": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "historical-movement-rerun.txt"
+    },
+    "historical-extension-rerun": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "historical-extension-rerun.txt"
+    },
+    "regression-auth-http": {
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "regression-auth-http.txt"
+    },
+    "regression-movement-http": {
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "regression-movement-http.txt"
+    }
+  },
+  "commandsLog": "commands.json",
+  "initialFailedCommandsPreserved": [
+    {
+      "name": "historical-movement",
+      "command": "node --test tests/movement/migration.test.mjs",
+      "exitCode": 1,
+      "seconds": 3
+    },
+    {
+      "name": "historical-extension",
+      "command": "node --test tests/movement/migration-extension.test.mjs",
+      "exitCode": 1,
+      "seconds": 20
+    },
+    {
+      "name": "lint-final",
+      "command": "node node_modules/eslint/bin/eslint.js",
+      "exitCode": 1
+    },
+    {
+      "name": "logical-recovery-full-catalog",
+      "evidence": "local-recovery.json",
+      "exitCode": 1,
+      "scope": "Data PASS; catalog/sequence-owner ACL mismatch, readiness BLOCKED"
+    }
+  ],
+  "finalChecksPassed": true,
+  "audit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 3,
+    "critical": 0,
+    "total": 3
+  },
+  "profile": {
+    "version": "ips-qr-runtime/1.0.0-proposed",
+    "status": "PROPOSED_LOCAL_ONLY",
+    "approved": false,
+    "pass": true,
+    "errors": [],
+    "policyCount": 52,
+    "structuralFingerprint": {
+      "tables": {
+        "count": 18,
+        "sha256": "af4f4789a9345d4dfddcc8347eae8077a82d0c5eb7b49fd9f22f8400937420c9"
+      },
+      "columns": {
+        "count": 185,
+        "sha256": "d35839cefdbae54687ac9ca2328f57df0e92c21958352c29f83c409eb41d4ac7"
+      },
+      "constraints": {
+        "count": 115,
+        "sha256": "5747c096a56b8b33b027b45ab6b0a379b0d063fc555f4dc8df72834656d75860"
+      },
+      "indexes": {
+        "count": 81,
+        "sha256": "56565c0a233dd6bbbc6d34df8519b7f8169c0cdee288328e5170ef473946a1e8"
+      },
+      "triggers": {
+        "count": 3,
+        "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+      },
+      "functions": {
+        "count": 4,
+        "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+      }
+    },
+    "otherTableGrantees": [
+      "ips_no_policy"
+    ],
+    "note": "Local capability check only. Other principals, schema/database/default ACLs and deployment approval need separate review."
+  },
+  "standalone": {
+    "pass": true,
+    "isolatedOutsideRepository": true,
+    "externalModuleResolutionDenied": true,
+    "envFilesIncluded": false,
+    "migrationCredentialsUsed": false,
+    "platform": "win32",
+    "arch": "x64",
+    "artifactFilesSha256": "dd62bdc373d95121dfb3891b9232579751540c68615c5e55936ee3b906648da5",
+    "scope": "Local JWT/Auth + PostgreSQL + HTTP; no FE camera/physical print"
+  },
+  "dedicatedMigration": {
+    "pass": true,
+    "flows": [
+      {
+        "mode": "fresh",
+        "pass": true,
+        "migrations": 9,
+        "role": {
+          "rolsuper": false,
+          "rolbypassrls": false,
+          "rolcreatedb": false,
+          "rolcreaterole": false
+        },
+        "postMigrationOwnershipNormalized": true,
+        "structuralFingerprint": {
+          "tables": {
+            "count": 18,
+            "sha256": "0024958c5082a2055ab7ecf8d873744647d0bee2f1aa890cd51f1f0b0c1ee3f2"
+          },
+          "columns": {
+            "count": 185,
+            "sha256": "d35839cefdbae54687ac9ca2328f57df0e92c21958352c29f83c409eb41d4ac7"
+          },
+          "constraints": {
+            "count": 115,
+            "sha256": "5747c096a56b8b33b027b45ab6b0a379b0d063fc555f4dc8df72834656d75860"
+          },
+          "indexes": {
+            "count": 81,
+            "sha256": "56565c0a233dd6bbbc6d34df8519b7f8169c0cdee288328e5170ef473946a1e8"
+          },
+          "triggers": {
+            "count": 3,
+            "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+          },
+          "functions": {
+            "count": 4,
+            "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+          }
+        },
+        "proposedHardeningPreserved": false,
+        "productionGateBypassed": false,
+        "note": "Direct Prisma deployment only inside disposable local rehearsal DB; production guarded CLI remains unchanged and BLOCKED."
+      },
+      {
+        "mode": "upgrade",
+        "pass": true,
+        "migrations": 9,
+        "role": {
+          "rolsuper": false,
+          "rolbypassrls": false,
+          "rolcreatedb": false,
+          "rolcreaterole": false
+        },
+        "postMigrationOwnershipNormalized": true,
+        "structuralFingerprint": {
+          "tables": {
+            "count": 18,
+            "sha256": "0024958c5082a2055ab7ecf8d873744647d0bee2f1aa890cd51f1f0b0c1ee3f2"
+          },
+          "columns": {
+            "count": 185,
+            "sha256": "d35839cefdbae54687ac9ca2328f57df0e92c21958352c29f83c409eb41d4ac7"
+          },
+          "constraints": {
+            "count": 115,
+            "sha256": "5747c096a56b8b33b027b45ab6b0a379b0d063fc555f4dc8df72834656d75860"
+          },
+          "indexes": {
+            "count": 81,
+            "sha256": "56565c0a233dd6bbbc6d34df8519b7f8169c0cdee288328e5170ef473946a1e8"
+          },
+          "triggers": {
+            "count": 3,
+            "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+          },
+          "functions": {
+            "count": 4,
+            "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+          }
+        },
+        "proposedHardeningPreserved": false,
+        "productionGateBypassed": false,
+        "note": "Direct Prisma deployment only inside disposable local rehearsal DB; production guarded CLI remains unchanged and BLOCKED."
+      },
+      {
+        "mode": "upgrade-hardened",
+        "pass": true,
+        "migrations": 9,
+        "role": {
+          "rolsuper": false,
+          "rolbypassrls": false,
+          "rolcreatedb": false,
+          "rolcreaterole": false
+        },
+        "postMigrationOwnershipNormalized": true,
+        "structuralFingerprint": {
+          "tables": {
+            "count": 18,
+            "sha256": "af4f4789a9345d4dfddcc8347eae8077a82d0c5eb7b49fd9f22f8400937420c9"
+          },
+          "columns": {
+            "count": 185,
+            "sha256": "d35839cefdbae54687ac9ca2328f57df0e92c21958352c29f83c409eb41d4ac7"
+          },
+          "constraints": {
+            "count": 115,
+            "sha256": "5747c096a56b8b33b027b45ab6b0a379b0d063fc555f4dc8df72834656d75860"
+          },
+          "indexes": {
+            "count": 81,
+            "sha256": "56565c0a233dd6bbbc6d34df8519b7f8169c0cdee288328e5170ef473946a1e8"
+          },
+          "triggers": {
+            "count": 3,
+            "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+          },
+          "functions": {
+            "count": 4,
+            "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+          }
+        },
+        "proposedHardeningPreserved": true,
+        "productionGateBypassed": false,
+        "note": "Direct Prisma deployment only inside disposable local rehearsal DB; production guarded CLI remains unchanged and BLOCKED."
+      }
+    ]
+  },
+  "recovery": {
+    "pass": false,
+    "dataRestorePass": true,
+    "securityProfilePass": false,
+    "securityMetadataPass": false,
+    "catalogErrors": [
+      "structure:constraints"
+    ],
+    "constraintDefinitionDifferences": 18,
+    "readiness": "BLOCKED",
+    "securityMetadataDifferences": [
+      "sequences"
+    ],
+    "localOnly": true,
+    "format": "pg_dump custom + pg_restore --single-transaction",
+    "before": {
+      "assets": 9,
+      "qr": 9,
+      "hash": "69141ef314a09692225aa4c40ea179e8f2ab78e0869b011804a0721506db0b4c"
+    },
+    "after": {
+      "assets": 9,
+      "qr": 9,
+      "hash": "69141ef314a09692225aa4c40ea179e8f2ab78e0869b011804a0721506db0b4c"
+    },
+    "rlsTables": 18,
+    "immutableTriggerRestored": true,
+    "clusterRolesReused": true,
+    "databaseAclReapplied": true,
+    "proposedProfileVerified": false,
+    "beforeSecuritySha256": "4ef806aa461e697ded82e4b921917e49fde0ba38e50dbf800c75958ab7f2e917",
+    "afterSecuritySha256": "c1743edd8be45068cd27f65f014b0bdc4239f8b18a2f074175ed7ba4babb28e7",
+    "limits": "Same local PostgreSQL 17 cluster; not proof of managed Supabase PITR, external auth restoration or production RTO/RPO."
+  },
+  "rollback": {
+    "pass": true,
+    "roles": [
+      {
+        "rolname": "ips_app_runtime_v1",
+        "rolcanlogin": false,
+        "reads": false,
+        "locks": false
+      },
+      {
+        "rolname": "ips_qr_backfill_v1",
+        "rolcanlogin": false,
+        "reads": false,
+        "locks": false
+      },
+      {
+        "rolname": "ips_security_provisioner_v1",
+        "rolcanlogin": false,
+        "reads": false,
+        "locks": false
+      }
+    ],
+    "before": {
+      "assets": 7,
+      "qr": 7,
+      "sha256": "5eb51430ae68aba3f8a3bcda76b2a7c7679a6ad976cdb7a0f9538b6ad1a07ce3"
+    },
+    "after": {
+      "assets": 7,
+      "qr": 7,
+      "sha256": "5eb51430ae68aba3f8a3bcda76b2a7c7679a6ad976cdb7a0f9538b6ad1a07ce3"
+    },
+    "afterRestore": {
+      "assets": 7,
+      "qr": 7,
+      "sha256": "5eb51430ae68aba3f8a3bcda76b2a7c7679a6ad976cdb7a0f9538b6ad1a07ce3"
+    },
+    "profileRestored": true,
+    "uuidDataUnchanged": true
+  },
+  "finalChecksScope": "Source/build/typecheck/lint only; does not imply recovery/deployment readiness",
+  "preservationPass": true,
+  "sharedWrites": false,
+  "commitPushPr": false,
+  "deployment": "BLOCKED",
+  "blockers": {
+    "SEC-03": "BLOCKED",
+    "DEP-01": "PENDING_APPROVAL",
+    "DB-03": "BLOCKED"
+  }
+}

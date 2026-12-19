@@ -265,6 +265,7 @@ model Asset {
   specifications     AssetSpecification[]
   histories          AssetHistory[]
   transactionItems   AssetTransactionItem[]
+  qrCode             AssetQrCode?
 
   legacyId         String?      @unique(map: "assets_legacy_id_key") @map("legacy_id") @db.Text
   legacyCategory   String?      @map("legacy_category") @db.Text
@@ -283,6 +284,16 @@ model Asset {
   @@index([legacyStatus], map: "assets_legacy_status_idx")
   @@index([legacyLocation], map: "assets_legacy_location_idx")
   @@map("assets")
+}
+
+model AssetQrCode {
+  id        BigInt   @id @default(autoincrement())
+  assetId   BigInt   @unique(map: "asset_qr_codes_asset_id_key") @map("asset_id")
+  token     String   @unique(map: "asset_qr_codes_token_key") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("asset_qr_codes")
 }
 
 model AssetSpecDefinition {

@@ -1,0 +1,33 @@
+{
+  "status": "PENDING_APPROVAL",
+  "profile": "ips-qr-backfill/1.0.0",
+  "sourceSha256": "a0439521cca1ef1972ab50e5a19a43434cd482d00f9ee81b9e441d095a1709cf",
+  "targetBinding": "a075194919f6909a41847d27bf48e1abe4afd597079d96bc909ec937b7e53491",
+  "target": {
+    "host": "aws-0-ap-south-1.pooler.supabase.com",
+    "port": "5432",
+    "database": "postgres",
+    "username": "ips_qr_backfill_v1.xabzqahpuaocmeudmegw"
+  },
+  "administratorRole": "postgres",
+  "assetIds": [
+    "64",
+    "65",
+    "66",
+    "67",
+    "68",
+    "69",
+    "90",
+    "91",
+    "92",
+    "93",
+    "94"
+  ],
+  "qrBaseUrl": "https://localhost:3000",
+  "userStatement": "",
+  "operationOnly": true,
+  "productionReleaseApproved": false,
+  "acceptExistingRuntimeSecurityForThisOperation": false,
+  "acceptInheritedPublicTemporary": false,
+  "acceptToolingRiskForThisOperation": false
+}

@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "4b726c59-281b-432d-948f-395781a7ce32",
-    "name": "Asset Management API - Story G1GO-23",
-    "description": "Kiểm thử hồ sơ tài sản Story G1GO-23 với Supabase Bearer và persisted RBAC. Import environment, dùng Auth-API collection để login hoặc điền accessToken từ phiên đăng nhập (không gồm Bearer).\n\nPhân quyền đọc GET /api/assets: Mode A (không query hoặc chỉ ?assetCode=...) chỉ cần asset.read + scope; Mode B (có filter/phân trang như search, page, limit, departmentId, locationId, custodianId, allocationStatus) cần đồng thời asset.read và asset.allocation.read. Tạo cần asset.create/ALL; PATCH/DELETE cần asset.update/asset.delete trong scope tài sản; Categories/Models cần category.*/model.* với scope ALL. Database phải có migration RBAC, tài khoản Supabase phải map tới user nội bộ active và có grant tường minh. Thiếu migration trả 503 AUTHORIZATION_NOT_CONFIGURED; không grant trả 403 FORBIDDEN.\n\nMặc định skip thao tác ghi. Chỉ bật allowWriteTests=true, databaseIsolatedConfirmed=true, testTarget=isolated-test khi đã xác minh DB test độc lập và baseUrl khớp isolatedTestBaseUrl. Không suy DB cô lập từ localhost. API tạo hồ sơ đã có permission mapping trong source, không còn bị chặn vô điều kiện.\n\nĐiền assetId/assetCode hoặc chạy ca tạo trên DB test đã được phép. Các fixture missing/deleted cần chuẩn bị riêng. Các API Docs public; không dùng x-user-id hoặc key quản trị thay access token.",
+    "name": "Hồ sơ tài sản",
+    "description": "**Môi trường dùng chung:** import IPS-Shared.postman_environment.json và điền authEmail/authPassword ở giá trị local. Tự đăng nhập trước request, dùng lại token còn hạn; tài khoản khác dùng cặp email/mật khẩu tương ứng. Xem postman/README.md. Không nhập token thủ công nếu đã điền tài khoản. Mặc định chặn ghi nghiệp vụ; chỉ bật trên DB localhost cô lập đã xác nhận. Các ca noauth/token sai giữ nguyên.\n\nKiểm thử hồ sơ tài sản với Supabase Bearer và persisted RBAC. Chọn environment dùng chung và điền tài khoản local; token được lấy tự động.\n\nPhân quyền đọc GET /api/assets: Mode A (không query hoặc chỉ ?assetCode=...) chỉ cần asset.read + scope; Mode B (có filter/phân trang như search, page, limit, departmentId, locationId, custodianId, allocationStatus) cần đồng thời asset.read và asset.allocation.read. Tạo cần asset.create/ALL; PATCH/DELETE cần asset.update/asset.delete trong scope tài sản; Categories/Models cần category.*/model.* với scope ALL. Database phải có migration RBAC, tài khoản Supabase phải map tới user nội bộ active và có grant tường minh. Thiếu migration trả 503 AUTHORIZATION_NOT_CONFIGURED; không grant trả 403 FORBIDDEN.\n\nMặc định skip thao tác ghi. Chỉ bật allowWriteTests=true, databaseIsolatedConfirmed=true, testTarget=isolated-test khi đã xác minh DB test độc lập và baseUrl khớp isolatedTestBaseUrl. Không suy DB cô lập từ localhost. API tạo hồ sơ đã có permission mapping trong source, không còn bị chặn vô điều kiện.\n\nĐiền assetId/assetCode hoặc chạy ca tạo trên DB test đã được phép. Các fixture missing/deleted cần chuẩn bị riêng. Các API Docs public; không dùng x-user-id hoặc key quản trị thay access token.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -11,11 +11,12 @@
       "description": "Cần asset.create với ALL scope; kiểm tra quyền lại trong transaction. Sáu ca chỉ chạy khi guard môi trường test cho phép.",
       "item": [
         {
-          "name": "PC-CR-01: Tạo tài sản - Request hợp lệ (201 Created)",
+          "name": "PC-CR-01: POST | Tạo tài sản - Request hợp lệ (201 Created)",
           "event": [
             {
               "listen": "prerequest",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "const randomSuffix = Math.random().toString(36).substring(2, 8).toUpperCase();",
                   "const runId = Date.now().toString(36).toUpperCase();",
@@ -23,40 +24,35 @@
                   "const serial = `TEST-SN-${runId}-${randomSuffix}`;",
                   "pm.variables.set('currentAssetCode', code);",
                   "pm.variables.set('currentSerialNumber', serial);"
-                ],
-                "type": "text/javascript"
+                ]
               }
             },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 201 Created', function () {",
+                  "pm.test(\"[HTTP] Status code is 201 Created\", function () {",
                   "    pm.response.to.have.status(201);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('Response matches uniform success structure', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Response matches uniform success structure\", function () {",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.message).to.be.a('string');",
                   "    pm.expect(jsonData.data).to.be.an('object');",
                   "});",
-                  "",
-                  "pm.test('BigInt IDs are safely serialized as strings', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] BigInt IDs are safely serialized as strings\", function () {",
                   "    pm.expect(jsonData.data.id).to.be.a('string');",
                   "    pm.expect(jsonData.data.id).to.match(/^[1-9]\\d*$/);",
                   "    pm.expect(jsonData.data.createdBy).to.be.a('string');",
                   "    pm.expect(jsonData.data.model.id).to.be.a('string');",
                   "    pm.expect(jsonData.data.model.category.id).to.be.a('string');",
                   "});",
-                  "",
-                  "pm.test('Default statuses are properly initialized', function () {",
+                  "pm.test(\"[HTTP] Default statuses are properly initialized\", function () {",
                   "    pm.expect(jsonData.data.lifecycleStatus).to.eql('IN_STOCK');",
                   "    pm.expect(jsonData.data.conditionStatus).to.eql('UNKNOWN');",
                   "});",
-                  "",
-                  "pm.test('Date fields follow YYYY-MM-DD and ISO 8601 formatting', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Date fields follow YYYY-MM-DD and ISO 8601 formatting\", function () {",
                   "    if (jsonData.data.receivedDate) {",
                   "        pm.expect(jsonData.data.receivedDate).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
                   "    }",
@@ -66,7 +62,6 @@
                   "    pm.expect(Date.parse(jsonData.data.createdAt)).to.not.be.NaN;",
                   "    pm.expect(Date.parse(jsonData.data.updatedAt)).to.not.be.NaN;",
                   "});",
-                  "",
                   "// Save dynamic variables for downstream listing, detail, and lookup tests",
                   "if (jsonData.success && jsonData.data && jsonData.data.id) {",
                   "    pm.environment.set('createdAssetId', jsonData.data.id);",
@@ -77,8 +72,7 @@
                   "        pm.environment.set('serialNumber', jsonData.data.serialNumber);",
                   "    }",
                   "}"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -87,6 +81,10 @@
             "header": [
               {
                 "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
@@ -108,25 +106,32 @@
           }
         },
         {
-          "name": "PC-CR-02: Tạo tài sản - Thiếu trường bắt buộc (400 VALIDATION_ERROR)",
+          "name": "PC-CR-02: POST | Tạo tài sản - Thiếu trường bắt buộc (400 VALIDATION_ERROR)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 400 Bad Request', function () {",
+                  "pm.test(\"[HTTP] Status code is 400 Bad Request\", function () {",
                   "    pm.response.to.have.status(400);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('Error structure matches uniform api-response', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Error structure matches uniform api-response\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('VALIDATION_ERROR');",
                   "    pm.expect(jsonData.error.field).to.be.a('string');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -135,6 +140,10 @@
             "header": [
               {
                 "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
@@ -156,24 +165,31 @@
           }
         },
         {
-          "name": "PC-CR-03: Tạo tài sản - Model ID không tồn tại (404 MODEL_NOT_FOUND)",
+          "name": "PC-CR-03: POST | Tạo tài sản - Model ID không tồn tại (404 MODEL_NOT_FOUND)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 404 Not Found', function () {",
+                  "pm.test(\"[HTTP] Status code is 404 Not Found\", function () {",
                   "    pm.response.to.have.status(404);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('Returns MODEL_NOT_FOUND error code', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns MODEL_NOT_FOUND error code\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('MODEL_NOT_FOUND');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -182,6 +198,10 @@
             "header": [
               {
                 "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
@@ -203,24 +223,31 @@
           }
         },
         {
-          "name": "PC-CR-04: Tạo tài sản - Thông số kỹ thuật sai kiểu (400 INVALID_SPECIFICATION_VALUE)",
+          "name": "PC-CR-04: POST | Tạo tài sản - Thông số kỹ thuật sai kiểu (400 INVALID_SPECIFICATION_VALUE)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 400 Bad Request', function () {",
+                  "pm.test(\"[HTTP] Status code is 400 Bad Request\", function () {",
                   "    pm.response.to.have.status(400);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('Returns INVALID_SPECIFICATION_VALUE error code', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns INVALID_SPECIFICATION_VALUE error code\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(['INVALID_SPECIFICATION_VALUE', 'SPECIFICATION_NOT_IN_CATEGORY', 'VALIDATION_ERROR']).to.include(jsonData.error.code);",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -229,6 +256,10 @@
             "header": [
               {
                 "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
@@ -250,24 +281,31 @@
           }
         },
         {
-          "name": "PC-CR-05: Tạo tài sản - Trùng mã tài sản (409 ASSET_CODE_DUPLICATE)",
+          "name": "PC-CR-05: POST | Tạo tài sản - Trùng mã tài sản (409 ASSET_CODE_DUPLICATE)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 409 Conflict', function () {",
+                  "pm.test(\"[HTTP] Status code is 409 Conflict\", function () {",
                   "    pm.response.to.have.status(409);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('Returns ASSET_CODE_DUPLICATE error code', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns ASSET_CODE_DUPLICATE error code\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('ASSET_CODE_DUPLICATE');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -276,6 +314,10 @@
             "header": [
               {
                 "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
@@ -297,24 +339,31 @@
           }
         },
         {
-          "name": "PC-CR-06: Tạo tài sản - Trùng số Serial (409 SERIAL_NUMBER_DUPLICATE)",
+          "name": "PC-CR-06: POST | Tạo tài sản - Trùng số Serial (409 SERIAL_NUMBER_DUPLICATE)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 409 Conflict', function () {",
+                  "pm.test(\"[HTTP] Status code is 409 Conflict\", function () {",
                   "    pm.response.to.have.status(409);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('Returns SERIAL_NUMBER_DUPLICATE error code', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns SERIAL_NUMBER_DUPLICATE error code\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('SERIAL_NUMBER_DUPLICATE');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -323,6 +372,10 @@
             "header": [
               {
                 "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
                 "value": "application/json"
               }
             ],
@@ -350,24 +403,31 @@
       "description": "Các kịch bản kiểm thử truy xuất danh sách tài sản đang hoạt động, sắp xếp mới nhất, loại trừ xóa mềm.",
       "item": [
         {
-          "name": "PC-LS-01: Lấy danh sách tài sản đang hoạt động (200 OK)",
+          "name": "PC-LS-01: GET | Lấy danh sách tài sản đang hoạt động (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "",
-                  "pm.test('Response is uniform success with an array in data', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Response is uniform success with an array in data\", function () {",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.data).to.be.an('array');",
                   "});",
-                  "",
-                  "pm.test('Results are sorted descending by createdAt', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Results are sorted descending by createdAt\", function () {",
                   "    const items = jsonData.data;",
                   "    if (items.length >= 2) {",
                   "        for (let i = 0; i < items.length - 1; i++) {",
@@ -377,14 +437,18 @@
                   "        }",
                   "    }",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets",
               "host": [
@@ -398,29 +462,42 @@
           }
         },
         {
-          "name": "PC-LS-02: Envelope danh sách luôn có data dạng mảng (200 OK)",
+          "name": "PC-LS-02: GET | Envelope danh sách luôn có data dạng mảng (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Data property is an array even when items exist or empty', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Data property is an array even when items exist or empty\", function () {",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.data).to.be.an('array');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets",
               "host": [
@@ -434,30 +511,43 @@
           }
         },
         {
-          "name": "PC-LS-03: Kiểm tra loại trừ tài sản đã xóa mềm (200 OK)",
+          "name": "PC-LS-03: GET | Kiểm tra loại trừ tài sản đã xóa mềm (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('No soft-deleted assets (deletedAt != null) are returned', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] No soft-deleted assets (deletedAt != null) are returned\", function () {",
                   "    jsonData.data.forEach(function (asset) {",
                   "        pm.expect(asset.deletedAt).to.be.undefined;",
                   "    });",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets",
               "host": [
@@ -471,18 +561,27 @@
           }
         },
         {
-          "name": "PC-LS-04: Kiểm tra nạp quan hệ Model và Category (200 OK)",
+          "name": "PC-LS-04: GET | Kiểm tra nạp quan hệ Model và Category (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Model includes Category via model.category, no direct category_id', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Model includes Category via model.category, no direct category_id\", function () {",
                   "    if (jsonData.data.length > 0) {",
                   "        const first = jsonData.data[0];",
                   "        pm.expect(first.model).to.be.an('object');",
@@ -496,14 +595,18 @@
                   "        pm.expect(first.category_id).to.be.undefined;",
                   "    }",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets",
               "host": [
@@ -517,18 +620,27 @@
           }
         },
         {
-          "name": "PC-LS-05: Kiểm tra nạp thông số kỹ thuật Specifications (200 OK)",
+          "name": "PC-LS-05: GET | Kiểm tra nạp thông số kỹ thuật Specifications (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Specifications array is present and contains required definition attributes', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Specifications array is present and contains required definition attributes\", function () {",
                   "    jsonData.data.forEach(function (asset) {",
                   "        pm.expect(asset.specifications).to.be.an('array');",
                   "        asset.specifications.forEach(function (spec) {",
@@ -539,14 +651,18 @@
                   "        });",
                   "    });",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets",
               "host": [
@@ -560,18 +676,27 @@
           }
         },
         {
-          "name": "PC-LS-06: Kiểm tra BigInt dạng chuỗi an toàn (200 OK)",
+          "name": "PC-LS-06: GET | Kiểm tra BigInt dạng chuỗi an toàn (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('All IDs across all items are strictly serialized as strings', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] All IDs across all items are strictly serialized as strings\", function () {",
                   "    jsonData.data.forEach(function (asset) {",
                   "        pm.expect(asset.id).to.be.a('string');",
                   "        pm.expect(asset.id).to.match(/^[1-9]\\d*$/);",
@@ -583,14 +708,18 @@
                   "        });",
                   "    });",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets",
               "host": [
@@ -604,27 +733,36 @@
           }
         },
         {
-          "name": "PC-LS-07: Không có Bearer token (401 AUTH_REQUIRED)",
+          "name": "PC-LS-07: GET | Không có Bearer token (401 AUTH_REQUIRED)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 401 Unauthorized', function () {",
+                  "pm.test(\"[HTTP] Status code is 401 Unauthorized\", function () {",
                   "    pm.response.to.have.status(401);",
                   "});",
-                  "pm.test('Bearer challenge & security headers', function () {",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] Bearer challenge & security headers\", function () {",
                   "    pm.expect(pm.response.headers.get('WWW-Authenticate') || '').to.include('Bearer');",
                   "    pm.expect(pm.response.headers.get('Cache-Control') || '').to.include('no-store');",
                   "    pm.expect(pm.response.headers.get('Vary') || '').to.include('Authorization');",
                   "});",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Error structure returns AUTH_REQUIRED', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Error structure returns AUTH_REQUIRED\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('AUTH_REQUIRED');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -659,31 +797,44 @@
       "description": "Các kịch bản kiểm thử lấy chi tiết một tài sản theo khóa chính BigInt an toàn.",
       "item": [
         {
-          "name": "PC-DT-01: Lấy chi tiết tài sản theo ID hợp lệ (200 OK)",
+          "name": "PC-DT-01: GET | Lấy chi tiết tài sản theo ID hợp lệ (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Returns target asset data matching assetId', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns target asset data matching assetId\", function () {",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.data.id).to.eql(pm.variables.get('assetId'));",
                   "    pm.expect(jsonData.data.model).to.be.an('object');",
                   "    pm.expect(jsonData.data.specifications).to.be.an('array');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets/{{assetId}}",
               "host": [
@@ -698,30 +849,43 @@
           }
         },
         {
-          "name": "PC-DT-02: Lấy chi tiết - ID sai định dạng chuỗi số (400 INVALID_ASSET_ID)",
+          "name": "PC-DT-02: GET | Lấy chi tiết - ID sai định dạng chuỗi số (400 INVALID_ASSET_ID)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 400 Bad Request', function () {",
+                  "pm.test(\"[HTTP] Status code is 400 Bad Request\", function () {",
                   "    pm.response.to.have.status(400);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Returns INVALID_ASSET_ID error code', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns INVALID_ASSET_ID error code\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('INVALID_ASSET_ID');",
                   "    pm.expect(jsonData.error.field).to.eql(null);",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets/invalid-id-xyz",
               "host": [
@@ -736,29 +900,42 @@
           }
         },
         {
-          "name": "PC-DT-03: Lấy chi tiết - ID không tồn tại (404 ASSET_NOT_FOUND)",
+          "name": "PC-DT-03: GET | Lấy chi tiết - ID không tồn tại (404 ASSET_NOT_FOUND)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 404 Not Found', function () {",
+                  "pm.test(\"[HTTP] Status code is 404 Not Found\", function () {",
                   "    pm.response.to.have.status(404);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Returns ASSET_NOT_FOUND error code', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns ASSET_NOT_FOUND error code\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('ASSET_NOT_FOUND');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets/{{missingAssetId}}",
               "host": [
@@ -774,29 +951,42 @@
           }
         },
         {
-          "name": "PC-DT-04: Lấy chi tiết - ID đã bị xóa mềm (404 ASSET_NOT_FOUND)",
+          "name": "PC-DT-04: GET | Lấy chi tiết - ID đã bị xóa mềm (404 ASSET_NOT_FOUND)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 404 Not Found', function () {",
+                  "pm.test(\"[HTTP] Status code is 404 Not Found\", function () {",
                   "    pm.response.to.have.status(404);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Returns ASSET_NOT_FOUND error code for deleted asset', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns ASSET_NOT_FOUND error code for deleted asset\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('ASSET_NOT_FOUND');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets/{{deletedAssetId}}",
               "host": [
@@ -812,18 +1002,27 @@
           }
         },
         {
-          "name": "PC-DT-05: Lấy chi tiết - Xử lý trường tùy chọn null (200 OK)",
+          "name": "PC-DT-05: GET | Lấy chi tiết - Xử lý trường tùy chọn null (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Nullable fields (serialNumber, description) serialize as null rather than missing', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Nullable fields (serialNumber, description) serialize as null rather than missing\", function () {",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.data).to.have.property('serialNumber');",
                   "    pm.expect(jsonData.data).to.have.property('description');",
@@ -831,14 +1030,18 @@
                   "    pm.expect(jsonData.data).to.have.property('locationId');",
                   "    pm.expect(jsonData.data).to.have.property('custodianId');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets/{{assetId}}",
               "host": [
@@ -859,30 +1062,43 @@
       "description": "Các kịch bản kiểm thử tra cứu nhanh tài sản theo mã assetCode không phân biệt hoa thường.",
       "item": [
         {
-          "name": "PC-LK-01: Tra cứu theo mã tài sản chính xác (200 OK)",
+          "name": "PC-LK-01: GET | Tra cứu theo mã tài sản chính xác (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Returns exact matching asset code', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns exact matching asset code\", function () {",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.data.assetCode).to.eql(pm.variables.get('assetCode'));",
                   "    pm.expect(jsonData.data.model).to.be.an('object');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets?assetCode={{assetCode}}",
               "host": [
@@ -902,29 +1118,42 @@
           }
         },
         {
-          "name": "PC-LK-02: Tra cứu theo mã chữ thường case-insensitive (200 OK)",
+          "name": "PC-LK-02: GET | Tra cứu theo mã chữ thường case-insensitive (200 OK)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200 OK for case-insensitive match', function () {",
+                  "pm.test(\"[HTTP] Status code is 200 OK for case-insensitive match\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Case-insensitively resolves to target asset', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Case-insensitively resolves to target asset\", function () {",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.data.assetCode).to.eql(pm.variables.get('assetCode'));",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets?assetCode={{lowercaseAssetCode}}",
               "host": [
@@ -944,29 +1173,42 @@
           }
         },
         {
-          "name": "PC-LK-03: Tra cứu theo mã không tồn tại (404 ASSET_NOT_FOUND)",
+          "name": "PC-LK-03: GET | Tra cứu theo mã không tồn tại (404 ASSET_NOT_FOUND)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 404 Not Found', function () {",
+                  "pm.test(\"[HTTP] Status code is 404 Not Found\", function () {",
                   "    pm.response.to.have.status(404);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Returns ASSET_NOT_FOUND error code', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Returns ASSET_NOT_FOUND error code\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('ASSET_NOT_FOUND');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets?assetCode={{missingAssetCode}}",
               "host": [
@@ -987,29 +1229,42 @@
           }
         },
         {
-          "name": "PC-LK-04: Tra cứu khi tham số mã rỗng (404 ASSET_NOT_FOUND)",
+          "name": "PC-LK-04: GET | Tra cứu khi tham số mã rỗng (404 ASSET_NOT_FOUND)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 404 Not Found', function () {",
+                  "pm.test(\"[HTTP] Status code is 404 Not Found\", function () {",
                   "    pm.response.to.have.status(404);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Empty assetCode triggers ASSET_NOT_FOUND', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Empty assetCode triggers ASSET_NOT_FOUND\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('ASSET_NOT_FOUND');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets?assetCode=",
               "host": [
@@ -1029,29 +1284,42 @@
           }
         },
         {
-          "name": "PC-LK-05: Tra cứu mã của tài sản đã xóa mềm (404 ASSET_NOT_FOUND)",
+          "name": "PC-LK-05: GET | Tra cứu mã của tài sản đã xóa mềm (404 ASSET_NOT_FOUND)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 404 Not Found for soft-deleted asset', function () {",
+                  "pm.test(\"[HTTP] Status code is 404 Not Found for soft-deleted asset\", function () {",
                   "    pm.response.to.have.status(404);",
                   "});",
-                  "",
                   "const jsonData = pm.response.json();",
-                  "pm.test('Soft deleted assetCode yields ASSET_NOT_FOUND', function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Soft deleted assetCode yields ASSET_NOT_FOUND\", function () {",
                   "    pm.expect(jsonData.success).to.be.false;",
                   "    pm.expect(jsonData.error.code).to.eql('ASSET_NOT_FOUND');",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/assets?assetCode={{deletedAssetCode}}",
               "host": [
@@ -1078,29 +1346,43 @@
       "description": "Kiểm tra endpoint cung cấp tài liệu kỹ thuật OpenAPI 3.1 và Swagger UI interactive.",
       "item": [
         {
-          "name": "PC-DC-01: Tải đặc tả OpenAPI dạng YAML (GET /api/docs?format=yaml)",
+          "name": "PC-DC-01: GET | Tải đặc tả OpenAPI dạng YAML (GET /api/docs?format=yaml)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code là 200 OK\", function () {",
+                  "pm.test(\"[HTTP] Status code l\\u00E0 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Content-Type là text/yaml\", function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Content-Type l\\u00E0 text/yaml\", function () {",
                   "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/yaml\");",
                   "});",
-                  "pm.test(\"Nội dung chứa định dạng chuẩn OpenAPI 3.1\", function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] N\\u1ED9i dung ch\\u1EE9a \\u0111\\u1ECBnh d\\u1EA1ng chu\\u1EA9n OpenAPI 3.1\", function () {",
                   "    pm.expect(pm.response.text()).to.include(\"openapi: 3.1.0\");",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/docs?format=yaml",
               "host": [
@@ -1123,29 +1405,43 @@
           }
         },
         {
-          "name": "PC-DC-02: Truy cập giao diện Swagger UI HTML (GET /api/docs)",
+          "name": "PC-DC-02: GET | Truy cập giao diện Swagger UI HTML (GET /api/docs)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code là 200 OK\", function () {",
+                  "pm.test(\"[HTTP] Status code l\\u00E0 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Content-Type là text/html\", function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Content-Type l\\u00E0 text/html\", function () {",
                   "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
                   "});",
-                  "pm.test(\"Trang web nạp Swagger và script Docs hiện tại\", function () {",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] Trang web n\\u1EA1p Swagger v\\u00E0 script Docs hi\\u1EC7n t\\u1EA1i\", function () {",
                   "    pm.expect(pm.response.text()).to.include(\"swagger-ui-bundle.js\");",
                   "});"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/docs",
               "host": [
@@ -1180,39 +1476,292 @@
       "script": {
         "type": "text/javascript",
         "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
           "(() => {",
-          "  if (pm.request.method === 'GET') return;",
-          "  let sameTarget = false;",
-          "  try { const base = new URL(pm.variables.get('baseUrl')); const target = new URL(pm.variables.get('isolatedTestBaseUrl'));",
-          "    sameTarget = base.href.replace(/\\/$/,'') === target.href.replace(/\\/$/,'') && !base.username && !base.password && !base.search && !base.hash && base.pathname === '/' &&",
-          "      (base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(base.hostname)));",
-          "  } catch { sameTarget = false; }",
-          "  if (pm.variables.get('allowWriteTests') !== 'true' || pm.variables.get('databaseIsolatedConfirmed') !== 'true' || pm.variables.get('testTarget') !== 'isolated-test' || !sameTarget) {",
-          "    console.warn('SKIP: ghi hồ sơ chỉ chạy trên database test độc lập đã xác minh, đủ cờ và đúng isolatedTestBaseUrl.');",
-          "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ skipRequest.');",
-          "    pm.execution.skipRequest();",
-          "  }",
-          "})();",
-          "(() => {",
-          "  function skip(message) {",
-          "    console.warn(message);",
-          "    if (!pm.execution || typeof pm.execution.skipRequest !== 'function') throw new Error('Cần Postman hỗ trợ pm.execution.skipRequest; không dùng runtime cũ.');",
-          "    pm.execution.skipRequest();",
-          "  }",
-          "  const raw = pm.request.url.toString();",
-          "  const isNoAuth = pm.request.auth && pm.request.auth.type === 'noauth';",
-          "  if (!isNoAuth && !/\\/api\\/docs(?:\\?|$)/.test(raw)) {",
-          "    const token = pm.variables.get('accessToken');",
-          "    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(token)) {",
-          "      skip('Thiếu accessToken hợp lệ: chọn environment và nhập JWT của phiên đăng nhập, không gồm tiền tố Bearer.');",
-          "      return;",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }];",
+          "    const env = key => pm.environment.get(key);",
+          "    const variable = key => pm.variables.get(key);",
+          "    const empty = value => value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value));",
+          "    const rawJwt = value => typeof value === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(value);",
+          "    function skip(reason) {",
+          "        console.warn('[BỎ QUA] ' + reason);",
+          "        if (typeof pm.execution?.skipRequest !== 'function')",
+          "            throw new Error('Cần Postman hỗ trợ pm.execution.skipRequest.');",
+          "        pm.execution.skipRequest();",
           "    }",
-          "  }",
-          "  const code = pm.variables.get('assetCode');",
-          "  if (code) pm.variables.set('lowercaseAssetCode', String(code).toLowerCase());",
-          "  const required = [...raw.matchAll(/\\{\\{(\\w+)\\}\\}/g)].map(match => match[1]);",
-          "  const missing = required.filter(key => { const value = pm.variables.get(key); return value === undefined || value === null || String(value).trim() === ''; });",
-          "  if (missing.length) skip('Thiếu fixture/biến: ' + missing.join(', ') + '. Dùng tài sản đã có trong scope, không chạy tạo mới để chuẩn bị fixture.');",
+          "    // Works in Postman/Newman sandboxes that do not expose the browser URL global.",
+          "    function origin(value) {",
+          "        const match = String(value || '').match(/^(https?):\\/\\/(\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?\\/?$/i);",
+          "        if (!match || (match[3] && (Number(match[3]) < 1 || Number(match[3]) > 65535)))",
+          "            throw new Error('Invalid origin');",
+          "        const protocol = match[1].toLowerCase() + ':';",
+          "        const hostname = match[2].toLowerCase();",
+          "        const port = match[3] && !((protocol === 'http:' && Number(match[3]) === 80) || (protocol === 'https:' && Number(match[3]) === 443)) ? ':' + Number(match[3]) : '';",
+          "        return { origin: protocol + '//' + hostname + port, protocol, hostname };",
+          "    }",
+          "    const method = pm.request.method.toUpperCase();",
+          "    pm.variables.unset('ipsAuthProfileId');",
+          "    pm.variables.unset('ipsAuthRequestContext');",
+          "    pm.variables.unset('ipsBaseOrigin');",
+          "    pm.variables.unset('ipsRequestPath');",
+          "    const rawUrl = pm.request.url.toString();",
+          "    const authSession = /^(?:\\{\\{baseUrl\\}\\}|https?:\\/\\/[^/?#]+)\\/api\\/auth\\/(login|refresh|logout)(?:\\?|$)/.test(rawUrl);",
+          "    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) && !authSession) {",
+          "        let isolated = false;",
+          "        try {",
+          "            const base = origin(variable('baseUrl'));",
+          "            const target = origin(variable('isolatedTestBaseUrl'));",
+          "            isolated = base.origin === target.origin && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);",
+          "        }",
+          "        catch {",
+          "            isolated = false;",
+          "        }",
+          "        if (variable('allowWriteTests') !== 'true' || variable('databaseIsolatedConfirmed') !== 'true' ||",
+          "            variable('testTarget') !== 'isolated-test' || !isolated) {",
+          "            return skip('Thao tác ghi chỉ chạy khi đủ ba cờ xác nhận và đúng máy chủ localhost dùng DB cô lập.');",
+          "        }",
+          "    }",
+          "    let base;",
+          "    let endpoint;",
+          "    try {",
+          "        base = origin(variable('baseUrl'));",
+          "        if (!(base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))))",
+          "            throw new Error('Invalid origin');",
+          "        const requestUrl = rawUrl.replace(/^\\{\\{baseUrl\\}\\}/, base.origin);",
+          "        const match = requestUrl.match(/^(https?:\\/\\/(?:\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::[0-9]{1,5})?)(\\/[^#]*)?$/i);",
+          "        if (!match || requestUrl.includes('\\\\') || origin(match[1]).origin !== base.origin)",
+          "            throw new Error('Wrong origin');",
+          "        endpoint = (match[2] || '/').split('?')[0];",
+          "        pm.variables.set('ipsBaseOrigin', base.origin);",
+          "        pm.variables.set('ipsRequestPath', endpoint);",
+          "    }",
+          "    catch {",
+          "        return skip('baseUrl phải là gốc URL HTTPS hoặc localhost và yêu cầu phải cùng máy chủ.');",
+          "    }",
+          "    const code = variable('assetCode');",
+          "    if (code)",
+          "        pm.variables.set('lowercaseAssetCode', String(code).toLowerCase());",
+          "    const runId = variable('testRunId');",
+          "    if (empty(runId) || runId === '{{$timestamp}}')",
+          "        pm.variables.set('testRunId', pm.variables.replaceIn('{{$timestamp}}'));",
+          "    const required = [...rawUrl.matchAll(/\\{\\{(\\w+)\\}\\}/g)].map(match => match[1]);",
+          "    const missing = required.filter(key => empty(variable(key)));",
+          "    if (missing.length)",
+          "        return skip('Thiếu biến dữ liệu: ' + [...new Set(missing)].join(', ') + '.');",
+          "    if (endpoint === '/api/auth/login') {",
+          "        if (empty(env('authEmail')) || empty(env('authPassword')))",
+          "            return skip('Điền authEmail và authPassword trong giá trị local của environment.');",
+          "        const previous = env('accessTokenAuthContext');",
+          "        for (const item of profiles) {",
+          "            const key = item.tokens[0];",
+          "            if (item.id === 'default' || (previous && env(key + 'AuthContext') === previous)) {",
+          "                for (const token of item.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "        pm.variables.set('ipsAuthRequestContext', base.origin + '\\n' + String(env('authEmail')).trim());",
+          "        pm.request.body.update(JSON.stringify({ email: String(env('authEmail')).trim(), password: String(env('authPassword')) }));",
+          "        return;",
+          "    }",
+          "    if (endpoint === '/api/auth/refresh') {",
+          "        if (empty(env('refreshToken')))",
+          "            return skip('Chưa có refreshToken; đăng nhập trước khi làm mới phiên.');",
+          "        pm.request.body.update(JSON.stringify({ refreshToken: env('refreshToken') }));",
+          "        return;",
+          "    }",
+          "    const auth = pm.request.auth;",
+          "    if (auth?.type === 'noauth')",
+          "        return;",
+          "    let tokenRef = '{{accessToken}}';",
+          "    if (auth?.type === 'bearer') {",
+          "        const entries = auth.bearer;",
+          "        tokenRef = Array.isArray(entries) ? entries.find(entry => entry.key === 'token')?.value : entries?.get?.('token');",
+          "        if (!tokenRef)",
+          "            tokenRef = auth.parameters?.().get?.('token');",
+          "    }",
+          "    const match = String(tokenRef ?? '').match(/^\\{\\{(\\w+)\\}\\}$/);",
+          "    // Literal tokens are intentional invalid-token cases. Never replace them with a login.",
+          "    if (!match)",
+          "        return;",
+          "    const tokenKey = match[1];",
+          "    const profile = profiles.find(item => item.tokens.includes(tokenKey));",
+          "    if (!profile)",
+          "        return skip('Chưa khai báo cấu hình tài khoản cho ' + tokenKey + '.');",
+          "    pm.variables.set('ipsAuthProfileId', profile.id);",
+          "    const contextKey = item => item.tokens[0] + 'AuthContext';",
+          "    const expiryKey = item => item.tokens[0] + 'ExpiresAt';",
+          "    function clear(item) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.unset(key);",
+          "            pm.variables.unset(key);",
+          "        }",
+          "        pm.environment.unset(contextKey(item));",
+          "        pm.environment.unset(expiryKey(item));",
+          "        if (item.id === 'default')",
+          "            pm.environment.unset('refreshToken');",
+          "    }",
+          "    function use(item, token, context, expiresAt) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.set(key, token);",
+          "            pm.variables.set(key, token);",
+          "        }",
+          "        pm.environment.set(contextKey(item), context);",
+          "        pm.environment.set(expiryKey(item), String(expiresAt));",
+          "    }",
+          "    let email = env(profile.email);",
+          "    let password = env(profile.password);",
+          "    if (profile.defaultCredentials && empty(email) && empty(password)) {",
+          "        email = env('authEmail');",
+          "        password = env('authPassword');",
+          "    }",
+          "    const existing = env(tokenKey) || profile.tokens.map(env).find(value => !empty(value));",
+          "    const previousContext = env(contextKey(profile));",
+          "    if (endpoint === '/api/auth/logout' || variable('autoLogin') === 'false' || (empty(email) && empty(password))) {",
+          "        if (!rawJwt(existing))",
+          "            return skip('Thiếu JWT thô hợp lệ cho ' + tokenKey + '; điền tài khoản local tương ứng.');",
+          "        if (previousContext && !String(previousContext).startsWith(base.origin + '\\n')) {",
+          "            clear(profile);",
+          "            return skip('Máy chủ đã đổi; cần đăng nhập lại tài khoản tương ứng.');",
+          "        }",
+          "        if (!previousContext)",
+          "            pm.environment.set(contextKey(profile), base.origin + '\\n[manual]');",
+          "        for (const key of profile.tokens)",
+          "            pm.variables.set(key, existing);",
+          "        return;",
+          "    }",
+          "    if (empty(email) || empty(password)) {",
+          "        clear(profile);",
+          "        return skip('Điền đủ ' + profile.email + ' và ' + profile.password + '; không thay bằng tài khoản khác.');",
+          "    }",
+          "    const context = base.origin + '\\n' + String(email).trim();",
+          "    const now = Math.floor(Date.now() / 1000);",
+          "    const cached = profiles.find(item => env(contextKey(item)) === context && Number(env(expiryKey(item))) > now + 30 && rawJwt(env(item.tokens[0])));",
+          "    if (cached) {",
+          "        use(profile, env(cached.tokens[0]), context, env(expiryKey(cached)));",
+          "        return;",
+          "    }",
+          "    clear(profile);",
+          "    // pm.sendRequest callbacks complete before request-level pre-request scripts run.",
+          "    pm.sendRequest({",
+          "        url: base.origin + '/api/auth/login', method: 'POST',",
+          "        header: { 'Content-Type': 'application/json', Accept: 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: String(email).trim(), password: String(password) }) }",
+          "    }, (error, response) => {",
+          "        let body;",
+          "        try {",
+          "            body = response?.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || now + Number(session?.expiresIn);",
+          "        if (error || response?.code !== 200 || body?.success !== true || session?.tokenType !== 'Bearer' ||",
+          "            !rawJwt(session?.accessToken) || typeof session?.refreshToken !== 'string' || !session.refreshToken ||",
+          "            typeof session?.user?.id !== 'string' || !Number.isFinite(expiresAt) || expiresAt <= now + 30) {",
+          "            clear(profile);",
+          "            return skip('Không lấy được phiên hợp lệ cho ' + profile.id + '. Kiểm tra tài khoản local và cấu hình máy chủ.');",
+          "        }",
+          "        use(profile, session.accessToken, context, expiresAt);",
+          "        if (profile.id === 'default')",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "    });",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }];",
+          "    const contentType = pm.response.headers.get('Content-Type') || '';",
+          "    if (/\\bapplication\\/json\\b/i.test(contentType)) {",
+          "        pm.test('[Chung] Phản hồi JSON hợp lệ', () => {",
+          "            pm.expect(pm.response.json()).to.be.an('object');",
+          "        });",
+          "    }",
+          "    const endpoint = pm.variables.get('ipsRequestPath');",
+          "    if (pm.response.code === 401) {",
+          "        const selected = profiles.find(item => item.id === pm.variables.get('ipsAuthProfileId'));",
+          "        const context = selected && pm.environment.get(selected.tokens[0] + 'AuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (selected && (profile.id === selected.id || (context && pm.environment.get(key + 'AuthContext') === context))) {",
+          "                for (const token of profile.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                if (profile.id === 'default')",
+          "                    pm.environment.unset('refreshToken');",
+          "            }",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/login' || endpoint === '/api/auth/refresh') {",
+          "        let body;",
+          "        try {",
+          "            body = pm.response.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || Math.floor(Date.now() / 1000) + Number(session?.expiresIn);",
+          "        const valid = pm.response.code === 200 && body?.success === true && session?.tokenType === 'Bearer' &&",
+          "            typeof session?.accessToken === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(session.accessToken) &&",
+          "            typeof session?.refreshToken === 'string' && session.refreshToken && typeof session?.user?.id === 'string' &&",
+          "            Number.isFinite(expiresAt) && expiresAt > Math.floor(Date.now() / 1000) + 30;",
+          "        if (pm.response.code === 200)",
+          "            pm.test('[Bảo mật] Phiên đăng nhập hợp lệ', () => pm.expect(Boolean(valid)).to.equal(true));",
+          "        if (valid) {",
+          "            pm.environment.set('accessToken', session.accessToken);",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "            pm.environment.set('accessTokenExpiresAt', String(expiresAt));",
+          "            const context = endpoint === '/api/auth/refresh'",
+          "                ? pm.environment.get('accessTokenAuthContext')",
+          "                : pm.variables.get('ipsAuthRequestContext');",
+          "            pm.environment.set('accessTokenAuthContext', context || pm.variables.get('ipsBaseOrigin') + '\\n[manual]');",
+          "        }",
+          "        else {",
+          "            const context = pm.environment.get('accessTokenAuthContext');",
+          "            for (const profile of profiles) {",
+          "                const key = profile.tokens[0];",
+          "                if (context && pm.environment.get(key + 'AuthContext') === context) {",
+          "                    for (const token of profile.tokens)",
+          "                        pm.environment.unset(token);",
+          "                    pm.environment.unset(key + 'AuthContext');",
+          "                    pm.environment.unset(key + 'ExpiresAt');",
+          "                }",
+          "            }",
+          "            for (const key of ['accessToken', 'refreshToken', 'accessTokenExpiresAt', 'accessTokenAuthContext'])",
+          "                pm.environment.unset(key);",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/logout' && pm.response.code === 200) {",
+          "        const context = pm.environment.get('accessTokenAuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (profile.id === 'default' || (context && pm.environment.get(key + 'AuthContext') === context)) {",
+          "                for (const token of profile.tokens)",
+          "                    pm.environment.unset(token);",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "    }",
           "})();"
         ]
       }

@@ -1,0 +1,2148 @@
+{
+  "info": {
+    "name": "Mã QR tài sản",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "**Môi trường dùng chung:** import IPS-Shared.postman_environment.json và điền authEmail/authPassword ở giá trị local. Tự đăng nhập trước request, dùng lại token còn hạn; tài khoản khác dùng cặp email/mật khẩu tương ứng. Xem postman/README.md. Không nhập token thủ công nếu đã điền tài khoản. Mặc định chặn ghi nghiệp vụ; chỉ bật trên DB localhost cô lập đã xác nhận. Các ca noauth/token sai giữ nguyên.\n\nXem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md. Quyết định nghiệp vụ được BA xác nhận theo người dùng ngày 18/12/2026: giữ màn hình 05.4 (tra cứu mã QR → GET /api/assets/{assetId} → màn hình kết quả → Xem chi tiết); RETIRED được tra cứu theo quyền và phạm vi, tài sản xóa mềm trả 404. Giao diện bố trí tem gồm hình QR, mã và tên tài sản; 50 × 40 mm còn chờ đánh giá giao diện. Quy tắc kỹ thuật hai quyền/giao phạm vi chưa có xác nhận BA riêng. Thông báo phân bổ thuộc tác vụ riêng; giao diện và triển khai chưa được phê duyệt."
+  },
+  "item": [
+    {
+      "name": "QR-01: POST | Tạo hồ sơ tài sản và tự động cấp mã QR",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"modelId\": \"{{modelId}}\",\n  \"assetCode\": \"QR-{{$guid}}\",\n  \"assetName\": \"QR Sprint 5 review asset\",\n  \"conditionStatus\": \"GOOD\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ng\\u0103n suy \\u0111o\\u00E1n ki\\u1EC3u n\\u1ED9i dung\", () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.equal('nosniff'));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });",
+              "if (pm.response.code === 201) {",
+              "    const d = pm.response.json().data;",
+              "    pm.environment.set('assetId', d.id);",
+              "    if (d.qr)",
+              "        pm.environment.set('qrToken', d.qr.token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-02: GET | Lấy thông tin mã QR tài sản",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });",
+              "const d = pm.response.json().data;",
+              "pm.environment.set('qrToken', d.token);",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] \\u0110\\u1ECBnh danh trong th\\u00F4ng tin m\\u00E3 QR\", () => pm.expect(d.assetId).to.equal(pm.environment.get('assetId')));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-03: GET | Xem ảnh mã QR tài sản dạng PNG",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ki\\u1EC3u n\\u1ED9i dung \\u1EA3nh\", () => pm.expect(pm.response.headers.get('Content-Type')).to.equal('image/png'));",
+              "pm.test(\"[B\\u1EA3o m\\u1EADt] Header \\u1EA3nh an to\\u00E0n\", () => { pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.equal('nosniff'); pm.expect(pm.response.headers.get('Content-Disposition')).to.match(/^(inline|attachment); filename=/); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-04: GET | Tải ảnh mã QR tài sản dạng SVG",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg&download=true",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "svg"
+            },
+            {
+              "key": "download",
+              "value": "true"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ki\\u1EC3u n\\u1ED9i dung \\u1EA3nh\", () => pm.expect(pm.response.headers.get('Content-Type')).to.equal('image/svg+xml'));",
+              "pm.test(\"[B\\u1EA3o m\\u1EADt] Header \\u1EA3nh an to\\u00E0n\", () => { pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.equal('nosniff'); pm.expect(pm.response.headers.get('Content-Disposition')).to.match(/^(inline|attachment); filename=/); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-05: GET | Tra cứu tài sản bằng mã QR",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/qr/{{qrToken}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "qr",
+            "{{qrToken}}"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] T\\u00E0i s\\u1EA3n \\u0111\\u01B0\\u1EE3c tra c\\u1EE9u\", () => pm.expect(pm.response.json().data.assetId).to.equal(pm.environment.get('assetId')));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-06: GET | In lại ảnh PNG giữ nguyên định danh",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?download=true",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "download",
+              "value": "true"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ki\\u1EC3u n\\u1ED9i dung \\u1EA3nh\", () => pm.expect(pm.response.headers.get('Content-Type')).to.equal('image/png'));",
+              "pm.test(\"[B\\u1EA3o m\\u1EADt] Header \\u1EA3nh an to\\u00E0n\", () => { pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.equal('nosniff'); pm.expect(pm.response.headers.get('Content-Disposition')).to.match(/^(inline|attachment); filename=/); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-07: GET | UUID không hợp lệ",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/qr/not-a-uuid",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "qr",
+            "not-a-uuid"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-08: GET | Từ chối dùng mã tài sản thay ID số",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/TS000101/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "TS000101",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-09: GET | Định dạng ảnh không hỗ trợ",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=jpg",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "jpg"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-10: GET | Từ chối tham số kích thước tùy ý",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?size=1024",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "size",
+              "value": "1024"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-11: GET | Từ chối tham số truy vấn trùng lặp",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=png&format=svg",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "png"
+            },
+            {
+              "key": "format",
+              "value": "svg"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-12: GET | Chưa xác thực",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/qr/{{qrToken}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "qr",
+            "{{qrToken}}"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-13: GET | Từ chối ADMIN không có quyền nghiệp vụ",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-14: GET | Ẩn tài sản ngoài phạm vi",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{outsideScopeAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/qr/{{qrToken}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "qr",
+            "{{qrToken}}"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-15: GET | Ẩn UUID không tồn tại",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/qr/00000000-0000-4000-8000-000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "qr",
+            "00000000-0000-4000-8000-000000000000"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-16: GET | Tài sản không tồn tại",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/9223372036854775807/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "9223372036854775807",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-17: GET | Tài sản cũ chưa có mã QR",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{legacyAssetWithoutQrId}}/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{legacyAssetWithoutQrId}}",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-18: GET | Tài sản đã xóa mềm",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{softDeletedAssetId}}/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{softDeletedAssetId}}",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-19: POST | Từ chối mã QR do người gọi tự gửi",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"modelId\": \"{{modelId}}\",\n  \"assetCode\": \"QR-{{$guid}}\",\n  \"assetName\": \"QR Sprint 5 review asset\",\n  \"conditionStatus\": \"GOOD\",\n  \"token\": \"c73d5b89-2b76-4b50-987a-0e2a913f3f1c\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i ri\\u00EAng t\\u01B0\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-20: GET | Chỉ có quyền đọc hồ sơ: lấy thông tin mã QR",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{assetReadOnlyToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-21: GET | Chỉ có quyền đọc hồ sơ: xem ảnh SVG",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{assetReadOnlyToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "svg"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-22: GET | Chỉ có quyền mã QR: lấy thông tin mã QR",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qrOnlyAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-23: GET | Chỉ có quyền mã QR: xem ảnh SVG",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qrOnlyAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "svg"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-24: GET | Ngoài phạm vi quyền mã QR: lấy thông tin",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qrScopeOutsideAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-25: GET | Ngoài phạm vi quyền mã QR: xem ảnh SVG",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{qrScopeOutsideAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "svg"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-26: GET | Hai phạm vi không giao nhau: lấy thông tin",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{disjointScopeAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-27: GET | Hai phạm vi không giao nhau: xem ảnh SVG",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{disjointScopeAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "image/png, image/svg+xml, application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{assetId}}",
+            "qr",
+            "image"
+          ],
+          "query": [
+            {
+              "key": "format",
+              "value": "svg"
+            }
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-28: GET | Tra cứu với asset.read, không có quyền xem mã QR",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{assetReadOnlyToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/qr/{{qrToken}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "qr",
+            "{{qrToken}}"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-29: POST | Tạo tài sản có asset.read, không có quyền xem mã QR",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{createReadOnlyAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"modelId\": \"{{modelId}}\",\n  \"assetCode\": \"QR-{{$guid}}\",\n  \"assetName\": \"QR permission creation\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Kh\\u00F4ng l\\u1ED9 th\\u00F4ng tin tem m\\u00E3 QR\", () => { const d = pm.response.json().data; ['qr', 'token', 'qrUrl', 'imageUrl', 'qrId'].forEach(k => pm.expect(d).not.to.have.property(k)); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "QR-30: POST | Tạo tài sản ngoài phạm vi quyền mã QR",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{createQrScopedAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/assets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets"
+          ]
+        },
+        "description": "Xem thông tin, tải ảnh và in lại mã QR tài sản cần đồng thời asset.read và asset.qr.read, áp dụng giao phạm vi của hai quyền. Tra cứu bằng mã QR chỉ cần asset.read. Chỉ NVQLTS/ASSET_MANAGER có thể được cấp asset.qr.read; trần quyền không tự cấp quyền thực tế, không tự cấp ALL và không bỏ qua kiểm tra cho ADMIN. Chỉ dùng dữ liệu kiểm thử được duyệt. Xem docs/api/ASSET-QR-AUTHORIZATION.md.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"modelId\": \"{{modelId}}\",\n  \"assetCode\": \"QR-{{$guid}}\",\n  \"assetName\": \"QR permission creation\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Ph\\u1EA3n h\\u1ED3i \\u0111\\u01B0\\u1EE3c b\\u1EA3o v\\u1EC7\", () => { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); pm.expect(pm.response.headers.get('Vary')).to.match(/Authorization/i); });",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Kh\\u00F4ng l\\u1ED9 th\\u00F4ng tin tem m\\u00E3 QR\", () => { const d = pm.response.json().data; ['qr', 'token', 'qrUrl', 'imageUrl', 'qrId'].forEach(k => pm.expect(d).not.to.have.property(k)); });"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }];",
+          "    const env = key => pm.environment.get(key);",
+          "    const variable = key => pm.variables.get(key);",
+          "    const empty = value => value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value));",
+          "    const rawJwt = value => typeof value === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(value);",
+          "    function skip(reason) {",
+          "        console.warn('[BỎ QUA] ' + reason);",
+          "        if (typeof pm.execution?.skipRequest !== 'function')",
+          "            throw new Error('Cần Postman hỗ trợ pm.execution.skipRequest.');",
+          "        pm.execution.skipRequest();",
+          "    }",
+          "    // Works in Postman/Newman sandboxes that do not expose the browser URL global.",
+          "    function origin(value) {",
+          "        const match = String(value || '').match(/^(https?):\\/\\/(\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?\\/?$/i);",
+          "        if (!match || (match[3] && (Number(match[3]) < 1 || Number(match[3]) > 65535)))",
+          "            throw new Error('Invalid origin');",
+          "        const protocol = match[1].toLowerCase() + ':';",
+          "        const hostname = match[2].toLowerCase();",
+          "        const port = match[3] && !((protocol === 'http:' && Number(match[3]) === 80) || (protocol === 'https:' && Number(match[3]) === 443)) ? ':' + Number(match[3]) : '';",
+          "        return { origin: protocol + '//' + hostname + port, protocol, hostname };",
+          "    }",
+          "    const method = pm.request.method.toUpperCase();",
+          "    pm.variables.unset('ipsAuthProfileId');",
+          "    pm.variables.unset('ipsAuthRequestContext');",
+          "    pm.variables.unset('ipsBaseOrigin');",
+          "    pm.variables.unset('ipsRequestPath');",
+          "    const rawUrl = pm.request.url.toString();",
+          "    const authSession = /^(?:\\{\\{baseUrl\\}\\}|https?:\\/\\/[^/?#]+)\\/api\\/auth\\/(login|refresh|logout)(?:\\?|$)/.test(rawUrl);",
+          "    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) && !authSession) {",
+          "        let isolated = false;",
+          "        try {",
+          "            const base = origin(variable('baseUrl'));",
+          "            const target = origin(variable('isolatedTestBaseUrl'));",
+          "            isolated = base.origin === target.origin && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);",
+          "        }",
+          "        catch {",
+          "            isolated = false;",
+          "        }",
+          "        if (variable('allowWriteTests') !== 'true' || variable('databaseIsolatedConfirmed') !== 'true' ||",
+          "            variable('testTarget') !== 'isolated-test' || !isolated) {",
+          "            return skip('Thao tác ghi chỉ chạy khi đủ ba cờ xác nhận và đúng máy chủ localhost dùng DB cô lập.');",
+          "        }",
+          "    }",
+          "    let base;",
+          "    let endpoint;",
+          "    try {",
+          "        base = origin(variable('baseUrl'));",
+          "        if (!(base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))))",
+          "            throw new Error('Invalid origin');",
+          "        const requestUrl = rawUrl.replace(/^\\{\\{baseUrl\\}\\}/, base.origin);",
+          "        const match = requestUrl.match(/^(https?:\\/\\/(?:\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::[0-9]{1,5})?)(\\/[^#]*)?$/i);",
+          "        if (!match || requestUrl.includes('\\\\') || origin(match[1]).origin !== base.origin)",
+          "            throw new Error('Wrong origin');",
+          "        endpoint = (match[2] || '/').split('?')[0];",
+          "        pm.variables.set('ipsBaseOrigin', base.origin);",
+          "        pm.variables.set('ipsRequestPath', endpoint);",
+          "    }",
+          "    catch {",
+          "        return skip('baseUrl phải là gốc URL HTTPS hoặc localhost và yêu cầu phải cùng máy chủ.');",
+          "    }",
+          "    const code = variable('assetCode');",
+          "    if (code)",
+          "        pm.variables.set('lowercaseAssetCode', String(code).toLowerCase());",
+          "    const runId = variable('testRunId');",
+          "    if (empty(runId) || runId === '{{$timestamp}}')",
+          "        pm.variables.set('testRunId', pm.variables.replaceIn('{{$timestamp}}'));",
+          "    const required = [...rawUrl.matchAll(/\\{\\{(\\w+)\\}\\}/g)].map(match => match[1]);",
+          "    const missing = required.filter(key => empty(variable(key)));",
+          "    if (missing.length)",
+          "        return skip('Thiếu biến dữ liệu: ' + [...new Set(missing)].join(', ') + '.');",
+          "    if (endpoint === '/api/auth/login') {",
+          "        if (empty(env('authEmail')) || empty(env('authPassword')))",
+          "            return skip('Điền authEmail và authPassword trong giá trị local của environment.');",
+          "        const previous = env('accessTokenAuthContext');",
+          "        for (const item of profiles) {",
+          "            const key = item.tokens[0];",
+          "            if (item.id === 'default' || (previous && env(key + 'AuthContext') === previous)) {",
+          "                for (const token of item.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "        pm.variables.set('ipsAuthRequestContext', base.origin + '\\n' + String(env('authEmail')).trim());",
+          "        pm.request.body.update(JSON.stringify({ email: String(env('authEmail')).trim(), password: String(env('authPassword')) }));",
+          "        return;",
+          "    }",
+          "    if (endpoint === '/api/auth/refresh') {",
+          "        if (empty(env('refreshToken')))",
+          "            return skip('Chưa có refreshToken; đăng nhập trước khi làm mới phiên.');",
+          "        pm.request.body.update(JSON.stringify({ refreshToken: env('refreshToken') }));",
+          "        return;",
+          "    }",
+          "    const auth = pm.request.auth;",
+          "    if (auth?.type === 'noauth')",
+          "        return;",
+          "    let tokenRef = '{{accessToken}}';",
+          "    if (auth?.type === 'bearer') {",
+          "        const entries = auth.bearer;",
+          "        tokenRef = Array.isArray(entries) ? entries.find(entry => entry.key === 'token')?.value : entries?.get?.('token');",
+          "        if (!tokenRef)",
+          "            tokenRef = auth.parameters?.().get?.('token');",
+          "    }",
+          "    const match = String(tokenRef ?? '').match(/^\\{\\{(\\w+)\\}\\}$/);",
+          "    // Literal tokens are intentional invalid-token cases. Never replace them with a login.",
+          "    if (!match)",
+          "        return;",
+          "    const tokenKey = match[1];",
+          "    const profile = profiles.find(item => item.tokens.includes(tokenKey));",
+          "    if (!profile)",
+          "        return skip('Chưa khai báo cấu hình tài khoản cho ' + tokenKey + '.');",
+          "    pm.variables.set('ipsAuthProfileId', profile.id);",
+          "    const contextKey = item => item.tokens[0] + 'AuthContext';",
+          "    const expiryKey = item => item.tokens[0] + 'ExpiresAt';",
+          "    function clear(item) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.unset(key);",
+          "            pm.variables.unset(key);",
+          "        }",
+          "        pm.environment.unset(contextKey(item));",
+          "        pm.environment.unset(expiryKey(item));",
+          "        if (item.id === 'default')",
+          "            pm.environment.unset('refreshToken');",
+          "    }",
+          "    function use(item, token, context, expiresAt) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.set(key, token);",
+          "            pm.variables.set(key, token);",
+          "        }",
+          "        pm.environment.set(contextKey(item), context);",
+          "        pm.environment.set(expiryKey(item), String(expiresAt));",
+          "    }",
+          "    let email = env(profile.email);",
+          "    let password = env(profile.password);",
+          "    if (profile.defaultCredentials && empty(email) && empty(password)) {",
+          "        email = env('authEmail');",
+          "        password = env('authPassword');",
+          "    }",
+          "    const existing = env(tokenKey) || profile.tokens.map(env).find(value => !empty(value));",
+          "    const previousContext = env(contextKey(profile));",
+          "    if (endpoint === '/api/auth/logout' || variable('autoLogin') === 'false' || (empty(email) && empty(password))) {",
+          "        if (!rawJwt(existing))",
+          "            return skip('Thiếu JWT thô hợp lệ cho ' + tokenKey + '; điền tài khoản local tương ứng.');",
+          "        if (previousContext && !String(previousContext).startsWith(base.origin + '\\n')) {",
+          "            clear(profile);",
+          "            return skip('Máy chủ đã đổi; cần đăng nhập lại tài khoản tương ứng.');",
+          "        }",
+          "        if (!previousContext)",
+          "            pm.environment.set(contextKey(profile), base.origin + '\\n[manual]');",
+          "        for (const key of profile.tokens)",
+          "            pm.variables.set(key, existing);",
+          "        return;",
+          "    }",
+          "    if (empty(email) || empty(password)) {",
+          "        clear(profile);",
+          "        return skip('Điền đủ ' + profile.email + ' và ' + profile.password + '; không thay bằng tài khoản khác.');",
+          "    }",
+          "    const context = base.origin + '\\n' + String(email).trim();",
+          "    const now = Math.floor(Date.now() / 1000);",
+          "    const cached = profiles.find(item => env(contextKey(item)) === context && Number(env(expiryKey(item))) > now + 30 && rawJwt(env(item.tokens[0])));",
+          "    if (cached) {",
+          "        use(profile, env(cached.tokens[0]), context, env(expiryKey(cached)));",
+          "        return;",
+          "    }",
+          "    clear(profile);",
+          "    // pm.sendRequest callbacks complete before request-level pre-request scripts run.",
+          "    pm.sendRequest({",
+          "        url: base.origin + '/api/auth/login', method: 'POST',",
+          "        header: { 'Content-Type': 'application/json', Accept: 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: String(email).trim(), password: String(password) }) }",
+          "    }, (error, response) => {",
+          "        let body;",
+          "        try {",
+          "            body = response?.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || now + Number(session?.expiresIn);",
+          "        if (error || response?.code !== 200 || body?.success !== true || session?.tokenType !== 'Bearer' ||",
+          "            !rawJwt(session?.accessToken) || typeof session?.refreshToken !== 'string' || !session.refreshToken ||",
+          "            typeof session?.user?.id !== 'string' || !Number.isFinite(expiresAt) || expiresAt <= now + 30) {",
+          "            clear(profile);",
+          "            return skip('Không lấy được phiên hợp lệ cho ' + profile.id + '. Kiểm tra tài khoản local và cấu hình máy chủ.');",
+          "        }",
+          "        use(profile, session.accessToken, context, expiresAt);",
+          "        if (profile.id === 'default')",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "    });",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }];",
+          "    const contentType = pm.response.headers.get('Content-Type') || '';",
+          "    if (/\\bapplication\\/json\\b/i.test(contentType)) {",
+          "        pm.test('[Chung] Phản hồi JSON hợp lệ', () => {",
+          "            pm.expect(pm.response.json()).to.be.an('object');",
+          "        });",
+          "    }",
+          "    const endpoint = pm.variables.get('ipsRequestPath');",
+          "    if (pm.response.code === 401) {",
+          "        const selected = profiles.find(item => item.id === pm.variables.get('ipsAuthProfileId'));",
+          "        const context = selected && pm.environment.get(selected.tokens[0] + 'AuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (selected && (profile.id === selected.id || (context && pm.environment.get(key + 'AuthContext') === context))) {",
+          "                for (const token of profile.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                if (profile.id === 'default')",
+          "                    pm.environment.unset('refreshToken');",
+          "            }",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/login' || endpoint === '/api/auth/refresh') {",
+          "        let body;",
+          "        try {",
+          "            body = pm.response.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || Math.floor(Date.now() / 1000) + Number(session?.expiresIn);",
+          "        const valid = pm.response.code === 200 && body?.success === true && session?.tokenType === 'Bearer' &&",
+          "            typeof session?.accessToken === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(session.accessToken) &&",
+          "            typeof session?.refreshToken === 'string' && session.refreshToken && typeof session?.user?.id === 'string' &&",
+          "            Number.isFinite(expiresAt) && expiresAt > Math.floor(Date.now() / 1000) + 30;",
+          "        if (pm.response.code === 200)",
+          "            pm.test('[Bảo mật] Phiên đăng nhập hợp lệ', () => pm.expect(Boolean(valid)).to.equal(true));",
+          "        if (valid) {",
+          "            pm.environment.set('accessToken', session.accessToken);",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "            pm.environment.set('accessTokenExpiresAt', String(expiresAt));",
+          "            const context = endpoint === '/api/auth/refresh'",
+          "                ? pm.environment.get('accessTokenAuthContext')",
+          "                : pm.variables.get('ipsAuthRequestContext');",
+          "            pm.environment.set('accessTokenAuthContext', context || pm.variables.get('ipsBaseOrigin') + '\\n[manual]');",
+          "        }",
+          "        else {",
+          "            const context = pm.environment.get('accessTokenAuthContext');",
+          "            for (const profile of profiles) {",
+          "                const key = profile.tokens[0];",
+          "                if (context && pm.environment.get(key + 'AuthContext') === context) {",
+          "                    for (const token of profile.tokens)",
+          "                        pm.environment.unset(token);",
+          "                    pm.environment.unset(key + 'AuthContext');",
+          "                    pm.environment.unset(key + 'ExpiresAt');",
+          "                }",
+          "            }",
+          "            for (const key of ['accessToken', 'refreshToken', 'accessTokenExpiresAt', 'accessTokenAuthContext'])",
+          "                pm.environment.unset(key);",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/logout' && pm.response.code === 200) {",
+          "        const context = pm.environment.get('accessTokenAuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (profile.id === 'default' || (context && pm.environment.get(key + 'AuthContext') === context)) {",
+          "                for (const token of profile.tokens)",
+          "                    pm.environment.unset(token);",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "    }",
+          "})();"
+        ]
+      }
+    }
+  ]
+}

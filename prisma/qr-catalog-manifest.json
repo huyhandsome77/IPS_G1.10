@@ -1,0 +1,57 @@
+{
+  "description": "PostgreSQL 17 logical catalog fingerprints from the unchanged historical migrations and reviewed QR migration, generated on an isolated local database.",
+  "baselines": {
+    "8": {
+      "tables": {
+        "count": 17,
+        "sha256": "1bfde47c5fb8cbab45b3b292485b6cdba726797eeba800ee1b364ffa7fdff58e"
+      },
+      "columns": {
+        "count": 181,
+        "sha256": "604e24bfc5bf7a8f024dcab68176f3adb938be2a6f7bde6bf75c959167ba6cda"
+      },
+      "constraints": {
+        "count": 110,
+        "sha256": "14c1f5a5987b63b2260a07993f37e6b7c874fa6828bfa093607e8b37e7d337b8"
+      },
+      "indexes": {
+        "count": 78,
+        "sha256": "d9494d8fb27b07dba65b8c84ee69b903109c165273838f04320a1456e08a2c84"
+      },
+      "triggers": {
+        "count": 2,
+        "sha256": "74411b0c5e7b84a0adcff6477642c9577caee7b403ae602943c848cff95cd180"
+      },
+      "functions": {
+        "count": 2,
+        "sha256": "67f63e205cc40fde7c699c3dff9ffde9cec421e2c724fe7925904b7783812881"
+      }
+    },
+    "9": {
+      "tables": {
+        "count": 18,
+        "sha256": "0024958c5082a2055ab7ecf8d873744647d0bee2f1aa890cd51f1f0b0c1ee3f2"
+      },
+      "columns": {
+        "count": 185,
+        "sha256": "d35839cefdbae54687ac9ca2328f57df0e92c21958352c29f83c409eb41d4ac7"
+      },
+      "constraints": {
+        "count": 115,
+        "sha256": "5747c096a56b8b33b027b45ab6b0a379b0d063fc555f4dc8df72834656d75860"
+      },
+      "indexes": {
+        "count": 81,
+        "sha256": "56565c0a233dd6bbbc6d34df8519b7f8169c0cdee288328e5170ef473946a1e8"
+      },
+      "triggers": {
+        "count": 3,
+        "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+      },
+      "functions": {
+        "count": 4,
+        "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+      }
+    }
+  }
+}

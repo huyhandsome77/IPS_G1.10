@@ -14,7 +14,10 @@ import type {
   ValidatedUpdateAssetDto,
 } from "./asset.types";
 import type { CompleteAssetEntity } from "./asset.mapper";
-import { BadRequestError, NotFoundError } from "../../lib/errors";
+import { AppError, BadRequestError, NotFoundError } from "../../lib/errors";
+import { createAssetQr } from "../asset-qr/qr.repository";
+import { mapQrMetadata } from "../asset-qr/qr.mapper";
+import { assertQrReadAuthorization, requireQrReadAuthorization, type QrReadAuthorization } from "../asset-qr/qr.policy";
 import {
   assertAssetReadAuthorization,
   assertAssetScopeAuthorization,
@@ -173,7 +176,9 @@ export class AssetRepository {
     dto: ValidatedCreateAssetDto,
     userId: bigint,
     normalizedSpecs: NormalizedSpecification[],
-    authorization: ProfileWriteAuthorization
+    authorization: ProfileWriteAuthorization,
+    qrReadAuthorization?: QrReadAuthorization,
+    qrBaseOrigin?: string
   ): Promise<CompleteAssetEntity> {
     assertProfileWriteAuthorization(authorization, "asset.create", userId);
     const modelId = BigInt(dto.modelId);
@@ -201,6 +206,8 @@ export class AssetRepository {
             custodianId: null,
           },
         });
+
+        const qr = await createAssetQr(tx, newAsset.id);
 
         // 2. Create AssetSpecifications records if any
         if (normalizedSpecs.length > 0) {
@@ -237,6 +244,23 @@ export class AssetRepository {
           include: ASSET_INCLUDE_RELATIONS,
         });
 
+        // Creation does not grant either label permission. Return metadata only
+        // when both independently revalidated scopes cover the new asset.
+        if (qrReadAuthorization) {
+          assertQrReadAuthorization(qrReadAuthorization, userId);
+          try {
+            const read = await requireQrReadAuthorization(qrReadAuthorization.actorId, tx);
+            const readable = await tx.asset.findFirst({ where: { AND: [
+              { id: newAsset.id, deletedAt: null }, read.assets,
+            ] }, select: { id: true } });
+            // Complete the QR response mapping before commit so any mapping or
+            // configuration failure rolls back creation, rather than failing a
+            // response after the asset has already committed.
+            if (readable) return { ...fullAsset, qrMetadata: mapQrMetadata(qr, fullAsset.assetCode, qrBaseOrigin) } as unknown as CompleteAssetEntity;
+          } catch (error) {
+            if (!(error instanceof AppError && error.statusCode === 403)) throw error;
+          }
+        }
         return fullAsset as unknown as CompleteAssetEntity;
       },
       {

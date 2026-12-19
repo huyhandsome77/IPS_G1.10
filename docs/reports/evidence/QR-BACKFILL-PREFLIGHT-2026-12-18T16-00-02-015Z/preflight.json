@@ -1,0 +1,317 @@
+{
+  "startedAt": "2026-12-18T16:00:02.020Z",
+  "status": "BLOCKED_BEFORE_APPLY",
+  "writesPerformed": false,
+  "applyInvoked": false,
+  "authorization": "User authorized backfill for exactly 11 non-soft-deleted assets missing QR, conditional on all safety gates passing; stop on blockers/drift. No approval to alter schema/RLS/DB grants.",
+  "configured": {
+    "backfillDatabaseUrlPresent": false,
+    "backfillUsesDedicatedConfig": true
+  },
+  "checks": {
+    "inspectionTarget": {
+      "pass": true,
+      "targetFingerprint": "7163ef4d6d6effcc5b887dc760ffb6217e2a3935155440dbdf577d0a0ca982e6",
+      "transactionPooler": false
+    },
+    "backfillTarget": {
+      "pass": false,
+      "code": "CONFIG_REQUIRED",
+      "message": "CONFIG_REQUIRED: Missing required configuration: DIRECT_URL."
+    },
+    "baseUrl": {
+      "syntaxPass": true,
+      "origin": "https://localhost:3000",
+      "placeholder": false,
+      "agreementVerified": false,
+      "pass": false,
+      "reason": "Configured HTTPS origin found, but no official-domain approval is recorded in the reviewed decision log/runbook."
+    },
+    "migration9": {
+      "pass": true
+    },
+    "candidateCount": {
+      "pass": true,
+      "inventory": {
+        "total": 11,
+        "already_has_qr": 0,
+        "missing": 11
+      }
+    },
+    "securityProfile": {
+      "pass": false,
+      "errors": [
+        "tables/rls/owner",
+        "role:ips_migration_owner_v1",
+        "role:ips_app_runtime_v1",
+        "role:ips_security_provisioner_v1",
+        "role:ips_qr_backfill_v1",
+        "role:ips_migration_login_v1",
+        "memberships",
+        "client:tableGrants",
+        "unreviewed-grantee:tableGrants",
+        "client:sequences",
+        "unreviewed-grantee:sequences",
+        "client:functions",
+        "unreviewed-grantee:functions",
+        "tableGrants:ips_app_runtime_v1",
+        "columnGrants:ips_app_runtime_v1",
+        "sequences:ips_app_runtime_v1",
+        "functions:ips_app_runtime_v1",
+        "tableGrants:ips_security_provisioner_v1",
+        "columnGrants:ips_security_provisioner_v1",
+        "sequences:ips_security_provisioner_v1",
+        "tableGrants:ips_qr_backfill_v1",
+        "columnGrants:ips_qr_backfill_v1",
+        "sequences:ips_qr_backfill_v1",
+        "functions:ips_qr_backfill_v1",
+        "sequence-owner",
+        "function-owner/security",
+        "policies",
+        "database-create/temp",
+        "schema-usage:ips_app_runtime_v1",
+        "database-connect:ips_app_runtime_v1",
+        "schema-usage:ips_security_provisioner_v1",
+        "database-connect:ips_security_provisioner_v1",
+        "schema-usage:ips_qr_backfill_v1",
+        "database-connect:ips_qr_backfill_v1"
+      ]
+    },
+    "backfillIdentity": {
+      "pass": false,
+      "roleExists": false,
+      "reason": "Dedicated identity configuration and exact approved-profile verification must both pass; no migration/runtime URL substitution is permitted."
+    }
+  },
+  "sourceChecksums": {
+    "20261119050000_init_assets": "a8efefde5c3d8679c45cbd8994a9f4a077b8da40f1b9555572107b00a31b339e",
+    "20261119060000_add_asset_profile_fr01": "cd820dacfac0cb988969a45655e8c55473a9419c43ab17ab4519602571d4624c",
+    "20261120000000_refine_asset_profile_constraints": "064402ab11997cc8d406a7117bfd86b6deb9d50848176276c5f28f6921641dae",
+    "20261120010000_link_users_supabase_auth": "4e84001852c915b1b33238945fa6670ef23a3a889245945787ece26e785dae63",
+    "20261202000000_add_asset_allocation_handover": "9656863363559cda4955d76fa25ff470d79c33851d3482cafebbf9833d73dbed",
+    "20261204000000_add_rbac": "9c0053e39d88645fa6adcd99e2a7824aceaf2f23aaa19987d4e063ee647f94c4",
+    "20261208000000_add_asset_movement_sprint4": "32bb73e2e7782b2ced61a75cccb5c33bccafb5740f6ce31c7c181bb008c539e5",
+    "20261212000000_extend_movement_audit_and_location_scope": "f9928bff55df5c2118ea53e4ff7abd580880b29b8959637da6420146e47cc9a6",
+    "20261216000000_add_asset_qr_codes": "fa20ce658f2728dabbab8d6b3fad189ef709d91f7933c17c1df40cd13f64dbdf"
+  },
+  "profileApproval": {
+    "version": "ips-qr-runtime/1.0.0",
+    "status": "TARGET_APPROVED_PENDING_DEPLOYMENT_VERIFICATION",
+    "targetApproved": true
+  },
+  "inspection": {
+    "capturedAt": "2026-12-18T16:00:09.461Z",
+    "identity": {
+      "database": "postgres",
+      "role": "postgres",
+      "read_only": "on"
+    },
+    "history": [
+      {
+        "name": "20261119050000_init_assets",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      },
+      {
+        "name": "20261119060000_add_asset_profile_fr01",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      },
+      {
+        "name": "20261120000000_refine_asset_profile_constraints",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      },
+      {
+        "name": "20261120010000_link_users_supabase_auth",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      },
+      {
+        "name": "20261202000000_add_asset_allocation_handover",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      },
+      {
+        "name": "20261204000000_add_rbac",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      },
+      {
+        "name": "20261208000000_add_asset_movement_sprint4",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      },
+      {
+        "name": "20261212000000_extend_movement_audit_and_location_scope",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      },
+      {
+        "name": "20261216000000_add_asset_qr_codes",
+        "complete": true,
+        "rolledBack": false,
+        "checksumMatches": true
+      }
+    ],
+    "historyPass": true,
+    "profile": {
+      "version": "ips-qr-runtime/1.0.0",
+      "targetApproved": true,
+      "stage": 9,
+      "pass": false,
+      "errors": [
+        "tables/rls/owner",
+        "role:ips_migration_owner_v1",
+        "role:ips_app_runtime_v1",
+        "role:ips_security_provisioner_v1",
+        "role:ips_qr_backfill_v1",
+        "role:ips_migration_login_v1",
+        "memberships",
+        "client:tableGrants",
+        "unreviewed-grantee:tableGrants",
+        "client:sequences",
+        "unreviewed-grantee:sequences",
+        "client:functions",
+        "unreviewed-grantee:functions",
+        "tableGrants:ips_app_runtime_v1",
+        "columnGrants:ips_app_runtime_v1",
+        "sequences:ips_app_runtime_v1",
+        "functions:ips_app_runtime_v1",
+        "tableGrants:ips_security_provisioner_v1",
+        "columnGrants:ips_security_provisioner_v1",
+        "sequences:ips_security_provisioner_v1",
+        "tableGrants:ips_qr_backfill_v1",
+        "columnGrants:ips_qr_backfill_v1",
+        "sequences:ips_qr_backfill_v1",
+        "functions:ips_qr_backfill_v1",
+        "sequence-owner",
+        "function-owner/security",
+        "policies",
+        "database-create/temp",
+        "schema-usage:ips_app_runtime_v1",
+        "database-connect:ips_app_runtime_v1",
+        "schema-usage:ips_security_provisioner_v1",
+        "database-connect:ips_security_provisioner_v1",
+        "schema-usage:ips_qr_backfill_v1",
+        "database-connect:ips_qr_backfill_v1"
+      ],
+      "policyCount": 0,
+      "fingerprint": {
+        "tables": {
+          "count": 18,
+          "sha256": "af4f4789a9345d4dfddcc8347eae8077a82d0c5eb7b49fd9f22f8400937420c9"
+        },
+        "columns": {
+          "count": 185,
+          "sha256": "d35839cefdbae54687ac9ca2328f57df0e92c21958352c29f83c409eb41d4ac7"
+        },
+        "constraints": {
+          "count": 115,
+          "sha256": "5747c096a56b8b33b027b45ab6b0a379b0d063fc555f4dc8df72834656d75860"
+        },
+        "indexes": {
+          "count": 81,
+          "sha256": "56565c0a233dd6bbbc6d34df8519b7f8169c0cdee288328e5170ef473946a1e8"
+        },
+        "triggers": {
+          "count": 3,
+          "sha256": "0b64ee83c4e5b43180bebf4aa57b7e6664afcaa406129c7398e144f1517b990a"
+        },
+        "functions": {
+          "count": 4,
+          "sha256": "6be06723b9196819cbda9dcf53e7acd293776a5600c7b3c78fd1a982fa2f26f6"
+        }
+      },
+      "releaseApproved": false,
+      "note": "Target approval is not tooling risk acceptance, backup verification, shared deployment approval or runtime activation."
+    },
+    "inventory": {
+      "total": 11,
+      "already_has_qr": 0,
+      "missing": 11
+    },
+    "candidates": [
+      {
+        "asset_id": "64"
+      },
+      {
+        "asset_id": "65"
+      },
+      {
+        "asset_id": "66"
+      },
+      {
+        "asset_id": "67"
+      },
+      {
+        "asset_id": "68"
+      },
+      {
+        "asset_id": "69"
+      },
+      {
+        "asset_id": "90"
+      },
+      {
+        "asset_id": "91"
+      },
+      {
+        "asset_id": "92"
+      },
+      {
+        "asset_id": "93"
+      },
+      {
+        "asset_id": "94"
+      }
+    ],
+    "qr": {
+      "rows": 0,
+      "invalid_uuid": 0,
+      "duplicate_asset_ids": 0,
+      "duplicate_tokens": 0
+    },
+    "rowsBefore": 0,
+    "backfillRole": {
+      "exists": false,
+      "attributes": null,
+      "capabilities": null
+    },
+    "catalogGate": {
+      "pass": false,
+      "code": "CATALOG_DRIFT",
+      "message": "CATALOG_DRIFT: Reviewed database catalog differs: tables. No deployment/backfill was started."
+    }
+  },
+  "dryRun": {
+    "command": "node scripts/backfill-asset-qr.mjs --dry-run",
+    "securityProfile": "ips-qr-runtime/1.0.0",
+    "exitCode": 1,
+    "pass": false,
+    "migrationOrRuntimeUrlFallback": false,
+    "dedicatedConfigurationOnly": true,
+    "backfillUrlProvided": false
+  },
+  "qrRowsAfter": 0,
+  "qrRowCountUnchanged": true,
+  "postApplyChecks": {
+    "completeness": "NOT_RUN_NO_APPLY",
+    "idempotencyRerun": "NOT_RUN_NO_APPLY",
+    "asset93MetadataPngSvgResolve": "NOT_RUN_NO_QR_CREATED"
+  },
+  "finishedAt": "2026-12-18T16:00:10.160Z",
+  "protectedFilesUnchanged": true,
+  "metadataCorrection": {
+    "original": "preflight-initial.json",
+    "reason": "Clarified configuration-slot metadata only; command, output and safety results unchanged."
+  }
+}

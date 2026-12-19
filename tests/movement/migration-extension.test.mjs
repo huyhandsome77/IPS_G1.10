@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { PrismaClient } from '@prisma/client';
+import { stageSprint4Baseline } from './sprint4-baseline.mjs';
 import {
   DeploymentSafetyError,
   MOVEMENT_EXTENSION_MIGRATION,
@@ -23,7 +24,8 @@ import {
 } from '../../prisma/deployment-safety.mjs';
 
 const require = createRequire(import.meta.url);
-const root = fileURLToPath(new URL('../../', import.meta.url));
+const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
+const root = stageSprint4Baseline(projectRoot);
 const url = process.env.SPRINT4_EXT_TEST_DATABASE_URL || process.env.SPRINT4_TEST_DATABASE_URL;
 const runtimeUrl = process.env.SPRINT4_EXT_RUNTIME_DATABASE_URL || process.env.SPRINT4_RUNTIME_DATABASE_URL;
 const configured = Boolean(url && runtimeUrl && process.env.SPRINT4_ALLOW_DB_WRITES === 'isolated-local-test');
@@ -175,7 +177,7 @@ test('Sprint 4 Migration #8: real PostgreSQL 17 fresh 8-chain, 7->8 upgrade, con
 
   const deploy = (schemaPath, targetUrl = url) => {
     const res = spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'migrate', 'deploy', '--schema', schemaPath], {
-      cwd: root, env: { ...process.env, DATABASE_URL: targetUrl, DIRECT_URL: targetUrl }, encoding: 'utf8',
+      cwd: projectRoot, env: { ...process.env, DATABASE_URL: targetUrl, DIRECT_URL: targetUrl }, encoding: 'utf8',
     });
     return res;
   };

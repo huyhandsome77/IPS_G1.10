@@ -1,0 +1,34 @@
+{
+  "pass": false,
+  "dataRestorePass": true,
+  "securityProfilePass": false,
+  "securityMetadataPass": false,
+  "catalogErrors": [
+    "structure:constraints"
+  ],
+  "constraintDefinitionDifferences": 18,
+  "readiness": "BLOCKED",
+  "securityMetadataDifferences": [
+    "sequences"
+  ],
+  "localOnly": true,
+  "format": "pg_dump custom + pg_restore --single-transaction",
+  "before": {
+    "assets": 85,
+    "qr": 82,
+    "hash": "202b2a8553d7aa0c276f12cdea633fbb21dc245b02f45b383f3ed6791d112de3"
+  },
+  "after": {
+    "assets": 85,
+    "qr": 82,
+    "hash": "202b2a8553d7aa0c276f12cdea633fbb21dc245b02f45b383f3ed6791d112de3"
+  },
+  "rlsTables": 18,
+  "immutableTriggerRestored": true,
+  "clusterRolesReused": true,
+  "databaseAclReapplied": true,
+  "proposedProfileVerified": false,
+  "beforeSecuritySha256": "f38b6a03e7afb7c138d26a5eb6d8d3230e28f91949c7143bda8c5b6f3e2ee4f4",
+  "afterSecuritySha256": "294671402844b262a553cb64ba04745615a615a938cb385f69c1244c5d46d85f",
+  "limits": "Same local PostgreSQL 17 cluster; not proof of managed Supabase PITR, external auth restoration or production RTO/RPO."
+}

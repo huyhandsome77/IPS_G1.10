@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-18",
+  "sourceChanged": false,
+  "qr": {
+    "pass": 94,
+    "fail": 0,
+    "skipped": 0
+  },
+  "suites": {
+    "qr-unit-contract": {
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-unit-contract.txt"
+    },
+    "qr-database": {
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-database.txt"
+    },
+    "qr-http": {
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-http.txt"
+    },
+    "qr-authorization": {
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-authorization.txt"
+    },
+    "ba-retired-http": {
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "ba-retired-http.txt"
+    },
+    "regression-offline": {
+      "pass": 369,
+      "fail": 0,
+      "skipped": 44,
+      "evidence": "regression-offline.txt"
+    }
+  },
+  "build": true,
+  "lint": true,
+  "preservationPass": true,
+  "businessDecisions": "BA-01..05 BA_APPROVED per user-supplied BA confirmation",
+  "technicalAndScopeRule": "Retained; not separately BA-confirmed",
+  "labelSize": "PENDING_UI_REVIEW",
+  "feApproved": false,
+  "blockers": {
+    "SEC-03": "BLOCKED",
+    "DEP-01": "BLOCKED",
+    "DB-03": "BLOCKED"
+  },
+  "sharedWrites": false,
+  "commitPushPr": false
+}

@@ -1,0 +1,5419 @@
+{
+  "state": {
+    "security": {
+      "session": {
+        "role": "postgres"
+      },
+      "tables": [
+        {
+          "table_name": "asset_categories",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_histories",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_models",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "assets",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "departments",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "locations",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "manufacturers",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "permissions",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "role_permissions",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "roles",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "user_roles",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "users",
+          "owner": "postgres",
+          "rls": true,
+          "force_rls": false
+        }
+      ],
+      "policies": [],
+      "tableGrants": [
+        {
+          "table_name": "asset_categories",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "anon",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "anon",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "postgres",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "postgres",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "service_role",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "service_role",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        }
+      ],
+      "columnGrants": [],
+      "sequences": [
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "postgres",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        }
+      ],
+      "functions": [
+        {
+          "proname": "check_asset_movement_pending_header",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "PUBLIC",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_header",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "anon",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_header",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "authenticated",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_header",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "postgres",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_header",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "service_role",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_item",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "PUBLIC",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_item",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "anon",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_item",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "authenticated",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_item",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "postgres",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_item",
+          "arguments": "",
+          "owner": "postgres",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "service_role",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        }
+      ],
+      "roles": [
+        {
+          "rolname": "anon",
+          "rolsuper": false,
+          "rolinherit": true,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": false,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "authenticated",
+          "rolsuper": false,
+          "rolinherit": true,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": false,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "postgres",
+          "rolsuper": false,
+          "rolinherit": true,
+          "rolcreaterole": true,
+          "rolcreatedb": true,
+          "rolcanlogin": true,
+          "rolbypassrls": true,
+          "rolreplication": true
+        },
+        {
+          "rolname": "service_role",
+          "rolsuper": false,
+          "rolinherit": true,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": false,
+          "rolbypassrls": true,
+          "rolreplication": false
+        }
+      ],
+      "memberships": [
+        {
+          "granted_role": "anon",
+          "member_role": "postgres",
+          "admin_option": true
+        },
+        {
+          "granted_role": "authenticated",
+          "member_role": "postgres",
+          "admin_option": true
+        },
+        {
+          "granted_role": "authenticator",
+          "member_role": "postgres",
+          "admin_option": true
+        },
+        {
+          "granted_role": "pg_create_subscription",
+          "member_role": "postgres",
+          "admin_option": true
+        },
+        {
+          "granted_role": "pg_monitor",
+          "member_role": "postgres",
+          "admin_option": true
+        },
+        {
+          "granted_role": "pg_read_all_data",
+          "member_role": "postgres",
+          "admin_option": true
+        },
+        {
+          "granted_role": "pg_signal_backend",
+          "member_role": "postgres",
+          "admin_option": true
+        },
+        {
+          "granted_role": "service_role",
+          "member_role": "postgres",
+          "admin_option": true
+        },
+        {
+          "granted_role": "supabase_privileged_role",
+          "member_role": "postgres",
+          "admin_option": false
+        }
+      ],
+      "schemaGrants": [
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "dashboard_user",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "dashboard_user",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "supabase_admin",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "supabase_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "supabase_auth_admin",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "supabase_admin",
+          "grantee": "supabase_auth_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "PUBLIC",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "anon",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "pg_database_owner",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "pg_database_owner",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "postgres",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "service_role",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        }
+      ],
+      "databaseGrants": [
+        {
+          "owner": "postgres",
+          "grantee": "PUBLIC",
+          "privilege_type": "CONNECT",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "PUBLIC",
+          "privilege_type": "TEMPORARY",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "dashboard_user",
+          "privilege_type": "CONNECT",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "dashboard_user",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "dashboard_user",
+          "privilege_type": "TEMPORARY",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "CONNECT",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "postgres",
+          "privilege_type": "TEMPORARY",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "supabase_etl_admin",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "owner": "postgres",
+          "grantee": "supabase_storage_admin",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        }
+      ],
+      "defaultPrivileges": [
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "f",
+          "grantee": "anon",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "f",
+          "grantee": "authenticated",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "f",
+          "grantee": "postgres",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "f",
+          "grantee": "service_role",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "DELETE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "INSERT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "DELETE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "INSERT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "DELETE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "INSERT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "anon",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "anon",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "anon",
+          "privilege_type": "USAGE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "postgres",
+          "privilege_type": "USAGE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "postgres",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "service_role",
+          "privilege_type": "USAGE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "f",
+          "grantee": "anon",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "f",
+          "grantee": "authenticated",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "f",
+          "grantee": "postgres",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "f",
+          "grantee": "service_role",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "DELETE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "INSERT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "anon",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "DELETE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "INSERT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "DELETE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "INSERT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "DELETE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "INSERT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "MAINTAIN"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "REFERENCES"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "TRIGGER"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "TRUNCATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "r",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "anon",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "anon",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "anon",
+          "privilege_type": "USAGE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "authenticated",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "authenticated",
+          "privilege_type": "USAGE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "postgres",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "postgres",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "postgres",
+          "privilege_type": "USAGE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "service_role",
+          "privilege_type": "SELECT"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "service_role",
+          "privilege_type": "UPDATE"
+        },
+        {
+          "owner": "supabase_admin",
+          "schema_name": "public",
+          "object_type": "S",
+          "grantee": "service_role",
+          "privilege_type": "USAGE"
+        }
+      ]
+    },
+    "data": [
+      {
+        "table": "asset_categories",
+        "count": "20",
+        "sha256": "1e9b9c63584fe38ff974cfeeb5adf9faee0d79b8ef53ba41b731e35cc8d79ebc"
+      },
+      {
+        "table": "asset_histories",
+        "count": "13",
+        "sha256": "1d68a4cd85b6c2ea2e20921367e6d3267ef94fff46537f0209e063ca065489a3"
+      },
+      {
+        "table": "asset_models",
+        "count": "26",
+        "sha256": "fa1678a59dcd353889b11b65e9e7926a41715775c3e1e0b435b42396f325c362"
+      },
+      {
+        "table": "asset_spec_definitions",
+        "count": "61",
+        "sha256": "523cee9cc5dfabbfda68211b91defe2f3066d5c929243c300f78daec8fa77273"
+      },
+      {
+        "table": "asset_specifications",
+        "count": "30",
+        "sha256": "9f4853f5b8d583f41b904ba5cfd4378f3d01f2ee82af29bbb494e9ba94830f26"
+      },
+      {
+        "table": "asset_transaction_items",
+        "count": "4",
+        "sha256": "2cba35070183c4aacd90fee7b9b87d6d6128dab37afea319c24387f6c8ae788b"
+      },
+      {
+        "table": "asset_transactions",
+        "count": "4",
+        "sha256": "7d13a4c9b97f49dbba6f7bec4ba04b544bdc18f3fb71784c9086b1da4175957f"
+      },
+      {
+        "table": "assets",
+        "count": "11",
+        "sha256": "eab0d450c789a0a83c84b62c1a4bf70e02b5dede5613b6f7b0e77cd2588ea9c6"
+      },
+      {
+        "table": "departments",
+        "count": "2",
+        "sha256": "6f52c50b32aa3cca9eef1b9ac1882b64c6e78b2dc470d1daeb6ff09c8b7e38ed"
+      },
+      {
+        "table": "locations",
+        "count": "3",
+        "sha256": "a4dec4c33ba132b8ebaea4de6afac7872ebe45079a800116ef28e1c8f6e03d6b"
+      },
+      {
+        "table": "manufacturers",
+        "count": "7",
+        "sha256": "120a322e59fb937e1ca2ab4e1d9f9940dd11c7cc1c25b2257c7f68343ff1cbb9"
+      },
+      {
+        "table": "permission_scope_grants",
+        "count": "141",
+        "sha256": "f45730255cd418cd10c014fff0f6d803771703b5d7780838b98e75b2c41f0dd7"
+      },
+      {
+        "table": "permissions",
+        "count": "34",
+        "sha256": "69666ccc1b6077eaa57280b2f9629021dd9913d3e9b5ff1d0fcb0cda5b04c2fb"
+      },
+      {
+        "table": "role_permissions",
+        "count": "93",
+        "sha256": "6a0574c871f6560438d8338dedacd0e7db829f5d52d7a1f33c6629bb07ce70ae"
+      },
+      {
+        "table": "roles",
+        "count": "6",
+        "sha256": "1780fcbf1704ddab255be11cc8b29aa8b69cf9e3e353c785e4f1a9321f14f42d"
+      },
+      {
+        "table": "user_roles",
+        "count": "7",
+        "sha256": "04004faf1568d7761bd21e130aa58a1ddf095a4699fd1c24072fc4fea2a27ccb"
+      },
+      {
+        "table": "users",
+        "count": "7",
+        "sha256": "f114e4695029cf6c7eeb1f2503915c5f95bd611d2ec111f5c4ca32f81cd3d30e"
+      }
+    ],
+    "sequences": [
+      {
+        "name": "asset_categories_id_seq",
+        "last_value": "37",
+        "is_called": true
+      },
+      {
+        "name": "asset_histories_id_seq",
+        "last_value": "76",
+        "is_called": true
+      },
+      {
+        "name": "asset_models_id_seq",
+        "last_value": "40",
+        "is_called": true
+      },
+      {
+        "name": "asset_spec_definitions_id_seq",
+        "last_value": "81",
+        "is_called": true
+      },
+      {
+        "name": "asset_specifications_id_seq",
+        "last_value": "169",
+        "is_called": true
+      },
+      {
+        "name": "asset_transaction_items_id_seq",
+        "last_value": "18",
+        "is_called": true
+      },
+      {
+        "name": "asset_transactions_id_seq",
+        "last_value": "18",
+        "is_called": true
+      },
+      {
+        "name": "assets_id_seq",
+        "last_value": "103",
+        "is_called": true
+      },
+      {
+        "name": "departments_id_seq",
+        "last_value": "2",
+        "is_called": true
+      },
+      {
+        "name": "locations_id_seq",
+        "last_value": "3",
+        "is_called": true
+      },
+      {
+        "name": "manufacturers_id_seq",
+        "last_value": "11",
+        "is_called": true
+      },
+      {
+        "name": "permission_scope_grants_id_seq",
+        "last_value": "164",
+        "is_called": true
+      },
+      {
+        "name": "permissions_id_seq",
+        "last_value": "58",
+        "is_called": true
+      },
+      {
+        "name": "role_permissions_id_seq",
+        "last_value": "110",
+        "is_called": true
+      },
+      {
+        "name": "roles_id_seq",
+        "last_value": "8",
+        "is_called": true
+      },
+      {
+        "name": "user_roles_id_seq",
+        "last_value": "9",
+        "is_called": true
+      },
+      {
+        "name": "users_id_seq",
+        "last_value": "17",
+        "is_called": true
+      }
+    ]
+  },
+  "history": [
+    {
+      "name": "20261119050000_init_assets",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    },
+    {
+      "name": "20261119060000_add_asset_profile_fr01",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    },
+    {
+      "name": "20261120000000_refine_asset_profile_constraints",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    },
+    {
+      "name": "20261120010000_link_users_supabase_auth",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    },
+    {
+      "name": "20261202000000_add_asset_allocation_handover",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    },
+    {
+      "name": "20261204000000_add_rbac",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    },
+    {
+      "name": "20261208000000_add_asset_movement_sprint4",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    },
+    {
+      "name": "20261212000000_extend_movement_audit_and_location_scope",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    },
+    {
+      "name": "20261216000000_add_asset_qr_codes",
+      "checksumMatches": true,
+      "complete": true,
+      "rolledBack": false
+    }
+  ]
+}

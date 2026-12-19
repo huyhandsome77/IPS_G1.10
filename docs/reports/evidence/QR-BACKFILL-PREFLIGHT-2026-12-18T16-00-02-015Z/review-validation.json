@@ -1,0 +1,9 @@
+{
+  "capturedAt": "2026-12-18T16:02:11.649Z",
+  "sameTargetAsAppliedMigration9": true,
+  "backfillDatabaseUrlPresent": false,
+  "missingDedicatedConfiguration": "ASSET_QR_BACKFILL_DATABASE_URL",
+  "cliErrorNote": "DIRECT_URL in the CLI error is the internal target slot populated exclusively from ASSET_QR_BACKFILL_DATABASE_URL; the inspection DIRECT_URL is present and was not substituted.",
+  "applyInvoked": false,
+  "writesPerformed": false
+}

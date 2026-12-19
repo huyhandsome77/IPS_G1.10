@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-standalone-review/**",
+    "archive/qr-runtime-artifacts/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

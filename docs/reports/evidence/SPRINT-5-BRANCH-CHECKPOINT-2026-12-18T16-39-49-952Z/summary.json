@@ -1,0 +1,83 @@
+{
+  "capturedAt": "2026-12-18T16:42:03.550Z",
+  "purpose": "Feature branch checkpoint, not deployment approval",
+  "sharedDatabaseWrites": false,
+  "backfillApplyInvoked": false,
+  "qrTests": {
+    "pass": 94,
+    "fail": 0,
+    "skipped": 0,
+    "evidence": "docs/reports/evidence/SPRINT-5-APPROVED-PROFILE-2026-12-18T16-40-14-944Z"
+  },
+  "profileRegression": {
+    "name": "existing-profile-regression",
+    "exitCode": 0,
+    "pass": 10,
+    "fail": 0,
+    "skipped": 0
+  },
+  "permissionAdmin": {
+    "exitCode": 0,
+    "pass": 21,
+    "fail": 0,
+    "skipped": 0,
+    "sharedDatabaseWrites": false,
+    "evidence": "docs/reports/evidence/LOGIN-PERMISSION-UI-2026-12-18T16-41-20-561Z"
+  },
+  "apiPostmanOffline": {
+    "pass": 37,
+    "fail": 0,
+    "skipped": 0,
+    "log": "api-postman-offline-tests.txt"
+  },
+  "lint": {
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 7,
+    "log": "lint.txt"
+  },
+  "productionBuild": {
+    "command": "node node_modules/next/dist/bin/next build",
+    "exitCode": 0,
+    "log": "next-build.txt",
+    "matchingGeneratedPrismaClientVerified": true
+  },
+  "unsuccessfulAttempts": [
+    {
+      "command": "npm run build",
+      "exitCode": 1,
+      "reason": "Prisma generate EPERM: engine DLL in use; existing generated client matches schema ignoring formatting.",
+      "archivedLog": "archive/pre-push-evidence-cleanup-20261218/SPRINT-5-BRANCH-CHECKPOINT-2026-12-18T16-39-49-952Z/build.txt",
+      "rawLogDistributedInGit": false
+    },
+    {
+      "command": "Combined offline tests and legacy HTTP Postman runner without a listening fixture server",
+      "pass": 37,
+      "fail": 20,
+      "skipped": 0,
+      "reason": "All 20 legacy HTTP runner cases failed with fetch failed. No legacy HTTP PASS claimed; offline cases rerun separately.",
+      "archivedLog": "archive/pre-push-evidence-cleanup-20261218/SPRINT-5-BRANCH-CHECKPOINT-2026-12-18T16-39-49-952Z/api-postman-tests.txt",
+      "rawLogDistributedInGit": false
+    }
+  ],
+  "historicalMigrationsUnchangedAgainstOriginMain": true,
+  "backfillStatus": "BLOCKED_BEFORE_APPLY",
+  "deploymentBlockers": [
+    "SEC-03",
+    "DEP-01",
+    "DB-03"
+  ],
+  "documentationCleanup": {
+    "index": "../README.md",
+    "manifest": "../cleanup.json",
+    "historicalFailureAndSkipCountsPreserved": true
+  },
+  "afterDocumentationCleanup": {
+    "pass": 57,
+    "fail": 0,
+    "skipped": 0,
+    "log": "after-doc-cleanup-tests.txt",
+    "description": "QR unit/contracts/authorization and API/Postman offline checks; no additional database suite rerun after docs-only changes.",
+    "brokenMarkdownLinks": 0
+  }
+}

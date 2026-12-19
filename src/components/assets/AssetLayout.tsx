@@ -2,15 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Fragment,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-  type FormEvent,
-  type ReactNode,
-} from "react";
-
+import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import LoginForm from "@/components/auth/LoginForm";
 import NotificationBell from "@/components/notifications/NotificationBell";
 
 import {
@@ -18,7 +11,6 @@ import {
   getStoredAuthSession,
   hasAnyPermission,
   isRouteAllowed,
-  loginWithPassword,
   logoutSession,
   subscribeAuthSession,
   type AuthSession,
@@ -148,8 +140,8 @@ const groups: MenuGroup[] = [
       },
       {
         icon: "users",
-        label: "Quản trị hệ thống",
-        href: "",
+        label: "Quản lý quyền",
+        href: "/permissions",
       },
     ],
   },
@@ -315,118 +307,13 @@ function UserAvatar() {
   );
 }
 
-function LoginGate({
-  onSuccess,
-}: {
-  onSuccess: (session: AuthSession) => void;
-}) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (isSubmitting) return;
-
-    if (!email.trim() || !password) {
-      setError("Vui lòng nhập đầy đủ email và mật khẩu.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    setError("");
-
-    try {
-      const session = await loginWithPassword(email, password);
-      onSuccess(session);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Đăng nhập thất bại. Vui lòng thử lại."
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  return (
-    <div className="mx-auto mt-10 max-w-md rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
-      <div className="mb-5">
-        <h1 className="text-xl font-bold text-[#0F172A]">
-          Đăng nhập hệ thống GTEL OTS
-        </h1>
-
-        <p className="mt-1 text-sm text-[#64748B]">
-          Sử dụng tài khoản nội bộ để truy cập quản lý tài sản,
-          phân bổ và bàn giao.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div>
-          <label
-            htmlFor="auth-email"
-            className="mb-1.5 block text-sm font-medium text-[#334155]"
-          >
-            Email
-          </label>
-
-          <input
-            id="auth-email"
-            type="email"
-            autoComplete="email"
-            required
-            disabled={isSubmitting}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@assetmgmt.internal"
-            className="h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="auth-password"
-            className="mb-1.5 block text-sm font-medium text-[#334155]"
-          >
-            Mật khẩu
-          </label>
-
-          <input
-            id="auth-password"
-            type="password"
-            autoComplete="current-password"
-            required
-            disabled={isSubmitting}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Nhập mật khẩu"
-            className="h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#0F172A] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
-          />
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-600"
-          >
-            {error}
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="inline-flex h-10 w-full items-center justify-center rounded-md bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
-        </button>
-      </form>
-    </div>
-  );
+function LoginGate({ onSuccess }: { onSuccess: (session: AuthSession) => void }) {
+  return <section className="mx-auto mt-8 max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <h1 className="mb-2 text-xl font-bold text-slate-900">Đăng nhập hệ thống</h1>
+    <p className="mb-6 text-sm text-slate-500">Sử dụng tài khoản nội bộ để tiếp tục.</p>
+    <LoginForm onSuccess={onSuccess} />
+    <Link href="/login" className="mt-4 block text-center text-xs text-blue-600 hover:underline">Mở trang đăng nhập</Link>
+  </section>;
 }
 
 const emptySubscribe = () => () => {};
@@ -500,7 +387,7 @@ export default function AssetLayout({
     pathname === "/notifications" ||
     pathname.startsWith("/notifications/");
 
-  const pageName = isMovementPage
+  const pageName = pathname === "/permissions" ? "Quản lý quyền" : isMovementPage
     ? pathname === "/movements"
       ? "Quản lý biến động"
       : pathname === "/movements/transfers/new"
@@ -590,7 +477,8 @@ export default function AssetLayout({
                         isMovementPage) ||
                       (item.href === "/qr" && isQRPage) ||
                       (item.href === "/notifications" &&
-                        isNotificationPage);
+                        isNotificationPage) ||
+                      (item.href === "/permissions" && pathname === "/permissions");
 
                     const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
                       active
@@ -776,7 +664,7 @@ export default function AssetLayout({
               </>
             ) : (
               <span className="font-semibold">
-                Hồ sơ tài sản
+                {pageName}
               </span>
             )}
           </nav>

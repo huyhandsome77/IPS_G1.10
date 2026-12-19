@@ -99,6 +99,9 @@ Hệ thống cung cấp bộ RESTful Route Handlers chuẩn mực, phân tầng 
 ## 📖 Tài liệu Kỹ thuật Chi tiết
 
 Toàn bộ tài liệu tích hợp và đặc tả đã được chuẩn hóa trong thư mục `docs/`:
+
+Sprint 5: [QR API](docs/api/ASSET-QR-API.md), [deployment runbook](docs/api/ASSET-QR-DEPLOYMENT.md), [Final Readiness](docs/reports/SPRINT-5-FINAL-READINESS-REVIEW.md), [quyết định BA](docs/reports/SPRINT-5-G1GO-90-BA-DECISION-LOG.md) và [lịch sử triển khai](docs/reports/SPRINT-5-IMPLEMENTATION-HISTORY.md). **Migration #9 và backfill 11 tài sản đã hoàn tất trên Supabase; 11 UUID/asset_id duy nhất, không còn thiếu QR.** [Xác minh dữ liệu/API 93](docs/reports/evidence/QR-BACKFILL-SCOPED-2026-12-18T17-04-16-693Z/post-apply-verification.json) qua HTTP local tại thời điểm kiểm tra. Server hiện đã phục vụ HTTPS; trang giao diện `/qr/[token]` chưa triển khai nên mở link QR còn 404. Blockers full runtime rollout giữ nguyên; backup được miễn riêng cho DDL #9, ngoại lệ backfill được duyệt riêng cho tác vụ này.
+
 * [docs/api/API-GUIDE.md](docs/api/API-GUIDE.md): Cẩm nang hướng dẫn tích hợp nhanh cho Frontend / Backend kèm sơ đồ luồng Mermaid và ví dụ cURL/PowerShell.
 * [docs/api/ASSET-API.md](docs/api/ASSET-API.md): Tài liệu đặc tả kỹ thuật chi tiết từng trường dữ liệu, validation rules và mã lỗi toàn hệ thống.
 * [docs/api/openapi.yaml](docs/api/openapi.yaml): Đặc tả tiêu chuẩn OpenAPI 3.1.0 dùng cho Swagger UI.

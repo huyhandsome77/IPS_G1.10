@@ -1,0 +1,143 @@
+TAP version 13
+# Subtest: User target approval is pinned to the reviewed proposal and excludes release acceptance
+ok 1 - User target approval is pinned to the reviewed proposal and excludes release acceptance
+  ---
+  duration_ms: 2.0925
+  type: 'test'
+  ...
+# Subtest: Maintenance \#8 and post-\#9 derive exact grants and 48/52 policies from the same profile
+ok 2 - Maintenance \#8 and post-\#9 derive exact grants and 48/52 policies from the same profile
+  ---
+  duration_ms: 1.7483
+  type: 'test'
+  ...
+# Subtest: Prepared SQL is stage-specific and target-bound, without credentials, identity activation or data writes
+ok 3 - Prepared SQL is stage-specific and target-bound, without credentials, identity activation or data writes
+  ---
+  duration_ms: 13.9945
+  type: 'test'
+  ...
+# Subtest: Approved profile rehearsal: exact \#8 gate, dedicated non-owner migration, \#9 normalization and drift rejection
+    # Subtest: Maintenance SQL and exact approved-profile preflight pass on \#8
+    ok 1 - Maintenance SQL and exact approved-profile preflight pass on \#8
+      ---
+      duration_ms: 281.8422
+      type: 'test'
+      ...
+    # Subtest: Unchanged \#9 deploys through the real guarded CLI using the dedicated NOBYPASSRLS identity
+    ok 2 - Unchanged \#9 deploys through the real guarded CLI using the dedicated NOBYPASSRLS identity
+      ---
+      duration_ms: 1302.8524
+      type: 'test'
+      ...
+    # Subtest: Post-\#9 ownership, grants, policies and both dedicated tooling identities pass exact verification
+    ok 3 - Post-\#9 ownership, grants, policies and both dedicated tooling identities pass exact verification
+      ---
+      duration_ms: 463.4344
+      type: 'test'
+      ...
+    # Subtest: Dedicated backfill CLI can inspect the complete security catalog without business/RBAC read grants
+    ok 4 - Dedicated backfill CLI can inspect the complete security catalog without business/RBAC read grants
+      ---
+      duration_ms: 118.2231
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: ALTER TABLE public.assets DISABLE ROW LEVEL SECURITY
+    ok 5 - Reject unreviewed drift: ALTER TABLE public.assets DISABLE ROW LEVEL SECURITY
+      ---
+      duration_ms: 23.1741
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: ALTER TABLE public.assets OWNER TO qr_admin
+    ok 6 - Reject unreviewed drift: ALTER TABLE public.assets OWNER TO qr_admin
+      ---
+      duration_ms: 21.1443
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: CREATE POLICY ips_v1_unreviewed ON public.assets FOR SELECT TO ips_app_runtime_v1 USING(true)
+    ok 7 - Reject unreviewed drift: CREATE POLICY ips_v1_unreviewed ON public.assets FOR SELECT TO ips_app_runtime_v1 USING(true)
+      ---
+      duration_ms: 19.546
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: GRANT SELECT ON SEQUENCE public.assets_id_seq TO ips_app_runtime_v1
+    ok 8 - Reject unreviewed drift: GRANT SELECT ON SEQUENCE public.assets_id_seq TO ips_app_runtime_v1
+      ---
+      duration_ms: 17.6231
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: GRANT UPDATE (asset_code) ON public.assets TO ips_app_runtime_v1
+    ok 9 - Reject unreviewed drift: GRANT UPDATE (asset_code) ON public.assets TO ips_app_runtime_v1
+      ---
+      duration_ms: 19.5612
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: GRANT SELECT ON public.assets TO authenticated
+    ok 10 - Reject unreviewed drift: GRANT SELECT ON public.assets TO authenticated
+      ---
+      duration_ms: 19.2734
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: GRANT INSERT ON public.permissions TO ips_app_runtime_v1
+    ok 11 - Reject unreviewed drift: GRANT INSERT ON public.permissions TO ips_app_runtime_v1
+      ---
+      duration_ms: 16.216
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: ALTER FUNCTION public.insert_asset_qr_code(bigint,uuid) SECURITY DEFINER
+    ok 12 - Reject unreviewed drift: ALTER FUNCTION public.insert_asset_qr_code(bigint,uuid) SECURITY DEFINER
+      ---
+      duration_ms: 16.8709
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: GRANT ips_migration_owner_v1 TO ips_app_runtime_v1
+    ok 13 - Reject unreviewed drift: GRANT ips_migration_owner_v1 TO ips_app_runtime_v1
+      ---
+      duration_ms: 17.81
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: GRANT ips_app_runtime_v1 TO anon
+    ok 14 - Reject unreviewed drift: GRANT ips_app_runtime_v1 TO anon
+      ---
+      duration_ms: 16.6731
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: GRANT USAGE ON SCHEMA public TO ips_app_runtime_v1 WITH GRANT OPTION
+    ok 15 - Reject unreviewed drift: GRANT USAGE ON SCHEMA public TO ips_app_runtime_v1 WITH GRANT OPTION
+      ---
+      duration_ms: 23.3974
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: GRANT TEMPORARY ON DATABASE ips_qr_profile_1797613709911 TO PUBLIC
+    ok 16 - Reject unreviewed drift: GRANT TEMPORARY ON DATABASE ips_qr_profile_1797613709911 TO PUBLIC
+      ---
+      duration_ms: 22.2489
+      type: 'test'
+      ...
+    # Subtest: Reject unreviewed drift: ALTER TABLE public.asset_qr_codes DROP CONSTRAINT asset_qr_codes_token_key
+    ok 17 - Reject unreviewed drift: ALTER TABLE public.asset_qr_codes DROP CONSTRAINT asset_qr_codes_token_key
+      ---
+      duration_ms: 16.822
+      type: 'test'
+      ...
+    # Subtest: History checksum mismatch is rejected even with approved profile selected
+    ok 18 - History checksum mismatch is rejected even with approved profile selected
+      ---
+      duration_ms: 14.6885
+      type: 'test'
+      ...
+    1..18
+ok 4 - Approved profile rehearsal: exact \#8 gate, dedicated non-owner migration, \#9 normalization and drift rejection
+  ---
+  duration_ms: 4355.9873
+  type: 'test'
+  ...
+1..4
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4478.2705

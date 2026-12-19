@@ -1,0 +1,352 @@
+TAP version 13
+# Subtest: Docs serves exactly the current YAML with no-store, content negotiation and fingerprint
+ok 1 - Docs serves exactly the current YAML with no-store, content negotiation and fingerprint
+  ---
+  duration_ms: 29.2268
+  type: 'test'
+  ...
+# Subtest: Docs HTML loads spec-driven navigation and versioned UI assets without a parallel endpoint catalog
+ok 2 - Docs HTML loads spec-driven navigation and versioned UI assets without a parallel endpoint catalog
+  ---
+  duration_ms: 3.9713
+  type: 'test'
+  ...
+# Subtest: Docs bootstrap parses, uses the HTML spec URL and keeps identity and examples behavior
+ok 3 - Docs bootstrap parses, uses the HTML spec URL and keeps identity and examples behavior
+  ---
+  duration_ms: 5.4858
+  type: 'test'
+  ...
+# Subtest: Docs searches Vietnamese names, method and path, and orders only implemented groups by workflow
+ok 4 - Docs searches Vietnamese names, method and path, and orders only implemented groups by workflow
+  ---
+  duration_ms: 1.8423
+  type: 'test'
+  ...
+# Subtest: Docs field tables derive references, nullability, defaults and conditional rules from real schemas
+ok 5 - Docs field tables derive references, nullability, defaults and conditional rules from real schemas
+  ---
+  duration_ms: 1.67
+  type: 'test'
+  ...
+# Subtest: Integration workflow references actual operations and uses the same transaction throughout
+ok 6 - Integration workflow references actual operations and uses the same transaction throughout
+  ---
+  duration_ms: 0.4952
+  type: 'test'
+  ...
+# Subtest: OpenAPI has unique explicit operation IDs, four Sprint 3 tags and no 3.0 nullable keywords
+ok 7 - OpenAPI has unique explicit operation IDs, four Sprint 3 tags and no 3.0 nullable keywords
+  ---
+  duration_ms: 2.9961
+  type: 'test'
+  ...
+# Subtest: Named business examples cover draft/submit, warnings, receipts, conflicts, history and combined search
+ok 8 - Named business examples cover draft/submit, warnings, receipts, conflicts, history and combined search
+  ---
+  duration_ms: 0.235
+  type: 'test'
+  ...
+# Subtest: Business examples also satisfy current Zod requests and independent public DTO contracts
+ok 9 - Business examples also satisfy current Zod requests and independent public DTO contracts
+  ---
+  duration_ms: 21.7832
+  type: 'test'
+  ...
+# Subtest: Postman covers exactly ten implemented Sprint 3 endpoints with valid scripts and declared variables
+ok 10 - Postman covers exactly ten implemented Sprint 3 endpoints with valid scripts and declared variables
+  ---
+  duration_ms: 13.7685
+  type: 'test'
+  ...
+# Subtest: Postman bodies, path IDs and query examples agree with runtime Zod validation
+ok 11 - Postman bodies, path IDs and query examples agree with runtime Zod validation
+  ---
+  duration_ms: 11.7282
+  type: 'test'
+  ...
+# Subtest: Every Postman write is blocked by default and each isolation control fails closed
+ok 12 - Every Postman write is blocked by default and each isolation control fails closed
+  ---
+  duration_ms: 42.3963
+  type: 'test'
+  ...
+# Subtest: Postman skips missing fixtures before request and rejects reused asset fixtures before SUBMIT
+ok 13 - Postman skips missing fixtures before request and rejects reused asset fixtures before SUBMIT
+  ---
+  duration_ms: 3.3848
+  type: 'test'
+  ...
+# Subtest: Saved response examples satisfy schemas and assertions; wrong state never persists IDs
+ok 14 - Saved response examples satisfy schemas and assertions; wrong state never persists IDs
+  ---
+  duration_ms: 139.8779
+  type: 'test'
+  ...
+# Subtest: Business assertions reject auth blockers, empty filter proof, duplicate history and condition overwrites
+ok 15 - Business assertions reject auth blockers, empty filter proof, duplicate history and condition overwrites
+  ---
+  duration_ms: 3.4899
+  type: 'test'
+  ...
+# Subtest: Asset Management inherits Bearer auth, excludes legacy identity headers, includes 401 test and keeps Docs public
+ok 16 - Asset Management inherits Bearer auth, excludes legacy identity headers, includes 401 test and keeps Docs public
+  ---
+  duration_ms: 1.8898
+  type: 'test'
+  ...
+# Subtest: Asset Management skips blocked creates and missing identity, while public Docs and 401 no-auth test remain runnable
+ok 17 - Asset Management skips blocked creates and missing identity, while public Docs and 401 no-auth test remain runnable
+  ---
+  duration_ms: 9.6198
+  type: 'test'
+  ...
+# Subtest: Auth Postman routes, Bearer auth and credential variables match the runtime contract in the shared environment
+ok 18 - Auth Postman routes, Bearer auth and credential variables match the runtime contract in the shared environment
+  ---
+  duration_ms: 10.5218
+  type: 'test'
+  ...
+# Subtest: QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03
+ok 19 - QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03
+  ---
+  duration_ms: 2.4992
+  type: 'test'
+  ...
+# Subtest: metadata policy checks the two independent permissions and applies intersection of compiled scopes
+ok 20 - metadata policy checks the two independent permissions and applies intersection of compiled scopes
+  ---
+  duration_ms: 8.7314
+  type: 'test'
+  ...
+# Subtest: different permission scope dimensions and trees intersect on the current asset
+ok 21 - different permission scope dimensions and trees intersect on the current asset
+  ---
+  duration_ms: 0.7358
+  type: 'test'
+  ...
+# Subtest: missing, disallowed role, invalid target and unresolved grants fail closed without scope fallback
+ok 22 - missing, disallowed role, invalid target and unresolved grants fail closed without scope fallback
+  ---
+  duration_ms: 0.8859
+  type: 'test'
+  ...
+# Subtest: dual ADMIN plus valid NVQLTS grants never incorporates stale ADMIN ALL
+ok 23 - dual ADMIN plus valid NVQLTS grants never incorporates stale ADMIN ALL
+  ---
+  duration_ms: 0.475
+  type: 'test'
+  ...
+# Subtest: resolve remains asset.read-only while rejected label access never invokes metadata/image service
+ok 24 - resolve remains asset.read-only while rejected label access never invokes metadata/image service
+  ---
+  duration_ms: 5.0425
+  type: 'test'
+  ...
+# Subtest: provisioning and inventory share the new ceiling and never infer an actual grant from declaration
+ok 25 - provisioning and inventory share the new ceiling and never infer an actual grant from declaration
+  ---
+  duration_ms: 2.2705
+  type: 'test'
+  ...
+# Subtest: QR OpenAPI declares exactly three authenticated read routes, numeric IDs, fixed image options and binary responses
+ok 26 - QR OpenAPI declares exactly three authenticated read routes, numeric IDs, fixed image options and binary responses
+  ---
+  duration_ms: 2.2201
+  type: 'test'
+  ...
+# Subtest: QR Postman positive/negative coverage and script syntax are valid; environment contains no credentials
+ok 27 - QR Postman positive/negative coverage and script syntax are valid; environment contains no credentials
+  ---
+  duration_ms: 2.9117
+  type: 'test'
+  ...
+# Subtest: QR UUID v4, HTTPS origin, canonical URL and numeric route ID validation
+ok 28 - QR UUID v4, HTTPS origin, canonical URL and numeric route ID validation
+  ---
+  duration_ms: 11.1908
+  type: 'test'
+  ...
+# Subtest: QR query defaults, exact enums, duplicates, unknown fields and client QR fields rejected
+ok 29 - QR query defaults, exact enums, duplicates, unknown fields and client QR fields rejected
+  ---
+  duration_ms: 5.3282
+  type: 'test'
+  ...
+# Subtest: PNG is 512px and encodes the official URL with Q correction and four module quiet zone
+ok 30 - PNG is 512px and encodes the official URL with Q correction and four module quiet zone
+  ---
+  duration_ms: 54.444
+  type: 'test'
+  ...
+# Subtest: Generator failures are sanitized; filenames reject CRLF, quotes and unsafe characters
+ok 31 - Generator failures are sanitized; filenames reject CRLF, quotes and unsafe characters
+  ---
+  duration_ms: 0.6834
+  type: 'test'
+  ...
+# Subtest: Database error mapping distinguishes asset_id, token and transaction conflicts
+ok 32 - Database error mapping distinguishes asset_id, token and transaction conflicts
+  ---
+  duration_ms: 0.7413
+  type: 'test'
+  ...
+# Subtest: Repository requires branded authorization and filters scope + soft deletion in both lookups
+ok 33 - Repository requires branded authorization and filters scope + soft deletion in both lookups
+  ---
+  duration_ms: 0.6522
+  type: 'test'
+  ...
+# Subtest: Service uses existing scoped asset lookup, never creates missing QR and resolves minimal identifiers
+ok 34 - Service uses existing scoped asset lookup, never creates missing QR and resolves minimal identifiers
+  ---
+  duration_ms: 0.8327
+  type: 'test'
+  ...
+# Subtest: Controller authentication, authorization, error envelope, private headers and binary image disposition
+ok 35 - Controller authentication, authorization, error envelope, private headers and binary image disposition
+  ---
+  duration_ms: 7.3937
+  type: 'test'
+  ...
+# Subtest: Backfill defaults to dry-run, requires approved exact target for writes, rejects unsafe arguments
+ok 36 - Backfill defaults to dry-run, requires approved exact target for writes, rejects unsafe arguments
+  ---
+  duration_ms: 1.0332
+  type: 'test'
+  ...
+# Subtest: Migration \#9 chain preflight requires completed history and matching checksums
+ok 37 - Migration \#9 chain preflight requires completed history and matching checksums
+  ---
+  duration_ms: 5.8071
+  type: 'test'
+  ...
+# Subtest: Backfill dry-run performs no inserts and reports bounded batch errors
+ok 38 - Backfill dry-run performs no inserts and reports bounded batch errors
+  ---
+  duration_ms: 0.6395
+  type: 'test'
+  ...
+# Subtest: all six collections share generated scripts and one blank-secret environment, retaining 151 requests
+ok 39 - all six collections share generated scripts and one blank-secret environment, retaining 151 requests
+  ---
+  duration_ms: 570.7547
+  type: 'test'
+  ...
+# Subtest: local email/password are safely JSON encoded and one valid token is reused across collections
+ok 40 - local email/password are safely JSON encoded and one valid token is reused across collections
+  ---
+  duration_ms: 5.3396
+  type: 'test'
+  ...
+# Subtest: credentials must come from local environment, never globals or iteration overrides
+ok 41 - credentials must come from local environment, never globals or iteration overrides
+  ---
+  duration_ms: 0.9694
+  type: 'test'
+  ...
+# Subtest: positive manager/creator/handover profiles can share the default login without extra sessions
+ok 42 - positive manager/creator/handover profiles can share the default login without extra sessions
+  ---
+  duration_ms: 3.2952
+  type: 'test'
+  ...
+# Subtest: role/scope negative profiles never borrow default credentials or token
+ok 43 - role/scope negative profiles never borrow default credentials or token
+  ---
+  duration_ms: 8.0294
+  type: 'test'
+  ...
+# Subtest: admin aliases and receiver aliases automatically share only their dedicated identity
+ok 44 - admin aliases and receiver aliases automatically share only their dedicated identity
+  ---
+  duration_ms: 2.6179
+  type: 'test'
+  ...
+# Subtest: changing the host, changing the user or reaching expiry requires a new login
+ok 45 - changing the host, changing the user or reaching expiry requires a new login
+  ---
+  duration_ms: 3.3187
+  type: 'test'
+  ...
+# Subtest: partial actor credentials block rather than switching to the default account
+ok 46 - partial actor credentials block rather than switching to the default account
+  ---
+  duration_ms: 0.7142
+  type: 'test'
+  ...
+# Subtest: login HTTP failure, network failure and malformed sessions cannot reuse an old token
+ok 47 - login HTTP failure, network failure and malformed sessions cannot reuse an old token
+  ---
+  duration_ms: 6.1902
+  type: 'test'
+  ...
+# Subtest: noauth and deliberately invalid literal JWT cases never trigger auto-login
+ok 48 - noauth and deliberately invalid literal JWT cases never trigger auto-login
+  ---
+  duration_ms: 2.6081
+  type: 'test'
+  ...
+# Subtest: SDK-style auth parameters resolve the same actor as JSON auth arrays
+ok 49 - SDK-style auth parameters resolve the same actor as JSON auth arrays
+  ---
+  duration_ms: 1.0355
+  type: 'test'
+  ...
+# Subtest: autoLogin=false keeps raw manual tokens and binds them to the current host
+ok 50 - autoLogin=false keeps raw manual tokens and binds them to the current host
+  ---
+  duration_ms: 1.9653
+  type: 'test'
+  ...
+# Subtest: every collection blocks business writes before auth unless isolation controls all match
+ok 51 - every collection blocks business writes before auth unless isolation controls all match
+  ---
+  duration_ms: 21.141
+  type: 'test'
+  ...
+# Subtest: missing fixtures and invalid/cross-origin URLs stop before credentials are sent
+ok 52 - missing fixtures and invalid/cross-origin URLs stop before credentials are sent
+  ---
+  duration_ms: 2.5377
+  type: 'test'
+  ...
+# Subtest: explicit login JSON-encodes credentials and invalidates older same-user alias caches
+ok 53 - explicit login JSON-encodes credentials and invalidates older same-user alias caches
+  ---
+  duration_ms: 1.1918
+  type: 'test'
+  ...
+# Subtest: refresh does not stamp a token belonging to the old user with a newly typed email
+ok 54 - refresh does not stamp a token belonging to the old user with a newly typed email
+  ---
+  duration_ms: 1.2529
+  type: 'test'
+  ...
+# Subtest: failed refresh clears same-user aliases and logout never creates a new login
+ok 55 - failed refresh clears same-user aliases and logout never creates a new login
+  ---
+  duration_ms: 2.567
+  type: 'test'
+  ...
+# Subtest: 401 clears bound cached aliases for the next request without retrying business operations
+ok 56 - 401 clears bound cached aliases for the next request without retrying business operations
+  ---
+  duration_ms: 1.803
+  type: 'test'
+  ...
+# Subtest: putting an auth path in a query cannot bypass the business write guard
+ok 57 - putting an auth path in a query cannot bypass the business write guard
+  ---
+  duration_ms: 0.6258
+  type: 'test'
+  ...
+1..57
+# tests 57
+# suites 0
+# pass 57
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1169.082

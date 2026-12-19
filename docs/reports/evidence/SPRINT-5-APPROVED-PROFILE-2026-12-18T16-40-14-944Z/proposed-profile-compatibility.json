@@ -1,0 +1,41 @@
+{
+  "pass": true,
+  "localOnly": true,
+  "approval": false,
+  "preflight": {
+    "pending": []
+  },
+  "dry": {
+    "dryRun": true,
+    "total": 19,
+    "alreadyHasQr": 17,
+    "missing": 2,
+    "inserted": 0,
+    "errors": 0,
+    "missingAfter": 2
+  },
+  "applied": {
+    "dryRun": false,
+    "total": 19,
+    "alreadyHasQr": 17,
+    "missing": 2,
+    "inserted": 2,
+    "errors": 0,
+    "missingAfter": 0
+  },
+  "rerun": {
+    "dryRun": false,
+    "total": 19,
+    "alreadyHasQr": 19,
+    "missing": 0,
+    "inserted": 0,
+    "errors": 0,
+    "missingAfter": 0
+  },
+  "unexpectedPolicyRejected": true,
+  "productionGateUnchanged": true,
+  "limitations": [
+    "No approved #8 maintenance manifest",
+    "No shared/production CLI profile support before approval"
+  ]
+}

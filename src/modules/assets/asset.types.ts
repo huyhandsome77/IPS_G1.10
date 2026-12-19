@@ -75,6 +75,7 @@ export interface AssetModelResponseDto {
 }
 
 export interface AssetResponseDto {
+  qr?: import("../asset-qr/qr.types").QrMetadata;
   id: string;
   assetCode: string;
   assetName: string;

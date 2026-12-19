@@ -1,0 +1,35 @@
+{
+  "receivedAt": "2026-12-18T17:20:32.092Z",
+  "source": "User pasted output from their own PowerShell terminal; these process results were not executed by the agent.",
+  "profile": "ips-qr-backfill/1.0.0",
+  "earlierFullRuntimeProfileAttempt": "QR_SECURITY_PROFILE_DRIFT; no backfill started in that attempt",
+  "dryRun": {
+    "dryRun": true,
+    "total": 11,
+    "alreadyHasQr": 0,
+    "missing": 11,
+    "inserted": 0,
+    "errors": 0,
+    "missingAfter": 11
+  },
+  "apply": {
+    "dryRun": false,
+    "total": 11,
+    "alreadyHasQr": 0,
+    "missing": 11,
+    "inserted": 11,
+    "errors": 0,
+    "missingAfter": 0
+  },
+  "rerun": {
+    "dryRun": false,
+    "total": 11,
+    "alreadyHasQr": 11,
+    "missing": 0,
+    "inserted": 0,
+    "errors": 0,
+    "missingAfter": 0
+  },
+  "idempotencySource": "User-provided rerun result",
+  "agentBackfillApplyInvoked": false
+}

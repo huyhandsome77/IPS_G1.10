@@ -1,0 +1,28 @@
+{
+  "version": "ips-qr-backfill/1.0.0",
+  "status": "PENDING_APPROVAL",
+  "role": "ips_qr_backfill_v1",
+  "purpose": "One explicitly approved backfill of missing asset QR records; not runtime cutover or deployment approval.",
+  "tableGrants": ["public._prisma_migrations:SELECT", "public.assets:SELECT", "public.asset_qr_codes:SELECT", "public.asset_qr_codes:INSERT"],
+  "columnGrants": ["public.assets:id:UPDATE"],
+  "sequenceGrants": ["public.asset_qr_codes_id_seq:USAGE"],
+  "functionGrants": ["public.insert_asset_qr_code(bigint, uuid):EXECUTE"],
+  "allowedPublicMonitoringViews": ["extensions.pg_stat_statements", "extensions.pg_stat_statements_info"],
+  "policies": [
+    {"table": "assets", "name": "ips_v1_backfill_read", "command": "SELECT", "using": "true", "check": null},
+    {"table": "assets", "name": "ips_v1_backfill_lock", "command": "UPDATE", "using": "true", "check": "false"},
+    {"table": "asset_qr_codes", "name": "ips_v1_backfill_read", "command": "SELECT", "using": "true", "check": null},
+    {"table": "asset_qr_codes", "name": "ips_v1_backfill_insert", "command": "INSERT", "using": null, "check": "true"},
+    {"table": "_prisma_migrations", "name": "ips_v1_backfill_history_read", "command": "SELECT", "using": "true", "check": null}
+  ],
+  "exceptionsRequiringExplicitOperationApproval": [
+    "Existing owners and other principals' grants remain unchanged; full runtime profile and SEC-03/DEP-01/DB-03 remain BLOCKED.",
+    "TEMPORARY inherited only from PUBLIC may remain for this dedicated SQL job; no database CREATE, schema CREATE, owner or outbound role membership.",
+    "PUBLIC EXECUTE on trigger/event_trigger functions may remain; these cannot be called as normal functions. Direct function grants remain restricted to the invoker QR helper.",
+    "Existing PUBLIC SELECT on the two named pg_stat_statements extension views may remain, without grant option; extension membership must be verified. No new monitoring privileges are granted.",
+    "The named database administrator may retain inbound membership of the backfill role; the backfill role must not be a member of another role.",
+    "Build/migration tooling dependency findings require explicit acceptance for this operation; this does not resolve SEC-03."
+  ],
+  "changesOutsideBackfillRoleAndItsFivePoliciesAllowed": false,
+  "releaseBlockersClosed": false
+}

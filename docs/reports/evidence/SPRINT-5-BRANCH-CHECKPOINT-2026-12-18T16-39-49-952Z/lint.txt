@@ -1,0 +1,25 @@
+
+> ips_g1.10@0.1.0 lint
+> eslint
+
+
+C:\Users\ADMIN\OneDrive - ut.edu.vn\Backup\Desktop\IPS_G1.10\archive\document-cleanup-apply.mjs
+  2:10  warning  'existsSync' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\ADMIN\OneDrive - ut.edu.vn\Backup\Desktop\IPS_G1.10\archive\inspect-approved-qr-target.mjs
+  2:23  warning  'readFileSync' is defined but never used      @typescript-eslint/no-unused-vars
+  7:29  warning  'inspectQrHistory' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\ADMIN\OneDrive - ut.edu.vn\Backup\Desktop\IPS_G1.10\archive\postman-shared-verify.mjs
+  11:7  warning  'printer' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\ADMIN\OneDrive - ut.edu.vn\Backup\Desktop\IPS_G1.10\archive\review-shared-qr-backfill.mjs
+  7:8  warning  'path' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\ADMIN\OneDrive - ut.edu.vn\Backup\Desktop\IPS_G1.10\archive\run-approved-qr-profile.mjs
+  2:19  warning  'readFileSync' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\ADMIN\OneDrive - ut.edu.vn\Backup\Desktop\IPS_G1.10\archive\sprint4-readiness\detail.mjs
+  2:10  warning  'readFileSync' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 7 problems (0 errors, 7 warnings)

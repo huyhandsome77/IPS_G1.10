@@ -1,0 +1,16 @@
+{
+  "recordedAt": "2026-12-18T16:15:29.963Z",
+  "source": "User selected this-machine-only HTTPS testing in this conversation",
+  "userStatement": "Chỉ kiểm thử trên máy này bằng https://localhost:3000",
+  "origin": "https://localhost:3000",
+  "scope": "LOCAL_TEST_ONLY",
+  "productionDomainApproved": false,
+  "changedKeys": [
+    "ASSET_QR_BASE_URL"
+  ],
+  "otherEnvValuesUnchanged": true,
+  "envSha256": "41296978bebcefc828f32a5185ac50205081741cb516146019fc8dc01fd493c1",
+  "databaseWrites": false,
+  "certificateStoreModified": false,
+  "backfillApplied": false
+}

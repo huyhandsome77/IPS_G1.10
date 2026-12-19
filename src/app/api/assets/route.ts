@@ -12,6 +12,7 @@ import { assetReadController } from "../../../modules/assets/asset-read.controll
 import { allocationController } from "../../../modules/asset-allocation/allocation.controller";
 import { isFilteredAssetSearch } from "../../../modules/asset-allocation/allocation.schema";
 import { requireAssetProfileWriteAuthorization } from "../../../modules/assets/asset-write-authorization";
+import { requireQrReadAuthorization } from "../../../modules/asset-qr/qr.policy";
 
 /**
  * GET /api/assets
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
  * POST /api/assets
  * Creates a new Asset profile with specifications and history in an atomic transaction.
  */
-export async function POST(request: NextRequest) {
+async function createAssetResponse(request: NextRequest) {
   try {
     // Explicit profile permission; revalidated inside the business transaction.
     const userId = await resolveAuthenticatedUserId(request);
@@ -68,10 +69,16 @@ export async function POST(request: NextRequest) {
     }
 
     // 4. Execute Service logic (Model check, Specs check, Uniqueness, Transaction)
+    let qrReadAuthorization;
+    try { qrReadAuthorization = await requireQrReadAuthorization(userId); }
+    catch (error) {
+      if (!(error instanceof AppError && error.statusCode === 403)) throw error;
+    }
     const createdAsset = await assetService.createAsset(
       parseResult.data as ValidatedCreateAssetDto,
       userId,
-      authorization
+      authorization,
+      qrReadAuthorization
     );
 
     // 5. Return HTTP 201 Created with structured DTO
@@ -106,4 +113,10 @@ export async function POST(request: NextRequest) {
       500
     );
   }
+}
+
+export async function POST(request: NextRequest) {
+  const response = await createAssetResponse(request);
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  return response;
 }

@@ -1,0 +1,835 @@
+[
+  {
+    "kind": "sequences",
+    "before": [
+      {
+        "relname": "asset_categories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_categories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_categories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_histories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_histories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_histories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_histories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_models_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_models_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_models_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_qr_backfill_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_spec_definitions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_spec_definitions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_spec_definitions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_specifications_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_specifications_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_specifications_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_specifications_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transaction_items_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transaction_items_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transaction_items_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transaction_items_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transactions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transactions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transactions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transactions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "assets_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "assets_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "assets_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "assets_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "departments_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "departments_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "departments_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "locations_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "locations_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "locations_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "manufacturers_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "manufacturers_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "manufacturers_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permission_scope_grants_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "permission_scope_grants_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permission_scope_grants_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permission_scope_grants_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "role_permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "role_permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "role_permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "role_permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "user_roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "user_roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "user_roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "user_roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "users_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "users_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "users_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      }
+    ],
+    "after": [
+      {
+        "relname": "asset_categories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_histories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_histories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_histories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_histories_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_models_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_qr_codes_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_qr_backfill_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_spec_definitions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_specifications_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_specifications_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_specifications_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_specifications_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transaction_items_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transaction_items_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transaction_items_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transaction_items_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transactions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transactions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transactions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "asset_transactions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "assets_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_app_runtime_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "assets_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "assets_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "assets_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "departments_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "locations_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "manufacturers_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permission_scope_grants_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "permission_scope_grants_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permission_scope_grants_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permission_scope_grants_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "role_permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "role_permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "role_permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "role_permissions_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "user_roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "relname": "user_roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "relname": "user_roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "user_roles_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_security_provisioner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "relname": "users_id_seq",
+        "owner": "ips_migration_owner_v1",
+        "grantee": "ips_migration_owner_v1",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      }
+    ]
+  }
+]

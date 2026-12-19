@@ -1,0 +1,272 @@
+{
+  "date": "2026-12-18",
+  "qr": {
+    "pass": 94,
+    "fail": 0,
+    "skipped": 0
+  },
+  "suites": {
+    "qr-unit-contract": {
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-unit-contract.txt"
+    },
+    "qr-database": {
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-database.txt"
+    },
+    "qr-http": {
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-http.txt"
+    },
+    "qr-authorization": {
+      "pass": 34,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-authorization.txt"
+    },
+    "qr-ba-retired": {
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "qr-ba-retired.txt"
+    },
+    "packaging-boundary": {
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "packaging-boundary.txt"
+    },
+    "profile-security": {
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "profile-security.txt"
+    },
+    "proposed-profile-gate": {
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "proposed-profile-gate.txt"
+    },
+    "physical-recovery": {
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "physical-recovery.txt"
+    },
+    "standalone-smoke": {
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "standalone-smoke.txt"
+    },
+    "historical-movement": {
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "historical-movement.txt"
+    },
+    "historical-extension": {
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "historical-extension.txt"
+    },
+    "regression-offline": {
+      "pass": 369,
+      "fail": 0,
+      "skipped": 44,
+      "evidence": "regression-offline.txt"
+    },
+    "regression-postgres": {
+      "pass": 56,
+      "fail": 0,
+      "skipped": 1,
+      "evidence": "regression-postgres.txt"
+    },
+    "regression-auth-http": {
+      "pass": 27,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "regression-auth-http.txt"
+    },
+    "regression-movement-http": {
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0,
+      "evidence": "regression-movement-http.txt"
+    }
+  },
+  "preservation": true,
+  "secretScan": {
+    "filesScanned": 536,
+    "privateValuesCompared": 3,
+    "findings": [],
+    "scope": "Text source/docs/evidence only, excludes .env and binary DOCX/backups. No secret values printed. Pattern/known-value scan is not a full dedicated secret scanner."
+  },
+  "physicalRecovery": true,
+  "logicalRecovery": "BLOCKED",
+  "acceptedArtifact": {
+    "pass": true,
+    "files": 3948,
+    "packageMetadata": 30,
+    "forbiddenPackages": [],
+    "privateConfigurationMatches": [],
+    "changedFiles": [],
+    "toolingCodeHits": [],
+    "metadataReferences": [
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/binary.js",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/binary.mjs",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/client.js",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/client.mjs",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/edge-esm.js",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/edge.js",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/library.js",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/library.mjs",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/react-native.js",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/wasm-compiler-edge.js",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/wasm-compiler-edge.mjs",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/wasm-engine-edge.js",
+        "count": 1
+      },
+      {
+        "path": ".next/node_modules/@prisma/client-2c3a283f134fdcb6/runtime/wasm-engine-edge.mjs",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/binary.js",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/binary.mjs",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/client.js",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/client.mjs",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/edge-esm.js",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/edge.js",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/library.js",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/library.mjs",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/react-native.js",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/wasm-compiler-edge.js",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/wasm-compiler-edge.mjs",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/wasm-engine-edge.js",
+        "count": 1
+      },
+      {
+        "path": "node_modules/@prisma/client/runtime/wasm-engine-edge.mjs",
+        "count": 1
+      }
+    ],
+    "auditFindingPackageNameMatches": [],
+    "artifactFilesSha256": "dc19134cae3232331c2c875a442f2a0e1556716f5f790314a06fa39748fabc69",
+    "smokeHashMatches": true,
+    "method": "Successful default production build exported with installed Next tracing/bootstrap tools, sanitized, physically inventoried, relocated outside repository and HTTP smoke tested",
+    "limitations": [
+      "Windows x64 only",
+      "Package metadata inventory is not a complete bundled-code SCA",
+      "Fresh opt-in standalone rebuild failed external Google Fonts fetch",
+      "Build/migration CLI HIGH findings remain"
+    ]
+  },
+  "coldStandaloneBuild": "FAILED_EXTERNAL_FONT_FETCH",
+  "audit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 3,
+    "critical": 0,
+    "total": 3
+  },
+  "profileApproved": false,
+  "productionCliProfileSupport": false,
+  "build": true,
+  "lint": true,
+  "reportLinks": {
+    "pass": true,
+    "missing": []
+  },
+  "blockers": {
+    "SEC-03": "BLOCKED",
+    "DEP-01": "BLOCKED",
+    "DB-03": "BLOCKED"
+  },
+  "readiness": {
+    "qrImplementation": "READY_FOR_BACKEND_REVIEW",
+    "commitPr": "BLOCKED",
+    "deployment": "BLOCKED",
+    "baBusiness": "BA-01..05 CONFIRMED",
+    "feIntegration": "NOT_CONFIRMED"
+  },
+  "sharedWrites": false,
+  "committedPushedPr": false,
+  "note": "Native suite PASS does not include cold-build failures, logical recovery failures or dependency audit findings. Commands retain retries/cancelled branches; accepted results use captured TAP/log/hash evidence."
+}

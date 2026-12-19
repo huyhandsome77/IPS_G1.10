@@ -5,7 +5,7 @@ Contract hiện hành ngày **12/12/2026**, từ source `adf167d`, `movement.con
 ## 1. Quy ước chung
 
 - Base API cùng origin ứng dụng; tất cả 22 API cần `Authorization: Bearer <access token>` lấy từ luồng auth. Không gửi `x-user-id`, actorId hoặc role trong body để tự cấp quyền. Không log token.
-- ID BIGINT truyền **string số dương**, tối đa 9223372036854775807; không ép Number. `{id}` trên phiếu là transaction ID; `{assetCode}` trên API-11..14 là mã tài sản, không phải asset ID. Next.js dùng folder `[id]` cho cả hai trường hợp; FE dùng endpoint công khai trong bảng.
+- ID BIGINT truyền **string số dương**, tối đa 9223372036854775807; không ép Number. `{id}` trên phiếu là transaction ID; `{assetCode}` trên các API thay đổi vị trí và lịch sử theo mã tài sản là mã tài sản, không phải asset ID. Next.js dùng folder `[id]` cho cả hai trường hợp; FE dùng endpoint công khai trong bảng.
 - JSON body strict, tối đa 32 KiB, `Content-Type: application/json`. Key thừa, key query trùng và PATCH rỗng bị từ chối. Reason trim, 1..1000 ký tự ở FR-03; timestamp ISO 8601 có timezone. Không gửi `allocationType`, source snapshot, status hoặc audit fields để ghi trực tiếp.
 - Thành công phiếu: `{success:true,message?,data:<Ticket>}`; danh sách/options/history: `{success:true,data:...,pagination:{page,limit,total,totalPages}}`. Lỗi: `{success:false,message,error:{code,field,details}}`. Không suy ra HTTP status chỉ từ message.
 - Response bigint là string, timestamp là ISO UTC. Các response bảo vệ dùng no-store, Pragma no-cache, Vary Authorization; 401 có WWW-Authenticate Bearer.
@@ -98,17 +98,17 @@ Trong request đang chạy: disable nút lặp. Sau ghi thành công: dùng tick
 
 ## 6. Quy trình nghiệp vụ
 
-**Điều chuyển:** gọi API-01; chọn asset IN_USE, có custodian, không BROKEN và không có giao dịch PENDING toàn cục. Chọn đích làm thay đổi department hoặc custodian (đổi location đơn thuần dùng API-11). API-02 tạo DRAFT; API-15 sửa khi còn DRAFT; API-16 ghi giao, chốt handoverBy và kiểm tra kỹ thuật. Chỉ người nhận được chỉ định gọi API-05. RECEIVED hoàn tất và cập nhật trách nhiệm; NOT_RECEIVED giữ PENDING và khóa tài sản để đối chiếu.
+**Điều chuyển:** gọi `GET /api/assets/eligible-for-transfer`; chọn asset IN_USE, có custodian, không BROKEN và không có giao dịch PENDING toàn cục. Chọn đích làm thay đổi department hoặc custodian (đổi location đơn thuần dùng `POST /api/assets/{assetCode}/location-change`). `POST /api/transfers` tạo DRAFT; `PATCH /api/transfers/{id}` sửa khi còn DRAFT; `POST /api/transfers/{id}/deliver` ghi giao, chốt handoverBy và kiểm tra kỹ thuật. Chỉ người nhận được chỉ định gọi `POST /api/transfers/{id}/receipt`. RECEIVED hoàn tất và cập nhật trách nhiệm; NOT_RECEIVED giữ PENDING và khóa tài sản để đối chiếu.
 
-**Thu hồi:** API-06 cho phép BROKEN; API-07 tạo DRAFT về WAREHOUSE active, expectedReceiver là NVQLTS hợp lệ. API-18 sửa, API-19 giao, đúng expectedReceiver dùng API-10. RECEIVED chuyển IN_STOCK, custodianId=null và không RETIRED; tình trạng kỹ thuật không bị tự sửa. NOT_RECEIVED chuyển sang chờ đối chiếu, vẫn khóa tài sản.
+**Thu hồi:** `GET /api/assets/eligible-for-recovery` cho phép BROKEN; `POST /api/recoveries` tạo DRAFT về WAREHOUSE active, expectedReceiver là NVQLTS hợp lệ. `PATCH /api/recoveries/{id}` sửa, `POST /api/recoveries/{id}/deliver` giao, đúng expectedReceiver dùng `POST /api/recoveries/{id}/receipt`. RECEIVED chuyển IN_STOCK, custodianId=null và không RETIRED; tình trạng kỹ thuật không bị tự sửa. NOT_RECEIVED chuyển sang chờ đối chiếu, vẫn khóa tài sản.
 
-**Đối chiếu:** manager có movement.reconcile xác minh tài sản đã được tiếp nhận lại đúng nguồn; API-21 đóng CANCELLED, bảo toàn receipt/responded metadata, lưu reconciliation và RECONCILED event. Không tạo thay đổi trách nhiệm quản lý. Phiếu cũ kết thúc; nếu cần lập giao dịch mới, tạo phiếu mới.
+**Đối chiếu:** manager có movement.reconcile xác minh tài sản đã được tiếp nhận lại đúng nguồn; `POST /api/movements/{id}/reconcile` đóng CANCELLED, bảo toàn receipt/responded metadata, lưu reconciliation và RECONCILED event. Không tạo thay đổi trách nhiệm quản lý. Phiếu cũ kết thúc; nếu cần lập giao dịch mới, tạo phiếu mới.
 
-**Hủy:** DRAFT dùng API-17/20 với reason. Hủy ngoại lệ PENDING chưa phản hồi cần điều kiện receiver thực tế trong DB và physicalVerification; có thể bị 409 dù FE chọn loại ngoại lệ. PENDING+NOT_RECEIVED chỉ reconcile.
+**Hủy:** DRAFT dùng `POST /api/transfers/{id}/cancel` hoặc `POST /api/recoveries/{id}/cancel` với reason. Hủy ngoại lệ PENDING chưa phản hồi cần điều kiện receiver thực tế trong DB và physicalVerification; có thể bị 409 dù FE chọn loại ngoại lệ. PENDING+NOT_RECEIVED chỉ reconcile.
 
-**Thay đổi vị trí:** asset IN_STOCK/IN_USE, không có PENDING; manager có relocation.create bao phủ vị trí nguồn và đích dùng API-11. Không chuyển sang đơn vị khác bằng location-change; không reset assignmentStartedAt. Kho/vị trí departmentId=null không công khai và không được tự fallback ALL.
+**Thay đổi vị trí:** asset IN_STOCK/IN_USE, không có PENDING; manager có relocation.create bao phủ vị trí nguồn và đích dùng `POST /api/assets/{assetCode}/location-change`. Không chuyển sang đơn vị khác bằng location-change; không reset assignmentStartedAt. Kho/vị trí departmentId=null không công khai và không được tự fallback ALL.
 
-**Lịch sử:** API-12 chỉ TRANSFER, API-13 chỉ RECOVERY, API-14 gồm TRANSFER/RECOVERY/LOCATION_CHANGE và ALLOCATION khi có allocation.history.read độc lập. Lọc ALLOCATION thiếu quyền trả 403; không lọc thì các dòng ALLOCATION không được phép sẽ không được đưa vào. RETIREMENT không thuộc history filter này. assignmentStartedAt trên asset search của FR-02 dùng ALLOCATION/TRANSFER hiệu lực, giữ nguyên qua relocation và null sau recovery khi không còn custodian.
+**Lịch sử:** `GET /api/assets/{assetCode}/transfer-history` chỉ TRANSFER, `GET /api/assets/{assetCode}/recovery-history` chỉ RECOVERY, `GET /api/assets/{assetCode}/movement-history` gồm TRANSFER/RECOVERY/LOCATION_CHANGE và ALLOCATION khi có allocation.history.read độc lập. Lọc ALLOCATION thiếu quyền trả 403; không lọc thì các dòng ALLOCATION không được phép sẽ không được đưa vào. RETIREMENT không thuộc history filter này. assignmentStartedAt trên asset search của FR-02 dùng ALLOCATION/TRANSFER hiệu lực, giữ nguyên qua relocation và null sau recovery khi không còn custodian.
 
 ## 7. Pagination, filtering và Options API
 
@@ -122,7 +122,7 @@ Trong request đang chạy: disable nút lặp. Sau ghi thành công: dùng tick
 
 page mặc định 1, limit mặc định 20/max100; options max50. History sortOrder mặc định desc. fromDate inclusive, toDate exclusive, lọc **createdAt**, không phải effectiveAt; fromDate phải trước toDate. Các list xếp createdAt/id giảm dần. Tránh truyền filter trạng thái mâu thuẫn; không gửi query lạ. Empty result/total=0 có thể do scope, không chứng minh tài nguyên không tồn tại toàn hệ thống. PERSONAL lọc departmentId chỉ khớp FULL nên có thể trả rỗng; custodianId của người khác cũng chịu anti-inference theo quan hệ được phép.
 
-API-22 operation là TRANSFER, RECOVERY hoặc LOCATION_CHANGE. TRANSFER/RECOVERY chọn permission đầu tiên hợp lệ theo create → update → deliver và dùng **scope riêng của permission đó**, không union; LOCATION_CHANGE cần relocation.create. Không gọi GET /api/allocations/options cũ (vẫn fail-closed).
+`GET /api/movements/options` operation là TRANSFER, RECOVERY hoặc LOCATION_CHANGE. TRANSFER/RECOVERY chọn permission đầu tiên hợp lệ theo create → update → deliver và dùng **scope riêng của permission đó**, không union; LOCATION_CHANGE cần relocation.create. Không gọi GET /api/allocations/options cũ (vẫn fail-closed).
 
 | target | Data item thực tế | Lưu ý |
 | --- | --- | --- |
@@ -155,7 +155,7 @@ LOCATION_CHANGE không hỗ trợ target deliverers/receivers (400). Options kh�
 
 **Swagger:** chạy ứng dụng trên môi trường phù hợp, mở `/api/docs`; tải spec tại `/api/docs?format=yaml`. Chọn Authorize của SupabaseBearer, nhập access token (UI Bearer quản lý tiền tố), xem schema request/response và operation. Try it out là request thật; không chạy thao tác ghi lên database chung khi chưa có phê duyệt. Không dùng production token ở môi trường không tin cậy.
 
-**Postman:** import `postman/Asset-Movement-Sprint4-API.postman_collection.json` và `postman/Asset-Movement-Sprint4.postman_environment.json`, chọn environment, cấu hình baseUrl và token đúng vai trò/ID fixture của môi trường được phép. Token mặc định trống; allowWriteTests và databaseIsolatedConfirmed mặc định false. Chỉ bật hai biến này cho database cô lập đã xác nhận; không export environment đã chứa token/credentials lên Git. Collection có request assertion và các ID được lưu theo luồng; kiểm tra draftTransferId/draftRecoveryId thuộc đúng lần chạy trước khi tiếp tục. Không tự chạy collection ghi trên Supabase dùng chung.
+**Postman:** import `postman/Asset-Movement-Sprint4-API.postman_collection.json` và `postman/IPS-Shared.postman_environment.json`, chọn environment dùng chung, điền email/mật khẩu local của đúng vai trò theo [hướng dẫn Postman](../../postman/README.md) và các ID dữ liệu kiểm thử. Token tự động cập nhật; allowWriteTests và databaseIsolatedConfirmed mặc định false. Chỉ bật hai biến này cho database cô lập đã xác nhận; không export environment đã chứa token/credentials lên Git. Collection có request assertion và các ID được lưu theo luồng; kiểm tra draftTransferId/draftRecoveryId thuộc đúng lần chạy trước khi tiếp tục. Không tự chạy collection ghi trên Supabase dùng chung.
 
 ## 10. Danh sách xác nhận BA/FE và điều kiện merge
 

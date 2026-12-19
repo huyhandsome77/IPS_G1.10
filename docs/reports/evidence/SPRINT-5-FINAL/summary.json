@@ -1,0 +1,231 @@
+{
+  "date": "2026-12-16",
+  "timezone": "Asia/Bangkok",
+  "baseline": "400fc7e61f66743c7f1d99ac05d915872b16e32f",
+  "tests": {
+    "qr-unit-contract": {
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0
+    },
+    "qr-database": {
+      "tests": 24,
+      "pass": 24,
+      "fail": 0,
+      "skipped": 0
+    },
+    "qr-http": {
+      "tests": 14,
+      "pass": 14,
+      "fail": 0,
+      "skipped": 0
+    },
+    "historical-movement": {
+      "tests": 7,
+      "pass": 7,
+      "fail": 0,
+      "skipped": 0
+    },
+    "historical-extension": {
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0
+    },
+    "regression-offline": {
+      "tests": 413,
+      "pass": 369,
+      "fail": 0,
+      "skipped": 44
+    },
+    "regression-postgres": {
+      "tests": 57,
+      "pass": 56,
+      "fail": 0,
+      "skipped": 1
+    }
+  },
+  "qrTotalPassed": 51,
+  "allLatestCommandsSucceeded": true,
+  "finalCommands": [
+    {
+      "name": "prisma-validate",
+      "command": "node node_modules/prisma/build/index.js validate",
+      "exitCode": 0,
+      "seconds": 1
+    },
+    {
+      "name": "prisma-generate",
+      "command": "node node_modules/prisma/build/index.js generate",
+      "exitCode": 0,
+      "seconds": 1
+    },
+    {
+      "name": "typegen",
+      "command": "node node_modules/next/dist/bin/next typegen",
+      "exitCode": 0,
+      "seconds": 0
+    },
+    {
+      "name": "typecheck",
+      "command": "node node_modules/typescript/bin/tsc --noEmit",
+      "exitCode": 0,
+      "seconds": 2
+    },
+    {
+      "name": "lint",
+      "command": "node node_modules/eslint/bin/eslint.js",
+      "exitCode": 0,
+      "attempt": 2
+    },
+    {
+      "name": "build",
+      "command": "node node_modules/next/dist/bin/next build",
+      "exitCode": 0,
+      "seconds": 9
+    },
+    {
+      "name": "qr-unit-contract",
+      "command": "node --test tests/asset-qr/qr.unit.test.mjs tests/asset-qr/contracts.test.mjs",
+      "exitCode": 0,
+      "seconds": 1
+    },
+    {
+      "name": "regression-offline",
+      "command": "node scripts/test-allocation-offline.mjs",
+      "exitCode": 0,
+      "attempt": "final"
+    },
+    {
+      "name": "history-prepare-movement",
+      "command": "node archive/qr-prepare-history.mjs",
+      "exitCode": 0,
+      "attempt": 2
+    },
+    {
+      "name": "historical-movement",
+      "command": "node --test tests/movement/migration.test.mjs",
+      "exitCode": 0,
+      "attempt": 2
+    },
+    {
+      "name": "history-prepare-extension",
+      "command": "node archive/qr-prepare-history.mjs",
+      "exitCode": 0,
+      "attempt": "final"
+    },
+    {
+      "name": "historical-extension",
+      "command": "node --test tests/movement/migration-extension.test.mjs",
+      "exitCode": 0,
+      "attempt": "final"
+    },
+    {
+      "name": "qr-prepare",
+      "command": "node archive/qr-setup.mjs --recreate",
+      "exitCode": 0,
+      "attempt": "final"
+    },
+    {
+      "name": "qr-database",
+      "command": "node --test --test-concurrency=1 tests/asset-qr/migration.test.mjs tests/asset-qr/postgres.test.mjs",
+      "exitCode": 0,
+      "seconds": 10
+    },
+    {
+      "name": "qr-http",
+      "command": "node --test tests/asset-qr/http.test.mjs",
+      "exitCode": 0,
+      "seconds": 2
+    },
+    {
+      "name": "regression-postgres",
+      "command": "node --test --test-concurrency=1 tests/allocation/postgres.test.mjs tests/allocation/auth-rbac-postgres.test.mjs tests/allocation/backend-authorization-postgres.test.mjs tests/allocation/location-scope-postgres.test.mjs tests/movement/movement-postgres.test.mjs",
+      "exitCode": 0,
+      "seconds": 12
+    },
+    {
+      "name": "regression-auth-http",
+      "command": "node scripts/test-authorization-http.mjs --nonowner",
+      "exitCode": 0,
+      "seconds": 2
+    },
+    {
+      "name": "regression-movement-http",
+      "command": "node scripts/test-movement-http.mjs --nonowner",
+      "exitCode": 0,
+      "seconds": 4
+    },
+    {
+      "name": "migration-preflight",
+      "command": "node prisma/migrate-qr.mjs",
+      "exitCode": 0,
+      "seconds": 0
+    },
+    {
+      "name": "backfill-dry-run",
+      "command": "node scripts/backfill-asset-qr.mjs --dry-run",
+      "exitCode": 0,
+      "seconds": 0
+    },
+    {
+      "name": "backfill-apply",
+      "command": "node scripts/backfill-asset-qr.mjs --apply",
+      "exitCode": 0,
+      "seconds": 0
+    },
+    {
+      "name": "backfill-rerun",
+      "command": "node scripts/backfill-asset-qr.mjs --apply",
+      "exitCode": 0,
+      "seconds": 0
+    }
+  ],
+  "deployment": {
+    "preflight": {
+      "pass": false,
+      "code": "CATALOG_DRIFT",
+      "message": "Reviewed database catalog differs: tables. No deployment/backfill was started."
+    },
+    "catalogMismatches": [
+      "tables"
+    ],
+    "extraRlsTables": [
+      "asset_categories",
+      "asset_histories",
+      "asset_models",
+      "asset_spec_definitions",
+      "asset_specifications",
+      "asset_transaction_items",
+      "asset_transactions",
+      "assets",
+      "departments",
+      "locations",
+      "manufacturers",
+      "users"
+    ],
+    "runtime": {
+      "superuser": false,
+      "bypassRls": true,
+      "inherits": true,
+      "ownsAssets": true
+    },
+    "ready": false
+  },
+  "security": {
+    "info": 0,
+    "low": 0,
+    "moderate": 7,
+    "high": 3,
+    "critical": 0,
+    "total": 10
+  },
+  "git": {
+    "committed": false,
+    "pushed": false,
+    "prCreated": false,
+    "reason": "User gate: unresolved production-audit HIGH and deployment readiness blockers"
+  },
+  "sharedDatabaseWrites": false
+}

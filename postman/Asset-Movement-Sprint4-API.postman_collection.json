@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "4f3a8f10-12c4-4b90-9a12-sprint4movement01",
-    "name": "IPS_G1.10 — Sprint 4 Asset Movement API (22 Endpoints)",
-    "description": "Bộ kiểm thử Postman cho 22 API biến động thiết bị Sprint 4 (G1GO-49 Điều chuyển, G1GO-50 Thu hồi, G1GO-74 Thay đổi vị trí, G1GO-75 Lịch sử biến động, API-21 Đối chiếu, API-22 Tùy chọn theo Data Scope). Chặn ghi mặc định (fail-closed) cho tới khi xác nhận môi trường test cô lập.",
+    "name": "Biến động tài sản",
+    "description": "**Môi trường dùng chung:** import IPS-Shared.postman_environment.json và điền authEmail/authPassword ở giá trị local. Tự đăng nhập trước request, dùng lại token còn hạn; tài khoản khác dùng cặp email/mật khẩu tương ứng. Xem postman/README.md. Không nhập token thủ công nếu đã điền tài khoản. Mặc định chặn ghi nghiệp vụ; chỉ bật trên DB localhost cô lập đã xác nhận. Các ca noauth/token sai giữ nguyên.\n\nBộ kiểm thử Postman cho 22 API biến động thiết bị Sprint 4 (Điều chuyển, Thu hồi, Thay đổi vị trí, Lịch sử biến động, POST /api/movements/{id}/reconcile Đối chiếu, GET /api/movements/options Tùy chọn theo Data Scope). Chặn ghi mặc định (fail-closed) cho tới khi xác nhận môi trường test cô lập.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -10,7 +10,7 @@
     "bearer": [
       {
         "key": "token",
-        "value": "{{nvqltsToken}}",
+        "value": "{{accessToken}}",
         "type": "string"
       }
     ]
@@ -21,46 +21,303 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "const method = pm.request.method.toUpperCase();",
-          "const authType = pm.request.auth && pm.request.auth.type;",
-          "const checkToken = (v) => {",
-          "  if (!v || /^Bearer\\s+/i.test(v)) {",
-          "    console.warn(\"Missing or malformed raw Bearer token (do not include Bearer prefix).\");",
-          "    pm.execution.skipRequest();",
-          "  }",
-          "};",
-          "if (authType !== \"noauth\") {",
-          "  const activeToken = (pm.request.auth && pm.request.auth.bearer && pm.request.auth.bearer[0] && pm.request.auth.bearer[0].value) || \"{{nvqltsToken}}\";",
-          "  const resolved = activeToken.replace(/\\{\\{(\\w+)\\}\\}/g, (_, k) => pm.variables.get(k) || \"\");",
-          "  checkToken(resolved);",
-          "}",
-          "if ([\"POST\", \"PATCH\", \"PUT\", \"DELETE\"].includes(method)) {",
-          "  const allow = pm.variables.get(\"allowWriteTests\");",
-          "  const iso = pm.variables.get(\"databaseIsolatedConfirmed\");",
-          "  const target = pm.variables.get(\"testTarget\");",
-          "  const baseUrl = pm.variables.get(\"baseUrl\") || \"\";",
-          "  const isoBase = pm.variables.get(\"isolatedTestBaseUrl\") || \"\";",
-          "  if (allow !== \"true\" || iso !== \"true\" || target !== \"isolated-test\" || !baseUrl || baseUrl !== isoBase) {",
-          "    console.warn(\"Write request blocked by fail-closed isolation guard.\");",
-          "    pm.execution.skipRequest();",
-          "  }",
-          "  let parsed;",
-          "  try { parsed = new URL(baseUrl); } catch { pm.execution.skipRequest(); }",
-          "  if (parsed.username || parsed.password || parsed.pathname !== \"/\" || ![\"localhost\", \"127.0.0.1\"].includes(parsed.hostname)) {",
-          "    console.warn(\"Write tests are restricted to isolated localhost target.\");",
-          "    pm.execution.skipRequest();",
-          "  }",
-          "}"
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }];",
+          "    const env = key => pm.environment.get(key);",
+          "    const variable = key => pm.variables.get(key);",
+          "    const empty = value => value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value));",
+          "    const rawJwt = value => typeof value === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(value);",
+          "    function skip(reason) {",
+          "        console.warn('[BỎ QUA] ' + reason);",
+          "        if (typeof pm.execution?.skipRequest !== 'function')",
+          "            throw new Error('Cần Postman hỗ trợ pm.execution.skipRequest.');",
+          "        pm.execution.skipRequest();",
+          "    }",
+          "    // Works in Postman/Newman sandboxes that do not expose the browser URL global.",
+          "    function origin(value) {",
+          "        const match = String(value || '').match(/^(https?):\\/\\/(\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?\\/?$/i);",
+          "        if (!match || (match[3] && (Number(match[3]) < 1 || Number(match[3]) > 65535)))",
+          "            throw new Error('Invalid origin');",
+          "        const protocol = match[1].toLowerCase() + ':';",
+          "        const hostname = match[2].toLowerCase();",
+          "        const port = match[3] && !((protocol === 'http:' && Number(match[3]) === 80) || (protocol === 'https:' && Number(match[3]) === 443)) ? ':' + Number(match[3]) : '';",
+          "        return { origin: protocol + '//' + hostname + port, protocol, hostname };",
+          "    }",
+          "    const method = pm.request.method.toUpperCase();",
+          "    pm.variables.unset('ipsAuthProfileId');",
+          "    pm.variables.unset('ipsAuthRequestContext');",
+          "    pm.variables.unset('ipsBaseOrigin');",
+          "    pm.variables.unset('ipsRequestPath');",
+          "    const rawUrl = pm.request.url.toString();",
+          "    const authSession = /^(?:\\{\\{baseUrl\\}\\}|https?:\\/\\/[^/?#]+)\\/api\\/auth\\/(login|refresh|logout)(?:\\?|$)/.test(rawUrl);",
+          "    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) && !authSession) {",
+          "        let isolated = false;",
+          "        try {",
+          "            const base = origin(variable('baseUrl'));",
+          "            const target = origin(variable('isolatedTestBaseUrl'));",
+          "            isolated = base.origin === target.origin && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);",
+          "        }",
+          "        catch {",
+          "            isolated = false;",
+          "        }",
+          "        if (variable('allowWriteTests') !== 'true' || variable('databaseIsolatedConfirmed') !== 'true' ||",
+          "            variable('testTarget') !== 'isolated-test' || !isolated) {",
+          "            return skip('Thao tác ghi chỉ chạy khi đủ ba cờ xác nhận và đúng máy chủ localhost dùng DB cô lập.');",
+          "        }",
+          "    }",
+          "    let base;",
+          "    let endpoint;",
+          "    try {",
+          "        base = origin(variable('baseUrl'));",
+          "        if (!(base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))))",
+          "            throw new Error('Invalid origin');",
+          "        const requestUrl = rawUrl.replace(/^\\{\\{baseUrl\\}\\}/, base.origin);",
+          "        const match = requestUrl.match(/^(https?:\\/\\/(?:\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::[0-9]{1,5})?)(\\/[^#]*)?$/i);",
+          "        if (!match || requestUrl.includes('\\\\') || origin(match[1]).origin !== base.origin)",
+          "            throw new Error('Wrong origin');",
+          "        endpoint = (match[2] || '/').split('?')[0];",
+          "        pm.variables.set('ipsBaseOrigin', base.origin);",
+          "        pm.variables.set('ipsRequestPath', endpoint);",
+          "    }",
+          "    catch {",
+          "        return skip('baseUrl phải là gốc URL HTTPS hoặc localhost và yêu cầu phải cùng máy chủ.');",
+          "    }",
+          "    const code = variable('assetCode');",
+          "    if (code)",
+          "        pm.variables.set('lowercaseAssetCode', String(code).toLowerCase());",
+          "    const runId = variable('testRunId');",
+          "    if (empty(runId) || runId === '{{$timestamp}}')",
+          "        pm.variables.set('testRunId', pm.variables.replaceIn('{{$timestamp}}'));",
+          "    const required = [...rawUrl.matchAll(/\\{\\{(\\w+)\\}\\}/g)].map(match => match[1]);",
+          "    const missing = required.filter(key => empty(variable(key)));",
+          "    if (missing.length)",
+          "        return skip('Thiếu biến dữ liệu: ' + [...new Set(missing)].join(', ') + '.');",
+          "    if (endpoint === '/api/auth/login') {",
+          "        if (empty(env('authEmail')) || empty(env('authPassword')))",
+          "            return skip('Điền authEmail và authPassword trong giá trị local của environment.');",
+          "        const previous = env('accessTokenAuthContext');",
+          "        for (const item of profiles) {",
+          "            const key = item.tokens[0];",
+          "            if (item.id === 'default' || (previous && env(key + 'AuthContext') === previous)) {",
+          "                for (const token of item.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "        pm.variables.set('ipsAuthRequestContext', base.origin + '\\n' + String(env('authEmail')).trim());",
+          "        pm.request.body.update(JSON.stringify({ email: String(env('authEmail')).trim(), password: String(env('authPassword')) }));",
+          "        return;",
+          "    }",
+          "    if (endpoint === '/api/auth/refresh') {",
+          "        if (empty(env('refreshToken')))",
+          "            return skip('Chưa có refreshToken; đăng nhập trước khi làm mới phiên.');",
+          "        pm.request.body.update(JSON.stringify({ refreshToken: env('refreshToken') }));",
+          "        return;",
+          "    }",
+          "    const auth = pm.request.auth;",
+          "    if (auth?.type === 'noauth')",
+          "        return;",
+          "    let tokenRef = '{{accessToken}}';",
+          "    if (auth?.type === 'bearer') {",
+          "        const entries = auth.bearer;",
+          "        tokenRef = Array.isArray(entries) ? entries.find(entry => entry.key === 'token')?.value : entries?.get?.('token');",
+          "        if (!tokenRef)",
+          "            tokenRef = auth.parameters?.().get?.('token');",
+          "    }",
+          "    const match = String(tokenRef ?? '').match(/^\\{\\{(\\w+)\\}\\}$/);",
+          "    // Literal tokens are intentional invalid-token cases. Never replace them with a login.",
+          "    if (!match)",
+          "        return;",
+          "    const tokenKey = match[1];",
+          "    const profile = profiles.find(item => item.tokens.includes(tokenKey));",
+          "    if (!profile)",
+          "        return skip('Chưa khai báo cấu hình tài khoản cho ' + tokenKey + '.');",
+          "    pm.variables.set('ipsAuthProfileId', profile.id);",
+          "    const contextKey = item => item.tokens[0] + 'AuthContext';",
+          "    const expiryKey = item => item.tokens[0] + 'ExpiresAt';",
+          "    function clear(item) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.unset(key);",
+          "            pm.variables.unset(key);",
+          "        }",
+          "        pm.environment.unset(contextKey(item));",
+          "        pm.environment.unset(expiryKey(item));",
+          "        if (item.id === 'default')",
+          "            pm.environment.unset('refreshToken');",
+          "    }",
+          "    function use(item, token, context, expiresAt) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.set(key, token);",
+          "            pm.variables.set(key, token);",
+          "        }",
+          "        pm.environment.set(contextKey(item), context);",
+          "        pm.environment.set(expiryKey(item), String(expiresAt));",
+          "    }",
+          "    let email = env(profile.email);",
+          "    let password = env(profile.password);",
+          "    if (profile.defaultCredentials && empty(email) && empty(password)) {",
+          "        email = env('authEmail');",
+          "        password = env('authPassword');",
+          "    }",
+          "    const existing = env(tokenKey) || profile.tokens.map(env).find(value => !empty(value));",
+          "    const previousContext = env(contextKey(profile));",
+          "    if (endpoint === '/api/auth/logout' || variable('autoLogin') === 'false' || (empty(email) && empty(password))) {",
+          "        if (!rawJwt(existing))",
+          "            return skip('Thiếu JWT thô hợp lệ cho ' + tokenKey + '; điền tài khoản local tương ứng.');",
+          "        if (previousContext && !String(previousContext).startsWith(base.origin + '\\n')) {",
+          "            clear(profile);",
+          "            return skip('Máy chủ đã đổi; cần đăng nhập lại tài khoản tương ứng.');",
+          "        }",
+          "        if (!previousContext)",
+          "            pm.environment.set(contextKey(profile), base.origin + '\\n[manual]');",
+          "        for (const key of profile.tokens)",
+          "            pm.variables.set(key, existing);",
+          "        return;",
+          "    }",
+          "    if (empty(email) || empty(password)) {",
+          "        clear(profile);",
+          "        return skip('Điền đủ ' + profile.email + ' và ' + profile.password + '; không thay bằng tài khoản khác.');",
+          "    }",
+          "    const context = base.origin + '\\n' + String(email).trim();",
+          "    const now = Math.floor(Date.now() / 1000);",
+          "    const cached = profiles.find(item => env(contextKey(item)) === context && Number(env(expiryKey(item))) > now + 30 && rawJwt(env(item.tokens[0])));",
+          "    if (cached) {",
+          "        use(profile, env(cached.tokens[0]), context, env(expiryKey(cached)));",
+          "        return;",
+          "    }",
+          "    clear(profile);",
+          "    // pm.sendRequest callbacks complete before request-level pre-request scripts run.",
+          "    pm.sendRequest({",
+          "        url: base.origin + '/api/auth/login', method: 'POST',",
+          "        header: { 'Content-Type': 'application/json', Accept: 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: String(email).trim(), password: String(password) }) }",
+          "    }, (error, response) => {",
+          "        let body;",
+          "        try {",
+          "            body = response?.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || now + Number(session?.expiresIn);",
+          "        if (error || response?.code !== 200 || body?.success !== true || session?.tokenType !== 'Bearer' ||",
+          "            !rawJwt(session?.accessToken) || typeof session?.refreshToken !== 'string' || !session.refreshToken ||",
+          "            typeof session?.user?.id !== 'string' || !Number.isFinite(expiresAt) || expiresAt <= now + 30) {",
+          "            clear(profile);",
+          "            return skip('Không lấy được phiên hợp lệ cho ' + profile.id + '. Kiểm tra tài khoản local và cấu hình máy chủ.');",
+          "        }",
+          "        use(profile, session.accessToken, context, expiresAt);",
+          "        if (profile.id === 'default')",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "    });",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }];",
+          "    const contentType = pm.response.headers.get('Content-Type') || '';",
+          "    if (/\\bapplication\\/json\\b/i.test(contentType)) {",
+          "        pm.test('[Chung] Phản hồi JSON hợp lệ', () => {",
+          "            pm.expect(pm.response.json()).to.be.an('object');",
+          "        });",
+          "    }",
+          "    const endpoint = pm.variables.get('ipsRequestPath');",
+          "    if (pm.response.code === 401) {",
+          "        const selected = profiles.find(item => item.id === pm.variables.get('ipsAuthProfileId'));",
+          "        const context = selected && pm.environment.get(selected.tokens[0] + 'AuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (selected && (profile.id === selected.id || (context && pm.environment.get(key + 'AuthContext') === context))) {",
+          "                for (const token of profile.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                if (profile.id === 'default')",
+          "                    pm.environment.unset('refreshToken');",
+          "            }",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/login' || endpoint === '/api/auth/refresh') {",
+          "        let body;",
+          "        try {",
+          "            body = pm.response.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || Math.floor(Date.now() / 1000) + Number(session?.expiresIn);",
+          "        const valid = pm.response.code === 200 && body?.success === true && session?.tokenType === 'Bearer' &&",
+          "            typeof session?.accessToken === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(session.accessToken) &&",
+          "            typeof session?.refreshToken === 'string' && session.refreshToken && typeof session?.user?.id === 'string' &&",
+          "            Number.isFinite(expiresAt) && expiresAt > Math.floor(Date.now() / 1000) + 30;",
+          "        if (pm.response.code === 200)",
+          "            pm.test('[Bảo mật] Phiên đăng nhập hợp lệ', () => pm.expect(Boolean(valid)).to.equal(true));",
+          "        if (valid) {",
+          "            pm.environment.set('accessToken', session.accessToken);",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "            pm.environment.set('accessTokenExpiresAt', String(expiresAt));",
+          "            const context = endpoint === '/api/auth/refresh'",
+          "                ? pm.environment.get('accessTokenAuthContext')",
+          "                : pm.variables.get('ipsAuthRequestContext');",
+          "            pm.environment.set('accessTokenAuthContext', context || pm.variables.get('ipsBaseOrigin') + '\\n[manual]');",
+          "        }",
+          "        else {",
+          "            const context = pm.environment.get('accessTokenAuthContext');",
+          "            for (const profile of profiles) {",
+          "                const key = profile.tokens[0];",
+          "                if (context && pm.environment.get(key + 'AuthContext') === context) {",
+          "                    for (const token of profile.tokens)",
+          "                        pm.environment.unset(token);",
+          "                    pm.environment.unset(key + 'AuthContext');",
+          "                    pm.environment.unset(key + 'ExpiresAt');",
+          "                }",
+          "            }",
+          "            for (const key of ['accessToken', 'refreshToken', 'accessTokenExpiresAt', 'accessTokenAuthContext'])",
+          "                pm.environment.unset(key);",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/logout' && pm.response.code === 200) {",
+          "        const context = pm.environment.get('accessTokenAuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (profile.id === 'default' || (context && pm.environment.get(key + 'AuthContext') === context)) {",
+          "                for (const token of profile.tokens)",
+          "                    pm.environment.unset(token);",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "    }",
+          "})();"
         ]
       }
     }
   ],
   "item": [
     {
-      "name": "1. G1GO-49 Transfers (API-01..05, API-15..17)",
+      "name": "1. Transfers",
       "item": [
         {
-          "name": "S4-TR-01: API-01 List eligible assets for transfer (excludes BROKEN)",
+          "name": "S4-TR-01: GET | GET /api/assets/eligible-for-transfer List eligible assets for transfer (excludes BROKEN)",
           "request": {
             "method": "GET",
             "auth": {
@@ -103,16 +360,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-01: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-01: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-01: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-01: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -121,7 +391,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-02: API-02 Create transfer DRAFT",
+          "name": "S4-TR-02: POST | POST /api/transfers Create transfer DRAFT",
           "request": {
             "method": "POST",
             "auth": {
@@ -166,21 +436,36 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-02: HTTP status 201\", function () {",
-                  "  if (pm.response.code !== 201) { throw new Error(\"Expected HTTP status 201, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-02: HTTP status 201\", function () {",
+                  "    if (pm.response.code !== 201) {",
+                  "        throw new Error(\"Expected HTTP status 201, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-02: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-02: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-02: Saves draftTransferId\", function () {",
-                  "  const j = pm.response.json();",
-                  "  if (j.data.status !== \"DRAFT\" || j.data.businessState !== \"AWAITING_HANDOVER\") { throw new Error(\"Expected DRAFT / AWAITING_HANDOVER\"); }",
-                  "  pm.environment.set(\"draftTransferId\", j.data.id);",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] S4-TR-02: Saves draftTransferId\", function () {",
+                  "    const j = pm.response.json();",
+                  "    if (j.data.status !== \"DRAFT\" || j.data.businessState !== \"AWAITING_HANDOVER\") {",
+                  "        throw new Error(\"Expected DRAFT / AWAITING_HANDOVER\");",
+                  "    }",
+                  "    pm.environment.set(\"draftTransferId\", j.data.id);",
                   "});"
                 ]
               }
@@ -189,7 +474,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-03: API-03 List transfers (FULL)",
+          "name": "S4-TR-03: GET | GET /api/transfers List transfers (FULL)",
           "request": {
             "method": "GET",
             "auth": {
@@ -235,16 +520,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-03: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-03: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-03: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-03: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -253,7 +551,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-04: API-04 Get transfer detail (FULL)",
+          "name": "S4-TR-04: GET | GET /api/transfers/{id} Get transfer detail (FULL)",
           "request": {
             "method": "GET",
             "auth": {
@@ -286,16 +584,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-04: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-04: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-04: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-04: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -304,7 +615,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-05: API-15 Patch transfer DRAFT",
+          "name": "S4-TR-05: PATCH | PATCH /api/transfers/{id} Patch transfer DRAFT",
           "request": {
             "method": "PATCH",
             "auth": {
@@ -350,16 +661,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-05: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-05: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-05: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-05: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -368,7 +692,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-06: API-16 Deliver transfer DRAFT -> PENDING (with inspection)",
+          "name": "S4-TR-06: POST | POST /api/transfers/{id}/deliver Deliver transfer DRAFT -> PENDING (with inspection)",
           "request": {
             "method": "POST",
             "auth": {
@@ -415,16 +739,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-06: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-06: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-06: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-06: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -433,7 +770,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-07: API-05 Refuse transfer receipt (NOT_RECEIVED -> AWAITING_RECONCILIATION)",
+          "name": "S4-TR-07: POST | POST /api/transfers/{id}/receipt Refuse transfer receipt (NOT_RECEIVED -> AWAITING_RECONCILIATION)",
           "request": {
             "method": "POST",
             "auth": {
@@ -480,20 +817,35 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-07: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-07: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-07: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-07: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-07: Keeps PENDING + NOT_RECEIVED lock\", function () {",
-                  "  const j = pm.response.json();",
-                  "  if (j.data.status !== \"PENDING\" || j.data.businessState !== \"AWAITING_RECONCILIATION\") { throw new Error(\"Expected AWAITING_RECONCILIATION\"); }",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] S4-TR-07: Keeps PENDING + NOT_RECEIVED lock\", function () {",
+                  "    const j = pm.response.json();",
+                  "    if (j.data.status !== \"PENDING\" || j.data.businessState !== \"AWAITING_RECONCILIATION\") {",
+                  "        throw new Error(\"Expected AWAITING_RECONCILIATION\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -502,7 +854,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-08: API-21 Reconcile refused transfer (unlocks asset)",
+          "name": "S4-TR-08: POST | POST /api/movements/{id}/reconcile Reconcile refused transfer (unlocks asset)",
           "request": {
             "method": "POST",
             "auth": {
@@ -549,16 +901,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-08: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-08: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-08: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-08: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -567,7 +932,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-09: API-17 Cancel transfer DRAFT normally",
+          "name": "S4-TR-09: POST | POST /api/transfers/{id}/cancel Cancel transfer DRAFT normally",
           "request": {
             "method": "POST",
             "auth": {
@@ -614,16 +979,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-09: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-09: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-09: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-09: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -632,7 +1010,7 @@
           "response": []
         },
         {
-          "name": "S4-TR-10: API-05 Confirm transfer receipt (RECEIVED -> COMPLETED)",
+          "name": "S4-TR-10: POST | POST /api/transfers/{id}/receipt Confirm transfer receipt (RECEIVED -> COMPLETED)",
           "request": {
             "method": "POST",
             "auth": {
@@ -679,16 +1057,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-TR-10: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-TR-10: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-TR-10: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-TR-10: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -699,10 +1090,10 @@
       ]
     },
     {
-      "name": "2. G1GO-50 Recoveries (API-06..10, API-18..20)",
+      "name": "2. Recoveries",
       "item": [
         {
-          "name": "S4-RC-01: API-06 List eligible assets for recovery (allows BROKEN)",
+          "name": "S4-RC-01: GET | GET /api/assets/eligible-for-recovery List eligible assets for recovery (allows BROKEN)",
           "request": {
             "method": "GET",
             "auth": {
@@ -745,16 +1136,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-RC-01: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-RC-01: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-01: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-RC-01: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -763,7 +1167,7 @@
           "response": []
         },
         {
-          "name": "S4-RC-02: API-07 Create recovery DRAFT to WAREHOUSE",
+          "name": "S4-RC-02: POST | POST /api/recoveries Create recovery DRAFT to WAREHOUSE",
           "request": {
             "method": "POST",
             "auth": {
@@ -808,21 +1212,36 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-RC-02: HTTP status 201\", function () {",
-                  "  if (pm.response.code !== 201) { throw new Error(\"Expected HTTP status 201, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-RC-02: HTTP status 201\", function () {",
+                  "    if (pm.response.code !== 201) {",
+                  "        throw new Error(\"Expected HTTP status 201, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-02: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-RC-02: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-02: Saves draftRecoveryId\", function () {",
-                  "  const j = pm.response.json();",
-                  "  if (j.data.status !== \"DRAFT\") { throw new Error(\"Expected DRAFT\"); }",
-                  "  pm.environment.set(\"draftRecoveryId\", j.data.id);",
+                  "pm.test(\"[D\\u1EEF li\\u1EC7u] S4-RC-02: Saves draftRecoveryId\", function () {",
+                  "    const j = pm.response.json();",
+                  "    if (j.data.status !== \"DRAFT\") {",
+                  "        throw new Error(\"Expected DRAFT\");",
+                  "    }",
+                  "    pm.environment.set(\"draftRecoveryId\", j.data.id);",
                   "});"
                 ]
               }
@@ -831,7 +1250,7 @@
           "response": []
         },
         {
-          "name": "S4-RC-03: API-08 List recoveries",
+          "name": "S4-RC-03: GET | GET /api/recoveries List recoveries",
           "request": {
             "method": "GET",
             "auth": {
@@ -873,16 +1292,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-RC-03: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-RC-03: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-03: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-RC-03: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -891,7 +1323,7 @@
           "response": []
         },
         {
-          "name": "S4-RC-04: API-09 Get recovery detail",
+          "name": "S4-RC-04: GET | GET /api/recoveries/{id} Get recovery detail",
           "request": {
             "method": "GET",
             "auth": {
@@ -924,16 +1356,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-RC-04: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-RC-04: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-04: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-RC-04: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -942,7 +1387,7 @@
           "response": []
         },
         {
-          "name": "S4-RC-05: API-18 Patch recovery DRAFT",
+          "name": "S4-RC-05: PATCH | PATCH /api/recoveries/{id} Patch recovery DRAFT",
           "request": {
             "method": "PATCH",
             "auth": {
@@ -988,16 +1433,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-RC-05: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-RC-05: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-05: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-RC-05: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1006,7 +1464,7 @@
           "response": []
         },
         {
-          "name": "S4-RC-06: API-19 Deliver recovery DRAFT -> PENDING",
+          "name": "S4-RC-06: POST | POST /api/recoveries/{id}/deliver Deliver recovery DRAFT -> PENDING",
           "request": {
             "method": "POST",
             "auth": {
@@ -1053,16 +1511,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-RC-06: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-RC-06: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-06: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-RC-06: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1071,7 +1542,7 @@
           "response": []
         },
         {
-          "name": "S4-RC-07: API-10 NVQLTS confirm recovery receipt (RECEIVED -> IN_STOCK)",
+          "name": "S4-RC-07: POST | POST /api/recoveries/{id}/receipt NVQLTS confirm recovery receipt (RECEIVED -> IN_STOCK)",
           "request": {
             "method": "POST",
             "auth": {
@@ -1118,16 +1589,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-RC-07: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-RC-07: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-07: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-RC-07: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1136,7 +1620,7 @@
           "response": []
         },
         {
-          "name": "S4-RC-08: API-20 Cancel recovery DRAFT normally",
+          "name": "S4-RC-08: POST | POST /api/recoveries/{id}/cancel Cancel recovery DRAFT normally",
           "request": {
             "method": "POST",
             "auth": {
@@ -1183,16 +1667,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-RC-08: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-RC-08: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-RC-08: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-RC-08: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1203,10 +1700,10 @@
       ]
     },
     {
-      "name": "3. G1GO-74 Location Change (API-11)",
+      "name": "3. Location Change (POST /api/assets/{assetCode}/location-change)",
       "item": [
         {
-          "name": "S4-LC-01: API-11 Independent location change",
+          "name": "S4-LC-01: POST | POST /api/assets/{assetCode}/location-change Independent location change",
           "request": {
             "method": "POST",
             "auth": {
@@ -1253,16 +1750,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-LC-01: HTTP status 201\", function () {",
-                  "  if (pm.response.code !== 201) { throw new Error(\"Expected HTTP status 201, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-LC-01: HTTP status 201\", function () {",
+                  "    if (pm.response.code !== 201) {",
+                  "        throw new Error(\"Expected HTTP status 201, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-LC-01: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-LC-01: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1273,10 +1783,10 @@
       ]
     },
     {
-      "name": "4. G1GO-75 Movement Histories (API-12..14)",
+      "name": "4. Movement Histories",
       "item": [
         {
-          "name": "S4-HS-01: API-12 Get asset transfer history",
+          "name": "S4-HS-01: GET | GET /api/assets/{assetCode}/transfer-history Get asset transfer history",
           "request": {
             "method": "GET",
             "auth": {
@@ -1324,16 +1834,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-HS-01: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-HS-01: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-HS-01: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-HS-01: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1342,7 +1865,7 @@
           "response": []
         },
         {
-          "name": "S4-HS-02: API-13 Get asset recovery history",
+          "name": "S4-HS-02: GET | GET /api/assets/{assetCode}/recovery-history Get asset recovery history",
           "request": {
             "method": "GET",
             "auth": {
@@ -1390,16 +1913,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-HS-02: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-HS-02: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-HS-02: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-HS-02: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1408,7 +1944,7 @@
           "response": []
         },
         {
-          "name": "S4-HS-03: API-14 Get unified movement history",
+          "name": "S4-HS-03: GET | GET /api/assets/{assetCode}/movement-history Get unified movement history",
           "request": {
             "method": "GET",
             "auth": {
@@ -1456,16 +1992,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-HS-03: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-HS-03: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-HS-03: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-HS-03: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1476,10 +2025,10 @@
       ]
     },
     {
-      "name": "5. Scoped Options & Security Negatives (API-22 + Authz)",
+      "name": "5. Scoped Options & Security Negatives (GET /api/movements/options + Authz)",
       "item": [
         {
-          "name": "S4-OP-01: API-22 Get scoped warehouse options for RECOVERY",
+          "name": "S4-OP-01: GET | GET /api/movements/options Get scoped warehouse options for RECOVERY",
           "request": {
             "method": "GET",
             "auth": {
@@ -1530,16 +2079,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-OP-01: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-OP-01: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-OP-01: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-OP-01: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1548,7 +2110,7 @@
           "response": []
         },
         {
-          "name": "S4-OP-02: API-22 Get scoped receiver options for RECOVERY (NVQLTS only)",
+          "name": "S4-OP-02: GET | GET /api/movements/options Get scoped receiver options for RECOVERY (NVQLTS only)",
           "request": {
             "method": "GET",
             "auth": {
@@ -1599,16 +2161,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-OP-02: HTTP status 200\", function () {",
-                  "  if (pm.response.code !== 200) { throw new Error(\"Expected HTTP status 200, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-OP-02: HTTP status 200\", function () {",
+                  "    if (pm.response.code !== 200) {",
+                  "        throw new Error(\"Expected HTTP status 200, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-OP-02: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-OP-02: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1617,7 +2192,7 @@
           "response": []
         },
         {
-          "name": "S4-SEC-01: Negative: Unauthenticated request returns 401 + WWW-Authenticate",
+          "name": "S4-SEC-01: GET | Negative: Unauthenticated request returns 401 + WWW-Authenticate",
           "request": {
             "method": "GET",
             "auth": {
@@ -1642,17 +2217,32 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-SEC-01: HTTP status 401\", function () {",
-                  "  if (pm.response.code !== 401) { throw new Error(\"Expected HTTP status 401, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-SEC-01: HTTP status 401\", function () {",
+                  "    if (pm.response.code !== 401) {",
+                  "        throw new Error(\"Expected HTTP status 401, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-SEC-01: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
-                  "  if ((pm.response.headers.get(\"www-authenticate\") || \"\") !== \"Bearer\") { throw new Error(\"Missing WWW-Authenticate: Bearer\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-SEC-01: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
+                  "    if ((pm.response.headers.get(\"www-authenticate\") || \"\") !== \"Bearer\") {",
+                  "        throw new Error(\"Missing WWW-Authenticate: Bearer\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1661,7 +2251,7 @@
           "response": []
         },
         {
-          "name": "S4-SEC-02: Negative: ADMIN cannot access movement APIs (403)",
+          "name": "S4-SEC-02: GET | Negative: ADMIN cannot access movement APIs (403)",
           "request": {
             "method": "GET",
             "auth": {
@@ -1694,16 +2284,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-SEC-02: HTTP status 403\", function () {",
-                  "  if (pm.response.code !== 403) { throw new Error(\"Expected HTTP status 403, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-SEC-02: HTTP status 403\", function () {",
+                  "    if (pm.response.code !== 403) {",
+                  "        throw new Error(\"Expected HTTP status 403, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-SEC-02: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-SEC-02: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1712,7 +2315,7 @@
           "response": []
         },
         {
-          "name": "S4-SEC-03: Negative: NPT without asset.allocation.history.read denied on ALLOCATION filter (403)",
+          "name": "S4-SEC-03: GET | Negative: NPT without asset.allocation.history.read denied on ALLOCATION filter (403)",
           "request": {
             "method": "GET",
             "auth": {
@@ -1752,16 +2355,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-SEC-03: HTTP status 403\", function () {",
-                  "  if (pm.response.code !== 403) { throw new Error(\"Expected HTTP status 403, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-SEC-03: HTTP status 403\", function () {",
+                  "    if (pm.response.code !== 403) {",
+                  "        throw new Error(\"Expected HTTP status 403, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-SEC-03: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-SEC-03: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }
@@ -1770,7 +2386,7 @@
           "response": []
         },
         {
-          "name": "S4-SEC-04: Negative: Substitute receipt blocked (403 RECEIPT_FORBIDDEN)",
+          "name": "S4-SEC-04: POST | Negative: Substitute receipt blocked (403 RECEIPT_FORBIDDEN)",
           "request": {
             "method": "POST",
             "auth": {
@@ -1817,16 +2433,29 @@
           },
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"S4-SEC-04: HTTP status 403\", function () {",
-                  "  if (pm.response.code !== 403) { throw new Error(\"Expected HTTP status 403, got \" + pm.response.code); }",
+                  "pm.test(\"[HTTP] S4-SEC-04: HTTP status 403\", function () {",
+                  "    if (pm.response.code !== 403) {",
+                  "        throw new Error(\"Expected HTTP status 403, got \" + pm.response.code);",
+                  "    }",
                   "});",
-                  "pm.test(\"S4-SEC-04: Security headers present\", function () {",
-                  "  const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
-                  "  if (!cc.includes(\"no-store\")) { throw new Error(\"Missing Cache-Control: no-store\"); }",
+                  "pm.test(\"[B\\u1EA3o m\\u1EADt] S4-SEC-04: Security headers present\", function () {",
+                  "    const cc = (pm.response.headers.get(\"cache-control\") || \"\").toLowerCase();",
+                  "    if (!cc.includes(\"no-store\")) {",
+                  "        throw new Error(\"Missing Cache-Control: no-store\");",
+                  "    }",
                   "});"
                 ]
               }

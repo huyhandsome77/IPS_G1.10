@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-16",
+  "timezone": "Asia/Bangkok",
+  "branch": "feat/asset-qr-management",
+  "baseline": "400fc7e61f66743c7f1d99ac05d915872b16e32f",
+  "qrTests": { "pass": 45, "fail": 0, "skip": 0 },
+  "regressionOffline": { "pass": 369, "fail": 0, "skip": 44 },
+  "regressionPostgres": { "pass": 56, "fail": 0, "skip": 1 },
+  "regressionAuthorizationNonOwnerHttp": { "pass": 27, "fail": 0 },
+  "regressionMovementNonOwnerHttp": { "pass": 7, "fail": 0, "operationsCovered": 22, "totalOperations": 22 },
+  "historicalMigrationOffline": { "pass": 2, "fail": 0, "skip": 2 },
+  "prismaValidate": "PASS",
+  "prismaGenerate": "PASS",
+  "typecheck": "PASS",
+  "lint": { "result": "PASS", "errors": 0, "preexistingIgnoredArchiveWarnings": 1 },
+  "productionBuild": "PASS",
+  "sharedDatabase": { "inspection": "READ ONLY, REPEATABLE READ", "appliedMigrations": 8, "checksumsMatch": true, "migration8ColumnsPresent": true, "qrTablePresent": false, "writesPerformed": false },
+  "localBackfillCli": {
+    "dryRun": { "total": 76, "alreadyHasQr": 67, "missing": 9, "inserted": 0, "errors": 0, "missingAfter": 9 },
+    "apply": { "total": 76, "alreadyHasQr": 67, "missing": 9, "inserted": 9, "errors": 0, "missingAfter": 0 },
+    "rerun": { "total": 76, "alreadyHasQr": 76, "missing": 0, "inserted": 0, "errors": 0, "missingAfter": 0 }
+  },
+  "commitPushOrPrPerformed": false
+}

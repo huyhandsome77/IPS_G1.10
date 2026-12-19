@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03
+ok 1 - QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03
+  ---
+  duration_ms: 3.2706
+  type: 'test'
+  ...
+# Subtest: metadata policy checks the two independent permissions and applies intersection of compiled scopes
+ok 2 - metadata policy checks the two independent permissions and applies intersection of compiled scopes
+  ---
+  duration_ms: 10.0166
+  type: 'test'
+  ...
+# Subtest: different permission scope dimensions and trees intersect on the current asset
+ok 3 - different permission scope dimensions and trees intersect on the current asset
+  ---
+  duration_ms: 0.8152
+  type: 'test'
+  ...
+# Subtest: missing, disallowed role, invalid target and unresolved grants fail closed without scope fallback
+ok 4 - missing, disallowed role, invalid target and unresolved grants fail closed without scope fallback
+  ---
+  duration_ms: 1.139
+  type: 'test'
+  ...
+# Subtest: dual ADMIN plus valid NVQLTS grants never incorporates stale ADMIN ALL
+ok 5 - dual ADMIN plus valid NVQLTS grants never incorporates stale ADMIN ALL
+  ---
+  duration_ms: 0.8771
+  type: 'test'
+  ...
+# Subtest: resolve remains asset.read-only while rejected label access never invokes metadata/image service
+ok 6 - resolve remains asset.read-only while rejected label access never invokes metadata/image service
+  ---
+  duration_ms: 8.8621
+  type: 'test'
+  ...
+# Subtest: provisioning and inventory share the new ceiling and never infer an actual grant from declaration
+ok 7 - provisioning and inventory share the new ceiling and never infer an actual grant from declaration
+  ---
+  duration_ms: 6.0177
+  type: 'test'
+  ...
+# Subtest: Grant schema requires explicit scope, correct target shape, exact fields and canonical BIGINT IDs
+ok 8 - Grant schema requires explicit scope, correct target shape, exact fields and canonical BIGINT IDs
+  ---
+  duration_ms: 3.289
+  type: 'test'
+  ...
+# Subtest: Login redirect accepts authorized local paths and rejects external, encoded, unknown or denied destinations
+ok 9 - Login redirect accepts authorized local paths and rejects external, encoded, unknown or denied destinations
+  ---
+  duration_ms: 7.3192
+  type: 'test'
+  ...
+# Subtest: Permission administration against isolated PostgreSQL: authorization, ceiling, scopes, idempotence and revocation
+    # Subtest: Missing token is 401; non-admin is 403 before parsing; spoofed role headers are ignored
+    ok 1 - Missing token is 401; non-admin is 403 before parsing; spoofed role headers are ignored
+      ---
+      duration_ms: 19.1573
+      type: 'test'
+      ...
+    # Subtest: Admin overview is paginated, returns existing memberships and never leaks hashes or Auth UUIDs
+    ok 2 - Admin overview is paginated, returns existing memberships and never leaks hashes or Auth UUIDs
+      ---
+      duration_ms: 40.7454
+      type: 'test'
+      ...
+# [permission-admin] {
+#   action: 'grant',
+#   actorId: '1',
+#   grantId: '1',
+#   userId: '2',
+#   permission: 'asset.qr.read',
+#   scope: 'LOCATION'
+# }
+    # Subtest: Grant one explicit QR LOCATION scope and do not copy asset.read or scope ALL
+    ok 3 - Grant one explicit QR LOCATION scope and do not copy asset.read or scope ALL
+      ---
+      duration_ms: 47.9773
+      type: 'test'
+      ...
+    # Subtest: Repeating an identical request is idempotent
+    ok 4 - Repeating an identical request is idempotent
+      ---
+      duration_ms: 31.7712
+      type: 'test'
+      ...
+    # Subtest: Deny blocked permissions, NPT QR, NPT ALL, and all ADMIN business grants
+    ok 5 - Deny blocked permissions, NPT QR, NPT ALL, and all ADMIN business grants
+      ---
+      duration_ms: 44.9172
+      type: 'test'
+      ...
+    # Subtest: Reject missing scope, mismatched targets, nonexistent location, past expiry, unknown fields and oversized bodies
+    ok 6 - Reject missing scope, mismatched targets, nonexistent location, past expiry, unknown fields and oversized bodies
+      ---
+      duration_ms: 24.1686
+      type: 'test'
+      ...
+    # Subtest: Existing grant expiry cannot be silently extended; inactive grant cannot resurrect
+    ok 7 - Existing grant expiry cannot be silently extended; inactive grant cannot resurrect
+      ---
+      duration_ms: 30.9326
+      type: 'test'
+      ...
+# [permission-admin] { action: 'revoke', actorId: '1', grantId: '1', userId: '2' }
+    # Subtest: Revoke is a soft revocation of only that grant; idempotent and effective catalog changes immediately
+    ok 8 - Revoke is a soft revocation of only that grant; idempotent and effective catalog changes immediately
+      ---
+      duration_ms: 17.4555
+      type: 'test'
+      ...
+# [permission-admin] {
+#   action: 'grant',
+#   actorId: '1',
+#   grantId: '2',
+#   userId: '2',
+#   permission: 'asset.qr.read',
+#   scope: 'LOCATION'
+# }
+    # Subtest: Explicit regrant creates a new row and preserves revoked history
+    ok 9 - Explicit regrant creates a new row and preserves revoked history
+      ---
+      duration_ms: 22.9236
+      type: 'test'
+      ...
+    # Subtest: Disabled permission is rejected without reactivation
+    ok 10 - Disabled permission is rejected without reactivation
+      ---
+      duration_ms: 12.0234
+      type: 'test'
+      ...
+    # Subtest: Revoked administrator loses access on the very next request
+    ok 11 - Revoked administrator loses access on the very next request
+      ---
+      duration_ms: 6.6375
+      type: 'test'
+      ...
+    1..11
+ok 10 - Permission administration against isolated PostgreSQL: authorization, ceiling, scopes, idempotence and revocation
+  ---
+  duration_ms: 2772.7371
+  type: 'test'
+  ...
+1..10
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3618.1824

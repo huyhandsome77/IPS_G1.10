@@ -1,5 +1,5 @@
 # TÀI LIỆU KỸ THUẬT ĐẶC TẢ CHI TIẾT ASSET APIS (ASSET API REFERENCE)
-## Dự án: Asset Management System (`IPS_G1.10`) — FR-01 & Danh mục (Cập nhật G1GO-72)
+## Dự án: Hệ thống quản lý tài sản (`IPS_G1.10`) — FR-01 và danh mục
 **Phiên bản:** 2.0.0 — Supabase Bearer Auth, RBAC Permission Contract & Data Scope
 
 > [!IMPORTANT]

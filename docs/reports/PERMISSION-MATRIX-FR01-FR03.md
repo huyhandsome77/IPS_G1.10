@@ -1,5 +1,7 @@
 # Đặc tả vai trò và ma trận phân quyền
 
+> Bổ sung theo yêu cầu người dùng 17/12/2026 (G1GO-90 BA-01): quản lý metadata/xem/tải/in/in lại QR cần `asset.read` **và** `asset.qr.read`, giao hai scope. Chỉ NVQLTS/ASSET_MANAGER được phép cấp QR permission theo scope quản lý (bao gồm tài sản trực tiếp phụ trách theo phạm vi NVQLTS hiện có); NVKT/NPT/NQL/ADMIN không có ceiling này. ADMIN kiêm NVQLTS chỉ dùng edge NVQLTS hợp lệ. Resolve QR giữ `asset.read` cho bốn vai trò nghiệp vụ. Không cấp tự động theo vai trò, không đổi ma trận FR-01/02/03 bên dưới, không thêm `asset.qr.print`; chưa tự ghi BA_APPROVED/FE_APPROVED. Đặc tả chi tiết: [ASSET-QR-API.md#phan-quyen](../api/ASSET-QR-API.md#phan-quyen).
+
 ## I. Vai trò và quyền hạn
 
 ### 01. Nhân viên quản lý tài sản (NVQLTS)

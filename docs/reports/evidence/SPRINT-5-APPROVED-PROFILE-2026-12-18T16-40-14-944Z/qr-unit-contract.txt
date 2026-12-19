@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: QR OpenAPI declares exactly three authenticated read routes, numeric IDs, fixed image options and binary responses
+ok 1 - QR OpenAPI declares exactly three authenticated read routes, numeric IDs, fixed image options and binary responses
+  ---
+  duration_ms: 2.9424
+  type: 'test'
+  ...
+# Subtest: QR Postman positive/negative coverage and script syntax are valid; environment contains no credentials
+ok 2 - QR Postman positive/negative coverage and script syntax are valid; environment contains no credentials
+  ---
+  duration_ms: 2.0425
+  type: 'test'
+  ...
+# Subtest: QR UUID v4, HTTPS origin, canonical URL and numeric route ID validation
+ok 3 - QR UUID v4, HTTPS origin, canonical URL and numeric route ID validation
+  ---
+  duration_ms: 12.6441
+  type: 'test'
+  ...
+# Subtest: QR query defaults, exact enums, duplicates, unknown fields and client QR fields rejected
+ok 4 - QR query defaults, exact enums, duplicates, unknown fields and client QR fields rejected
+  ---
+  duration_ms: 6.6901
+  type: 'test'
+  ...
+# Subtest: PNG is 512px and encodes the official URL with Q correction and four module quiet zone
+ok 5 - PNG is 512px and encodes the official URL with Q correction and four module quiet zone
+  ---
+  duration_ms: 75.4968
+  type: 'test'
+  ...
+# Subtest: Generator failures are sanitized; filenames reject CRLF, quotes and unsafe characters
+ok 6 - Generator failures are sanitized; filenames reject CRLF, quotes and unsafe characters
+  ---
+  duration_ms: 0.954
+  type: 'test'
+  ...
+# Subtest: Database error mapping distinguishes asset_id, token and transaction conflicts
+ok 7 - Database error mapping distinguishes asset_id, token and transaction conflicts
+  ---
+  duration_ms: 0.8517
+  type: 'test'
+  ...
+# Subtest: Repository requires branded authorization and filters scope + soft deletion in both lookups
+ok 8 - Repository requires branded authorization and filters scope + soft deletion in both lookups
+  ---
+  duration_ms: 0.6121
+  type: 'test'
+  ...
+# Subtest: Service uses existing scoped asset lookup, never creates missing QR and resolves minimal identifiers
+ok 9 - Service uses existing scoped asset lookup, never creates missing QR and resolves minimal identifiers
+  ---
+  duration_ms: 0.6213
+  type: 'test'
+  ...
+# Subtest: Controller authentication, authorization, error envelope, private headers and binary image disposition
+ok 10 - Controller authentication, authorization, error envelope, private headers and binary image disposition
+  ---
+  duration_ms: 11.0784
+  type: 'test'
+  ...
+# Subtest: Backfill defaults to dry-run, requires approved exact target for writes, rejects unsafe arguments
+ok 11 - Backfill defaults to dry-run, requires approved exact target for writes, rejects unsafe arguments
+  ---
+  duration_ms: 1.4592
+  type: 'test'
+  ...
+# Subtest: Migration \#9 chain preflight requires completed history and matching checksums
+ok 12 - Migration \#9 chain preflight requires completed history and matching checksums
+  ---
+  duration_ms: 6.5888
+  type: 'test'
+  ...
+# Subtest: Backfill dry-run performs no inserts and reports bounded batch errors
+ok 13 - Backfill dry-run performs no inserts and reports bounded batch errors
+  ---
+  duration_ms: 0.9324
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1397.5294

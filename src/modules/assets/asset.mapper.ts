@@ -4,6 +4,7 @@ import type {
 } from "./asset.types";
 
 export interface CompleteAssetEntity {
+  qrMetadata?: import("../asset-qr/qr.types").QrMetadata;
   id: bigint;
   assetCode: string;
   assetName: string;

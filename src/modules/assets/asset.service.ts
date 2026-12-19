@@ -1,4 +1,6 @@
 import { Prisma } from "@prisma/client";
+import { assertQrReadAuthorization, type QrReadAuthorization } from "../asset-qr/qr.policy";
+import { mapQrDatabaseError } from "../asset-qr/qr.repository";
 import {
   BadRequestError,
   ConflictError,
@@ -199,9 +201,13 @@ export class AssetService {
   async createAsset(
     dto: ValidatedCreateAssetDto,
     userId: bigint,
-    authorization: ProfileWriteAuthorization
+    authorization: ProfileWriteAuthorization,
+    qrReadAuthorization?: QrReadAuthorization
   ): Promise<AssetResponseDto> {
     assertProfileWriteAuthorization(authorization, "asset.create", userId);
+    // Metadata mapping/configuration stays inside the creation transaction and
+    // runs only when both current permissions/scopes cover the new asset.
+    if (qrReadAuthorization) assertQrReadAuthorization(qrReadAuthorization, userId);
     const modelId = BigInt(dto.modelId);
 
     // 1. Verify Model, Category, and Spec Definitions exist and are active
@@ -325,10 +331,13 @@ export class AssetService {
           dto,
           userId,
           normalizedSpecs,
-          authorization
+          authorization,
+          qrReadAuthorization
         );
 
-      return mapAssetEntityToDto(completeAsset);
+      const result = mapAssetEntityToDto(completeAsset);
+      if (completeAsset.qrMetadata) result.qr = completeAsset.qrMetadata;
+      return result;
     } catch (error) {
       // Handle race condition on unique constraints
       if (
@@ -353,7 +362,7 @@ export class AssetService {
         }
       }
 
-      throw error;
+      throw mapQrDatabaseError(error);
     }
   }
 

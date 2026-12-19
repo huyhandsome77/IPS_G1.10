@@ -1,0 +1,372 @@
+{
+  "startedAt": "2026-12-18T11:36:17.240Z",
+  "collection": "postman/Asset-QR-Sprint5-API.postman_collection.json",
+  "collectionHash": "551d16bad8c66c4232a8cf7ae2e9b0b4b2fd7c724fdb91c99341f877b5e9e0c6",
+  "newman": "6.2.3",
+  "status": "PASS",
+  "isolation": {
+    "database": "127.0.0.1:54324/ips_sprint3_test",
+    "runtimeRole": "ips_app_runtime_v1",
+    "realBackend": true,
+    "auth": "local Supabase-compatible password/JWKS/getUser fixture; real signed JWT verification",
+    "demoCredentialsUsed": false,
+    "sharedDatabaseWrites": false
+  },
+  "localProfile": {
+    "pass": true,
+    "policyCount": 52,
+    "approved": false
+  },
+  "runtime": {
+    "role": "ips_app_runtime_v1",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "owns_assets": false
+  },
+  "cases": [
+    {
+      "name": "QR-01: POST | Tạo hồ sơ tài sản và tự động cấp mã QR",
+      "method": "POST",
+      "url": "{{baseUrl}}/api/assets",
+      "expected": 201,
+      "actual": 201,
+      "status": "PASS",
+      "assertions": 4,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-02: GET | Lấy thông tin mã QR tài sản",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+      "expected": 200,
+      "actual": 200,
+      "status": "PASS",
+      "assertions": 4,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-03: GET | Xem ảnh mã QR tài sản dạng PNG",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image",
+      "expected": 200,
+      "actual": 200,
+      "status": "PASS",
+      "assertions": 4,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-04: GET | Tải ảnh mã QR tài sản dạng SVG",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg&download=true",
+      "expected": 200,
+      "actual": 200,
+      "status": "PASS",
+      "assertions": 4,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-05: GET | Tra cứu tài sản bằng mã QR",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/qr/{{qrToken}}",
+      "expected": 200,
+      "actual": 200,
+      "status": "PASS",
+      "assertions": 4,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-06: GET | In lại ảnh PNG giữ nguyên định danh",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?download=true",
+      "expected": 200,
+      "actual": 200,
+      "status": "PASS",
+      "assertions": 4,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-07: GET | UUID không hợp lệ",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/qr/not-a-uuid",
+      "expected": 400,
+      "actual": 400,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-08: GET | Từ chối dùng mã tài sản thay ID số",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/TS000101/qr",
+      "expected": 400,
+      "actual": 400,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-09: GET | Định dạng ảnh không hỗ trợ",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=jpg",
+      "expected": 400,
+      "actual": 400,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-10: GET | Từ chối tham số kích thước tùy ý",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?size=1024",
+      "expected": 400,
+      "actual": 400,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-11: GET | Từ chối tham số truy vấn trùng lặp",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=png&format=svg",
+      "expected": 400,
+      "actual": 400,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-12: GET | Chưa xác thực",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/qr/{{qrToken}}",
+      "expected": 401,
+      "actual": 401,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-13: GET | Từ chối ADMIN không có quyền nghiệp vụ",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+      "expected": 403,
+      "actual": 403,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-14: GET | Ẩn tài sản ngoài phạm vi",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/qr/{{qrToken}}",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-15: GET | Ẩn UUID không tồn tại",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/qr/00000000-0000-4000-8000-000000000000",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-16: GET | Tài sản không tồn tại",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/9223372036854775807/qr",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-17: GET | Tài sản cũ chưa có mã QR",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{legacyAssetWithoutQrId}}/qr",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-18: GET | Tài sản đã xóa mềm",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{softDeletedAssetId}}/qr",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-19: POST | Từ chối mã QR do người gọi tự gửi",
+      "method": "POST",
+      "url": "{{baseUrl}}/api/assets",
+      "expected": 400,
+      "actual": 400,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-20: GET | Chỉ có quyền đọc hồ sơ: lấy thông tin mã QR",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+      "expected": 403,
+      "actual": 403,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-21: GET | Chỉ có quyền đọc hồ sơ: xem ảnh SVG",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg",
+      "expected": 403,
+      "actual": 403,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-22: GET | Chỉ có quyền mã QR: lấy thông tin mã QR",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+      "expected": 403,
+      "actual": 403,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-23: GET | Chỉ có quyền mã QR: xem ảnh SVG",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg",
+      "expected": 403,
+      "actual": 403,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-24: GET | Ngoài phạm vi quyền mã QR: lấy thông tin",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-25: GET | Ngoài phạm vi quyền mã QR: xem ảnh SVG",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-26: GET | Hai phạm vi không giao nhau: lấy thông tin",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-27: GET | Hai phạm vi không giao nhau: xem ảnh SVG",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/assets/{{assetId}}/qr/image?format=svg",
+      "expected": 404,
+      "actual": 404,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-28: GET | Tra cứu với asset.read, không có quyền xem mã QR",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/qr/{{qrToken}}",
+      "expected": 200,
+      "actual": 200,
+      "status": "PASS",
+      "assertions": 3,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-29: POST | Tạo tài sản có asset.read, không có quyền xem mã QR",
+      "method": "POST",
+      "url": "{{baseUrl}}/api/assets",
+      "expected": 201,
+      "actual": 201,
+      "status": "PASS",
+      "assertions": 4,
+      "failedAssertions": 0
+    },
+    {
+      "name": "QR-30: POST | Tạo tài sản ngoài phạm vi quyền mã QR",
+      "method": "POST",
+      "url": "{{baseUrl}}/api/assets",
+      "expected": 201,
+      "actual": 201,
+      "status": "PASS",
+      "assertions": 4,
+      "failedAssertions": 0
+    }
+  ],
+  "failures": [],
+  "stats": {
+    "cases": 30,
+    "pass": 30,
+    "fail": 0,
+    "skip": 0,
+    "assertions": {
+      "total": 98,
+      "pending": 0,
+      "failed": 0
+    },
+    "requestsIncludingAutoLogin": 39
+  },
+  "autoLogin": {
+    "enabled": true,
+    "localAccounts": 9,
+    "callsByProfile": {
+      "default": 1,
+      "admin": 1,
+      "outsideScope": 1,
+      "assetReadOnly": 1,
+      "qrOnly": 1,
+      "qrScopeOutside": 1,
+      "disjointScope": 1,
+      "createReadOnly": 1,
+      "createQrScoped": 1
+    }
+  },
+  "databaseChecks": {
+    "primaryUuidUnchangedAfterReadsAndReprint": true,
+    "oneQrPerPrimaryAsset": true,
+    "legacyGetDidNotCreateQr": true,
+    "softDeletedQrUuidPreserved": true,
+    "fixtureMarker": "QR-266b0234",
+    "allThreeCreatedAssetsHaveQr": true
+  },
+  "localPostgresStopped": true,
+  "preservation": {
+    "filesCompared": 562,
+    "changed": [],
+    "sourceAndUserEnvironmentUnchanged": true
+  },
+  "finishedAt": "2026-12-18T11:36:30.631Z",
+  "warnings": []
+}

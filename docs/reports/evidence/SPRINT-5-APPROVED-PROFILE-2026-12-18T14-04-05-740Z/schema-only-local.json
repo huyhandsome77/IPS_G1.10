@@ -1,0 +1,1531 @@
+{
+  "pass": true,
+  "existingState": {
+    "security": {
+      "session": {
+        "role": "qr_admin"
+      },
+      "tables": [
+        {
+          "table_name": "asset_categories",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_histories",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_models",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "assets",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "departments",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "locations",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "manufacturers",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "permissions",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "role_permissions",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "roles",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "user_roles",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        },
+        {
+          "table_name": "users",
+          "owner": "qr_admin",
+          "rls": true,
+          "force_rls": false
+        }
+      ],
+      "policies": [
+        {
+          "tablename": "assets",
+          "policyname": "legacy_policy",
+          "permissive": "PERMISSIVE",
+          "roles": "{authenticated}",
+          "cmd": "SELECT",
+          "qual": "false",
+          "with_check": null
+        }
+      ],
+      "tableGrants": [
+        {
+          "table_name": "asset_categories",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_categories",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_histories",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_models",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_spec_definitions",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_specifications",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transaction_items",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "asset_transactions",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "authenticated",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "assets",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "departments",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "locations",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "manufacturers",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permission_scope_grants",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "role_permissions",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "roles",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "user_roles",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "qr_admin",
+          "privilege_type": "DELETE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "qr_admin",
+          "privilege_type": "INSERT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "qr_admin",
+          "privilege_type": "MAINTAIN",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "qr_admin",
+          "privilege_type": "REFERENCES",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "qr_admin",
+          "privilege_type": "TRIGGER",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "qr_admin",
+          "privilege_type": "TRUNCATE",
+          "is_grantable": false
+        },
+        {
+          "table_name": "users",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        }
+      ],
+      "columnGrants": [],
+      "sequences": [
+        {
+          "relname": "asset_categories_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_histories_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_models_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_spec_definitions_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_specifications_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transaction_items_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "asset_transactions_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "assets_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "departments_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "locations_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "manufacturers_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permission_scope_grants_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "permissions_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "role_permissions_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "roles_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "SELECT",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "UPDATE",
+          "is_grantable": false
+        },
+        {
+          "relname": "user_roles_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "relname": "users_id_seq",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        }
+      ],
+      "functions": [
+        {
+          "proname": "check_asset_movement_pending_header",
+          "arguments": "",
+          "owner": "qr_admin",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "PUBLIC",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_header",
+          "arguments": "",
+          "owner": "qr_admin",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "qr_admin",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_item",
+          "arguments": "",
+          "owner": "qr_admin",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "PUBLIC",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        },
+        {
+          "proname": "check_asset_movement_pending_item",
+          "arguments": "",
+          "owner": "qr_admin",
+          "security_definer": false,
+          "proconfig": [
+            "search_path=pg_catalog, public"
+          ],
+          "grantee": "qr_admin",
+          "privilege_type": "EXECUTE",
+          "is_grantable": false
+        }
+      ],
+      "roles": [
+        {
+          "rolname": "anon",
+          "rolsuper": false,
+          "rolinherit": true,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": false,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "authenticated",
+          "rolsuper": false,
+          "rolinherit": true,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": false,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "ips_app_runtime_v1",
+          "rolsuper": false,
+          "rolinherit": false,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": true,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "ips_migration_login_v1",
+          "rolsuper": false,
+          "rolinherit": true,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": false,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "ips_migration_owner_v1",
+          "rolsuper": false,
+          "rolinherit": false,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": false,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "ips_qr_backfill_v1",
+          "rolsuper": false,
+          "rolinherit": false,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": true,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "ips_security_provisioner_v1",
+          "rolsuper": false,
+          "rolinherit": false,
+          "rolcreaterole": false,
+          "rolcreatedb": false,
+          "rolcanlogin": true,
+          "rolbypassrls": false,
+          "rolreplication": false
+        },
+        {
+          "rolname": "qr_admin",
+          "rolsuper": true,
+          "rolinherit": true,
+          "rolcreaterole": true,
+          "rolcreatedb": true,
+          "rolcanlogin": true,
+          "rolbypassrls": true,
+          "rolreplication": true
+        }
+      ],
+      "memberships": [
+        {
+          "granted_role": "ips_migration_owner_v1",
+          "member_role": "ips_migration_login_v1",
+          "admin_option": false
+        }
+      ],
+      "schemaGrants": [
+        {
+          "schema_name": "auth",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "auth",
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "PUBLIC",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "pg_database_owner",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "schema_name": "public",
+          "owner": "pg_database_owner",
+          "grantee": "pg_database_owner",
+          "privilege_type": "USAGE",
+          "is_grantable": false
+        }
+      ],
+      "databaseGrants": [
+        {
+          "owner": "qr_admin",
+          "grantee": "PUBLIC",
+          "privilege_type": "CONNECT",
+          "is_grantable": false
+        },
+        {
+          "owner": "qr_admin",
+          "grantee": "PUBLIC",
+          "privilege_type": "TEMPORARY",
+          "is_grantable": false
+        },
+        {
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "CONNECT",
+          "is_grantable": false
+        },
+        {
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "CREATE",
+          "is_grantable": false
+        },
+        {
+          "owner": "qr_admin",
+          "grantee": "qr_admin",
+          "privilege_type": "TEMPORARY",
+          "is_grantable": false
+        }
+      ],
+      "defaultPrivileges": []
+    },
+    "data": [
+      {
+        "table": "asset_categories",
+        "count": "1",
+        "sha256": "1ab0e6b1355348d61145a2395b4951c97a485a1ad735c738d028689416752410"
+      },
+      {
+        "table": "asset_histories",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "asset_models",
+        "count": "1",
+        "sha256": "f953f72051f2c1e104ff6ba021a34aa7d2d1e11e77ff0b18949305d944ca593c"
+      },
+      {
+        "table": "asset_spec_definitions",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "asset_specifications",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "asset_transaction_items",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "asset_transactions",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "assets",
+        "count": "1",
+        "sha256": "226b52984aa78bca483c19885fe7827931a132eeaff6a8f953d6d88f187c8691"
+      },
+      {
+        "table": "departments",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "locations",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "manufacturers",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "permission_scope_grants",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "permissions",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "role_permissions",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "roles",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "user_roles",
+        "count": "0",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "table": "users",
+        "count": "1",
+        "sha256": "0563e3517f497a9582c287cb76a2576e66048c8fcd09372b0c347fe77babcda3"
+      }
+    ],
+    "sequences": [
+      {
+        "name": "asset_categories_id_seq",
+        "last_value": "1",
+        "is_called": true
+      },
+      {
+        "name": "asset_histories_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "asset_models_id_seq",
+        "last_value": "1",
+        "is_called": true
+      },
+      {
+        "name": "asset_spec_definitions_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "asset_specifications_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "asset_transaction_items_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "asset_transactions_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "assets_id_seq",
+        "last_value": "1",
+        "is_called": true
+      },
+      {
+        "name": "departments_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "locations_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "manufacturers_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "permission_scope_grants_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "permissions_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "role_permissions_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "roles_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "user_roles_id_seq",
+        "last_value": "1",
+        "is_called": false
+      },
+      {
+        "name": "users_id_seq",
+        "last_value": "1",
+        "is_called": true
+      }
+    ]
+  },
+  "logs": [
+    "Read-only preflight passed: QR migration pending.",
+    "Read-only preflight passed: QR migration pending.",
+    "Schema-only verification passed: existing 17 tables, data, sequences and security unchanged; QR table empty; PUBLIC/anon/authenticated denied.",
+    "QR migration applied. Runtime provisioning and approved backfill are separate steps."
+  ],
+  "sharedWrites": false
+}
