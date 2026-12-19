@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "reviewedAt": "2026-12-19T13:39:18.281Z",
+  "localAcceptance": "NOTIFICATION_BACKEND_COMPLETE_READY_FOR_HANDOVER",
+  "gitReadinessProposal": "NOTIFICATION_READY_FOR_GIT_COMMIT",
+  "productionReady": false,
+  "scope": "Compact review summary; raw logs/reports remain outside Git unchanged. See NOTIFICATION-EVIDENCE-INDEX.md.",
+  "runtimeVersions": {
+    "node": "v22.23.4",
+    "prisma": "6.19.3",
+    "next": "16.4.6",
+    "postgres": "17.12 isolated local"
+  },
+  "gp01": {
+    "status": "RESOLVED_LOCALLY",
+    "file": "scripts/inspect-database-security-profile.mjs",
+    "change": "Ownership probe main(): applicationTables -> APPLICATION_TABLES; one reference only; helper/guards unchanged",
+    "before": {
+      "name": "gp01-before",
+      "command": "node --test --test-reporter=tap tests/notifications/security-inspection-cli.test.mjs",
+      "started": "2026-12-19T13:30:10.779Z",
+      "finished": "2026-12-19T13:30:12.095Z",
+      "exitCode": 1,
+      "error": null,
+      "tests": 4,
+      "pass": 2,
+      "fail": 2,
+      "skipped": 0
+    },
+    "after": {
+      "name": "gp01-after",
+      "command": "node --test --test-reporter=tap tests/notifications/security-inspection-cli.test.mjs",
+      "started": "2026-12-19T13:30:17.323Z",
+      "finished": "2026-12-19T13:30:18.233Z",
+      "exitCode": 0,
+      "error": null,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0
+    },
+    "mockedDatabase": true,
+    "connectionOpenedByFocusedTest": false
+  },
+  "newChecks": [
+    {
+      "name": "gp01-after",
+      "command": "node --test --test-reporter=tap tests/notifications/security-inspection-cli.test.mjs",
+      "started": "2026-12-19T13:30:17.323Z",
+      "finished": "2026-12-19T13:30:18.233Z",
+      "exitCode": 0,
+      "error": null,
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "notification-schema-security",
+      "command": "node --test --test-reporter=tap --test-concurrency=1 tests/notifications/schema.test.mjs tests/notifications/postgres.test.mjs",
+      "started": "2026-12-19T13:30:48.411Z",
+      "finished": "2026-12-19T13:31:18.190Z",
+      "exitCode": 0,
+      "error": null,
+      "tests": 43,
+      "pass": 43,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "name": "focused-eslint",
+      "command": "node node_modules/eslint/bin/eslint.js scripts/inspect-database-security-profile.mjs tests/notifications/security-inspection-cli.test.mjs",
+      "started": "2026-12-19T13:34:10.242Z",
+      "finished": "2026-12-19T13:34:56.252Z",
+      "exitCode": 0,
+      "error": null
+    },
+    {
+      "name": "postman-sync",
+      "command": "node scripts/sync-postman.mjs --check",
+      "started": "2026-12-19T13:34:56.253Z",
+      "finished": "2026-12-19T13:34:56.916Z",
+      "exitCode": 0,
+      "error": null
+    }
+  ],
+  "javascript": {
+    "syntaxFiles": 62,
+    "noUndefFiles": 62,
+    "syntaxFailures": 0,
+    "noUndefFindings": 0,
+    "postmanPmGlobal": "readonly only for Postman script"
+  },
+  "historical": {
+    "freshRuntimeExecutionInThisCleanup": false,
+    "registry": {
+      "archiveRelativePath": "docs/reports/evidence/NOTIFICATION-STEP-07.2/regression/test-runs.json",
+      "sha256": "88db1b79f5d20b754f47ed81d35c35ac184b120df32ae413c68e053a426d54db"
+    },
+    "notificationMandatory": [
+      {
+        "name": "notification-core-unit",
+        "command": "node --test --test-reporter=tap --test-concurrency=1 tests/notifications/core.unit.test.mjs tests/notifications/movement-core-compatibility.test.mjs tests/notifications/movement-core.unit.test.mjs",
+        "started": "2026-12-19T12:39:26.476Z",
+        "finished": "2026-12-19T12:39:28.913Z",
+        "exitCode": 0,
+        "error": null,
+        "tests": 45,
+        "pass": 45,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "name": "notification-core-pg",
+        "command": "node --test --test-reporter=tap --test-concurrency=1 tests/notifications/core.postgres.test.mjs tests/notifications/movement-core.postgres.test.mjs",
+        "started": "2026-12-19T12:39:28.915Z",
+        "finished": "2026-12-19T12:39:45.327Z",
+        "exitCode": 0,
+        "error": null,
+        "tests": 47,
+        "pass": 47,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "name": "allocation-notification",
+        "command": "node --test --test-reporter=tap --test-concurrency=1 tests/notifications/allocation-hooks.unit.test.mjs tests/notifications/allocation-integration.test.mjs tests/notifications/allocation-concurrency.test.mjs tests/notifications/allocation-http.test.mjs",
+        "started": "2026-12-19T12:39:45.328Z",
+        "finished": "2026-12-19T12:40:22.691Z",
+        "exitCode": 0,
+        "error": null,
+        "tests": 47,
+        "pass": 47,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "name": "movement-notification",
+        "command": "node --test --test-reporter=tap --test-concurrency=1 tests/notifications/movement-hooks.unit.test.mjs tests/notifications/movement-integration.test.mjs tests/notifications/movement-parity.test.mjs tests/notifications/movement-concurrency.test.mjs tests/notifications/movement-http.test.mjs",
+        "started": "2026-12-19T12:40:22.692Z",
+        "finished": "2026-12-19T12:41:17.746Z",
+        "exitCode": 0,
+        "error": null,
+        "tests": 63,
+        "pass": 63,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "name": "notification-api",
+        "command": "node --test --test-reporter=tap --test-concurrency=1 tests/notifications/api.unit.test.mjs tests/notifications/api.http.test.mjs",
+        "started": "2026-12-19T12:41:17.747Z",
+        "finished": "2026-12-19T12:41:41.997Z",
+        "exitCode": 0,
+        "error": null,
+        "tests": 37,
+        "pass": 37,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "name": "notification-schema",
+        "command": "node --test --test-reporter=tap --test-concurrency=1 tests/notifications/schema.test.mjs tests/notifications/postgres.test.mjs",
+        "started": "2026-12-19T12:41:41.998Z",
+        "finished": "2026-12-19T12:41:59.144Z",
+        "exitCode": 0,
+        "error": null,
+        "tests": 43,
+        "pass": 43,
+        "fail": 0,
+        "skipped": 0
+      }
+    ],
+    "notificationTotal": {
+      "pass": 282,
+      "fail": 0,
+      "skipped": 0
+    },
+    "backendAuthorization": {
+      "pass": 56,
+      "fail": 0,
+      "skipped": 0
+    },
+    "fullQr": {
+      "pass": 94,
+      "fail": 0,
+      "skipped": 0,
+      "source": "STEP07 historical evidence; not rerun here"
+    },
+    "step07AllGroups": {
+      "pass": 839,
+      "fail": 9,
+      "skipped": 1
+    },
+    "step072AllGroups": {
+      "pass": 362,
+      "fail": 9,
+      "skipped": 0
+    },
+    "build": "STEP07 PASS; historical, not rerun",
+    "fullRepositoryLint": "STEP07 FAIL: 3 Frontend errors / 1 warning; unchanged"
+  },
+  "currentIsolatedDbVerification": {
+    "host": "127.0.0.1",
+    "port": 52288,
+    "exactDataDirectoryVerified": true,
+    "reusedOwnedCluster": true,
+    "remainingTestDatabases": 0,
+    "remainingOtherClients": 0,
+    "roleNamesUnchanged": true,
+    "newIdentityCreated": false,
+    "ownedClusterStopped": true,
+    "pgCtlExitCode": 0,
+    "sharedAccess": false,
+    "profileDefinitionsChanged": false
+  },
+  "knownIssues": {
+    "permissionAdminIsolated": {
+      "pass": 5,
+      "fail": 9,
+      "status": "UNRESOLVED_NOT_RERUN"
+    },
+    "dedicatedClient": "DEFERRED_TO_DEP-01",
+    "liveGrantRevoke": "CANCELLED_NOT_EXECUTED",
+    "frontendAndLegacyCoverage": "UNCHANGED_SEPARATE_TASKS",
+    "SEC03": "BLOCKED",
+    "DEP01": "BLOCKED",
+    "DB03": "BLOCKED",
+    "fullOpenApi31MetaSchema": "NOT_RUN; existing tooling gap"
+  },
+  "notClaimed": [
+    "Full repository green",
+    "New full QR/production build/audit run",
+    "Newman or Supabase E2E",
+    "Frontend integration",
+    "Production/shared deployment approval"
+  ],
+  "proposedCommitFiles": 106,
+  "finalManifest": {
+    "before": 531,
+    "after": 106,
+    "c7Before": 436,
+    "c7After": 10,
+    "excludedPriorCandidates": 428,
+    "localOnlyPendingPaths": 429
+  },
+  "commitChecks": {
+    "gitDiffCheckExitCode": 0,
+    "cloneVisibleMarkdownLinks": {
+      "checked": 128,
+      "missing": []
+    },
+    "relativeCodeDependencies": {
+      "checked": 361,
+      "missing": []
+    },
+    "exactProposedSecretPatternReview": {
+      "files": 106,
+      "matches": 51,
+      "unresolved": 0,
+      "classificationCounts": {
+        "NEGATIVE_LOOPBACK_FIXTURE": 1,
+        "DOCUMENTATION_PLACEHOLDER": 1,
+        "ENVIRONMENT_KEY_MAPPING": 20,
+        "OFFLINE_MOCK_FIXTURE": 29
+      },
+      "limitation": "Basic pattern and fixture review; not GitGuardian/full-history/entropy certification"
+    },
+    "noStageOrGitMutation": true
+  }
+}
