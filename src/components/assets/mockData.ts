@@ -47,10 +47,11 @@ export type Asset = {
 
 export const conditionLabels: Record<Condition, string> = {
   UNKNOWN: "Chưa đánh giá",
-  GOOD: "Tốt",
-  DEGRADED: "Xuống cấp",
+  GOOD: "Bình thường",
+  DEGRADED: "Cần kiểm tra",
   BROKEN: "Hư hỏng",
 };
+
 
 export const lifecycleLabels: Record<Lifecycle, string> = {
   IN_STOCK: "Chưa phân bổ",

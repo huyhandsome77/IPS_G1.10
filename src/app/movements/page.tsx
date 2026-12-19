@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import AssetLayout from "@/components/assets/AssetLayout";
+import Pagination from "@/components/common/Pagination";
 import MovementDocumentsTab from "@/components/movements/MovementDocumentsTab";
 import { fetchAssetsList } from "@/lib/api/assets";
 import {
@@ -67,17 +68,21 @@ const fieldClass =
 function MovementsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+
   const initialTab: TabType =
-    searchParams.get("tab") === "documents" ? "documents" : "assets";
+    searchParams.get("tab") === "documents"
+      ? "documents"
+      : "assets";
 
   const [tab, setTab] = useState<TabType>(initialTab);
   const [assets, setAssets] = useState<UIAsset[]>([]);
-  const [transferEligibleIds, setTransferEligibleIds] = useState<Set<string>>(
-    () => new Set()
-  );
-  const [recoveryEligibleIds, setRecoveryEligibleIds] = useState<Set<string>>(
-    () => new Set()
-  );
+
+  const [transferEligibleIds, setTransferEligibleIds] =
+    useState<Set<string>>(() => new Set());
+
+  const [recoveryEligibleIds, setRecoveryEligibleIds] =
+    useState<Set<string>>(() => new Set());
+
   const [relocateLocations, setRelocateLocations] = useState<
     ApiOptionLocation[]
   >([]);
@@ -87,21 +92,26 @@ function MovementsContent() {
   const [reloadKey, setReloadKey] = useState(0);
   const [toast, setToast] = useState("");
 
-  // Filters
   const [keyword, setKeyword] = useState("");
-  const [movementFilter, setMovementFilter] = useState<MovementFilter>("");
+  const [movementFilter, setMovementFilter] =
+    useState<MovementFilter>("");
   const [category, setCategory] = useState("");
   const [department, setDepartment] = useState("");
   const [location, setLocation] = useState("");
   const [page, setPage] = useState(1);
 
-  // Relocate modal state
-  const [relocateAsset, setRelocateAsset] = useState<UIAsset | null>(null);
-  const [targetLocationId, setTargetLocationId] = useState("");
-  const [relocateReason, setRelocateReason] = useState("");
-  const [relocateConfirmed, setRelocateConfirmed] = useState(false);
-  const [relocateError, setRelocateError] = useState("");
-  const [isRelocating, setIsRelocating] = useState(false);
+  const [relocateAsset, setRelocateAsset] =
+    useState<UIAsset | null>(null);
+  const [targetLocationId, setTargetLocationId] =
+    useState("");
+  const [relocateReason, setRelocateReason] =
+    useState("");
+  const [relocateConfirmed, setRelocateConfirmed] =
+    useState(false);
+  const [relocateError, setRelocateError] =
+    useState("");
+  const [isRelocating, setIsRelocating] =
+    useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -109,18 +119,23 @@ function MovementsContent() {
     async function loadAll() {
       setLoading(true);
       setError("");
+
       try {
-        const [assetsRes, transferEligRes, recoveryEligRes, locOptionsRes] =
-          await Promise.allSettled([
-            fetchAssetsList(),
-            fetchEligibleForTransfer({ limit: 100 }),
-            fetchEligibleForRecovery({ limit: 100 }),
-            fetchMovementOptions<ApiOptionLocation>(
-              "LOCATION_CHANGE",
-              "locations",
-              { limit: 50 }
-            ),
-          ]);
+        const [
+          assetsRes,
+          transferEligRes,
+          recoveryEligRes,
+          locOptionsRes,
+        ] = await Promise.allSettled([
+          fetchAssetsList(),
+          fetchEligibleForTransfer({ limit: 100 }),
+          fetchEligibleForRecovery({ limit: 100 }),
+          fetchMovementOptions<ApiOptionLocation>(
+            "LOCATION_CHANGE",
+            "locations",
+            { limit: 50 }
+          ),
+        ]);
 
         if (!mounted) return;
 
@@ -132,30 +147,40 @@ function MovementsContent() {
 
         if (transferEligRes.status === "fulfilled") {
           setTransferEligibleIds(
-            new Set(transferEligRes.value.data.map((a) => a.id))
+            new Set(
+              transferEligRes.value.data.map((a) => a.id)
+            )
           );
         }
+
         if (recoveryEligRes.status === "fulfilled") {
           setRecoveryEligibleIds(
-            new Set(recoveryEligRes.value.data.map((a) => a.id))
+            new Set(
+              recoveryEligRes.value.data.map((a) => a.id)
+            )
           );
         }
+
         if (locOptionsRes.status === "fulfilled") {
           setRelocateLocations(locOptionsRes.value);
         }
       } catch (err) {
         if (!mounted) return;
+
         setError(
           err instanceof Error
             ? err.message
             : "Không thể tải danh sách tài sản biến động."
         );
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     }
 
     void loadAll();
+
     return () => {
       mounted = false;
     };
@@ -163,14 +188,23 @@ function MovementsContent() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(""), 5000);
-    return () => window.clearTimeout(t);
+
+    const timer = window.setTimeout(
+      () => setToast(""),
+      5000
+    );
+
+    return () => window.clearTimeout(timer);
   }, [toast]);
 
   const categories = useMemo(
     () =>
       Array.from(
-        new Set(assets.map((a) => a.category_name).filter(Boolean))
+        new Set(
+          assets
+            .map((a) => a.category_name)
+            .filter(Boolean)
+        )
       ).sort(),
     [assets]
   );
@@ -181,7 +215,9 @@ function MovementsContent() {
         new Set(
           assets
             .map((a) => a.department_name)
-            .filter((v): v is string => Boolean(v))
+            .filter(
+              (v): v is string => Boolean(v)
+            )
         )
       ).sort(),
     [assets]
@@ -193,7 +229,9 @@ function MovementsContent() {
         new Set(
           assets
             .map((a) => a.location_name)
-            .filter((v): v is string => Boolean(v))
+            .filter(
+              (v): v is string => Boolean(v)
+            )
         )
       ).sort(),
     [assets]
@@ -216,33 +254,64 @@ function MovementsContent() {
   function canRelocate(asset: UIAsset) {
     return (
       hasPermission("asset.relocation.create") &&
-      (asset.lifecycle_status === "IN_STOCK" ||
-        asset.lifecycle_status === "IN_USE")
+      (
+        asset.lifecycle_status === "IN_STOCK" ||
+        asset.lifecycle_status === "IN_USE"
+      )
     );
   }
 
   const filteredAssets = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
+
     return assets.filter((asset) => {
       const matchKw =
         !kw ||
         asset.asset_code.toLowerCase().includes(kw) ||
         asset.asset_name.toLowerCase().includes(kw) ||
-        (asset.serial_number ?? "").toLowerCase().includes(kw) ||
-        (asset.custodian_name ?? "").toLowerCase().includes(kw);
+        (asset.serial_number ?? "")
+          .toLowerCase()
+          .includes(kw) ||
+        (asset.custodian_name ?? "")
+          .toLowerCase()
+          .includes(kw);
 
       const matchMovement =
         !movementFilter ||
-        (movementFilter === "transfer" && canTransfer(asset)) ||
-        (movementFilter === "recall" && canRecover(asset)) ||
-        (movementFilter === "relocate" && canRelocate(asset));
+        (
+          movementFilter === "transfer" &&
+          canTransfer(asset)
+        ) ||
+        (
+          movementFilter === "recall" &&
+          canRecover(asset)
+        ) ||
+        (
+          movementFilter === "relocate" &&
+          canRelocate(asset)
+        );
 
-      const matchCat = !category || asset.category_name === category;
-      const matchDept = !department || asset.department_name === department;
-      const matchLoc = !location || asset.location_name === location;
+      const matchCat =
+        !category ||
+        asset.category_name === category;
 
-      return matchKw && matchMovement && matchCat && matchDept && matchLoc;
+      const matchDept =
+        !department ||
+        asset.department_name === department;
+
+      const matchLoc =
+        !location ||
+        asset.location_name === location;
+
+      return (
+        matchKw &&
+        matchMovement &&
+        matchCat &&
+        matchDept &&
+        matchLoc
+      );
     });
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     assets,
@@ -255,11 +324,29 @@ function MovementsContent() {
     recoveryEligibleIds,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredAssets.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredAssets.length / PAGE_SIZE)
+  );
+
+  const safePage = Math.min(
+    Math.max(1, page),
+    totalPages
+  );
+
   const pageItems = filteredAssets.slice(
     (safePage - 1) * PAGE_SIZE,
     safePage * PAGE_SIZE
+  );
+
+  const displayStart =
+    filteredAssets.length === 0
+      ? 0
+      : (safePage - 1) * PAGE_SIZE + 1;
+
+  const displayEnd = Math.min(
+    safePage * PAGE_SIZE,
+    filteredAssets.length
   );
 
   function openRelocateModal(asset: UIAsset) {
@@ -270,25 +357,40 @@ function MovementsContent() {
     setRelocateError("");
   }
 
-  async function handleRelocateSubmit(e: FormEvent) {
+  async function handleRelocateSubmit(
+    e: FormEvent
+  ) {
     e.preventDefault();
-    if (!relocateAsset || isRelocating) return;
+
+    if (!relocateAsset || isRelocating) {
+      return;
+    }
 
     if (!targetLocationId) {
-      setRelocateError("Vui lòng chọn vị trí mới.");
+      setRelocateError(
+        "Vui lòng chọn vị trí mới."
+      );
       return;
     }
+
     if (
       relocateAsset.location_id !== null &&
-      String(relocateAsset.location_id) === String(targetLocationId)
+      String(relocateAsset.location_id) ===
+        String(targetLocationId)
     ) {
-      setRelocateError("Vị trí mới phải khác vị trí hiện tại của tài sản.");
+      setRelocateError(
+        "Vị trí mới phải khác vị trí hiện tại của tài sản."
+      );
       return;
     }
+
     if (!relocateReason.trim()) {
-      setRelocateError("Vui lòng nhập lý do thay đổi vị trí.");
+      setRelocateError(
+        "Vui lòng nhập lý do thay đổi vị trí."
+      );
       return;
     }
+
     if (!relocateConfirmed) {
       setRelocateError(
         "Vui lòng xác nhận đã di chuyển thiết bị thực tế và thông tin cho người phụ trách (nếu có)."
@@ -300,15 +402,20 @@ function MovementsContent() {
     setRelocateError("");
 
     try {
-      const ticket = await changeAssetLocationApi(relocateAsset.asset_code, {
-        locationId: targetLocationId,
-        reason: relocateReason,
-      });
+      const ticket = await changeAssetLocationApi(
+        relocateAsset.asset_code,
+        {
+          locationId: targetLocationId,
+          reason: relocateReason,
+        }
+      );
 
       setRelocateAsset(null);
+
       setToast(
         `Đã thay đổi vị trí tài sản ${relocateAsset.asset_code} thành công (Phiếu ${ticket.transactionCode}).`
       );
+
       setReloadKey((k) => k + 1);
     } catch (err) {
       setRelocateError(
@@ -323,11 +430,13 @@ function MovementsContent() {
 
   return (
     <div className="space-y-5">
+      {/* Tiêu đề */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold text-[#0F172A]">
             Quản lý biến động thiết bị
           </h1>
+
           <p className="mt-1 text-sm text-[#64748B]">
             Thực hiện điều chuyển, thu hồi, thay đổi vị trí độc lập và theo dõi
             phiếu biến động tài sản.
@@ -373,6 +482,7 @@ function MovementsContent() {
         <MovementDocumentsTab />
       ) : (
         <>
+          {/* Bộ lọc */}
           <section className="rounded-lg border border-[#E2E8F0] bg-white p-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-6">
               <input
@@ -389,15 +499,25 @@ function MovementsContent() {
               <select
                 value={movementFilter}
                 onChange={(e) => {
-                  setMovementFilter(e.target.value as MovementFilter);
+                  setMovementFilter(
+                    e.target.value as MovementFilter
+                  );
                   setPage(1);
                 }}
                 className={fieldClass}
               >
-                <option value="">Tất cả nghiệp vụ đủ ĐK</option>
-                <option value="transfer">Đủ ĐK Điều chuyển</option>
-                <option value="recall">Đủ ĐK Thu hồi</option>
-                <option value="relocate">Đủ ĐK Đổi vị trí</option>
+                <option value="">
+                  Tất cả nghiệp vụ đủ ĐK
+                </option>
+                <option value="transfer">
+                  Đủ ĐK Điều chuyển
+                </option>
+                <option value="recall">
+                  Đủ ĐK Thu hồi
+                </option>
+                <option value="relocate">
+                  Đủ ĐK Đổi vị trí
+                </option>
               </select>
 
               <select
@@ -408,7 +528,10 @@ function MovementsContent() {
                 }}
                 className={fieldClass}
               >
-                <option value="">Tất cả loại thiết bị</option>
+                <option value="">
+                  Tất cả loại thiết bị
+                </option>
+
                 {categories.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -424,7 +547,10 @@ function MovementsContent() {
                 }}
                 className={fieldClass}
               >
-                <option value="">Tất cả đơn vị</option>
+                <option value="">
+                  Tất cả đơn vị
+                </option>
+
                 {departments.map((d) => (
                   <option key={d} value={d}>
                     {d}
@@ -440,7 +566,10 @@ function MovementsContent() {
                 }}
                 className={fieldClass}
               >
-                <option value="">Tất cả vị trí</option>
+                <option value="">
+                  Tất cả vị trí
+                </option>
+
                 {locations.map((l) => (
                   <option key={l} value={l}>
                     {l}
@@ -449,7 +578,13 @@ function MovementsContent() {
               </select>
             </div>
 
-            {(keyword || movementFilter || category || department || location) && (
+            {(
+              keyword ||
+              movementFilter ||
+              category ||
+              department ||
+              location
+            ) && (
               <div className="mt-3 flex justify-end">
                 <button
                   type="button"
@@ -469,6 +604,7 @@ function MovementsContent() {
             )}
           </section>
 
+          {/* Loading / Error */}
           {loading ? (
             <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
               Đang tải danh sách tài sản và điều kiện biến động...
@@ -478,10 +614,15 @@ function MovementsContent() {
               role="alert"
               className="rounded-lg border border-red-200 bg-white p-8 text-center"
             >
-              <p className="text-sm text-red-600">{error}</p>
+              <p className="text-sm text-red-600">
+                {error}
+              </p>
+
               <button
                 type="button"
-                onClick={() => setReloadKey((k) => k + 1)}
+                onClick={() =>
+                  setReloadKey((k) => k + 1)
+                }
                 className="mt-4 rounded-md bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
               >
                 Thử lại
@@ -489,35 +630,62 @@ function MovementsContent() {
             </div>
           ) : (
             <section className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
+              {/* Tiêu đề bảng */}
               <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3.5">
                 <h2 className="text-base font-semibold text-[#0F172A]">
                   Danh sách thiết bị ({filteredAssets.length})
                 </h2>
+
                 <span className="text-xs text-[#64748B]">
-                  Đủ ĐK điều chuyển: {transferEligibleIds.size} · Đủ ĐK thu hồi:{" "}
+                  Đủ ĐK điều chuyển:{" "}
+                  {transferEligibleIds.size}
+                  {" · "}
+                  Đủ ĐK thu hồi:{" "}
                   {recoveryEligibleIds.size}
                 </span>
               </div>
 
+              {/* Bảng */}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[1040px] border-collapse text-left text-[13px]">
                   <thead className="bg-[#F1F5F9] text-[#334155]">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">Mã / Tên tài sản</th>
-                      <th className="px-4 py-3 font-semibold">Đơn vị / Phụ trách</th>
-                      <th className="px-4 py-3 font-semibold">Vị trí hiện tại</th>
-                      <th className="px-4 py-3 font-semibold">Tình trạng</th>
-                      <th className="px-4 py-3 font-semibold">Vòng đời</th>
+                      <th className="px-4 py-3 font-semibold">
+                        Mã / Tên tài sản
+                      </th>
+
+                      <th className="px-4 py-3 font-semibold">
+                        Đơn vị / Phụ trách
+                      </th>
+
+                      <th className="px-4 py-3 font-semibold">
+                        Vị trí hiện tại
+                      </th>
+
+                      <th className="px-4 py-3 font-semibold">
+                        Tình trạng
+                      </th>
+
+                      <th className="px-4 py-3 font-semibold">
+                        Vòng đời
+                      </th>
+
                       <th className="px-4 py-3 text-right font-semibold">
                         Thao tác biến động
                       </th>
                     </tr>
                   </thead>
+
                   <tbody>
                     {pageItems.map((asset) => {
-                      const transferOk = canTransfer(asset);
-                      const recoverOk = canRecover(asset);
-                      const relocateOk = canRelocate(asset);
+                      const transferOk =
+                        canTransfer(asset);
+
+                      const recoverOk =
+                        canRecover(asset);
+
+                      const relocateOk =
+                        canRelocate(asset);
 
                       return (
                         <tr
@@ -531,37 +699,61 @@ function MovementsContent() {
                             >
                               {asset.asset_code}
                             </Link>
+
                             <p className="text-xs text-[#334155]">
                               {asset.asset_name}
                             </p>
                           </td>
+
                           <td className="px-4 py-3.5 text-[#334155]">
-                            <p>{asset.department_name || "Chưa phân bổ"}</p>
+                            <p>
+                              {asset.department_name ||
+                                "Chưa phân bổ"}
+                            </p>
+
                             <p className="text-xs text-[#64748B]">
-                              {asset.custodian_name || "—"}
+                              {asset.custodian_name ||
+                                "—"}
                             </p>
                           </td>
+
                           <td className="px-4 py-3.5 text-[#334155]">
-                            {asset.location_name || "Chưa xác định"}
+                            {asset.location_name ||
+                              "Chưa xác định"}
                           </td>
+
                           <td className="px-4 py-3.5">
                             <span
                               className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${
-                                conditionColors[asset.condition_status]
+                                conditionColors[
+                                  asset.condition_status
+                                ]
                               }`}
                             >
-                              {conditionLabels[asset.condition_status]}
+                              {
+                                conditionLabels[
+                                  asset.condition_status
+                                ]
+                              }
                             </span>
                           </td>
+
                           <td className="px-4 py-3.5">
                             <span
                               className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${
-                                lifecycleColors[asset.lifecycle_status]
+                                lifecycleColors[
+                                  asset.lifecycle_status
+                                ]
                               }`}
                             >
-                              {lifecycleLabels[asset.lifecycle_status]}
+                              {
+                                lifecycleLabels[
+                                  asset.lifecycle_status
+                                ]
+                              }
                             </span>
                           </td>
+
                           <td className="px-4 py-3.5">
                             <div className="flex flex-wrap justify-end gap-1.5">
                               <button
@@ -603,7 +795,9 @@ function MovementsContent() {
                               <button
                                 type="button"
                                 disabled={!relocateOk}
-                                onClick={() => openRelocateModal(asset)}
+                                onClick={() =>
+                                  openRelocateModal(asset)
+                                }
                                 title={
                                   relocateOk
                                     ? "Thay đổi vị trí độc lập"
@@ -640,37 +834,26 @@ function MovementsContent() {
                 </table>
               </div>
 
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-3 text-xs text-[#64748B]">
-                  <span>
-                    Trang {safePage} / {totalPages}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={safePage <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="rounded border border-[#CBD5E1] px-2.5 py-1 text-[#334155] hover:bg-slate-50 disabled:opacity-40"
-                    >
-                      Trước
-                    </button>
-                    <button
-                      type="button"
-                      disabled={safePage >= totalPages}
-                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      className="rounded border border-[#CBD5E1] px-2.5 py-1 text-[#334155] hover:bg-slate-50 disabled:opacity-40"
-                    >
-                      Sau
-                    </button>
-                  </div>
-                </div>
-              )}
+              {/* Phân trang đồng bộ */}
+              <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] px-4 py-3">
+                <span className="text-xs text-[#64748B]">
+                  Hiển thị {displayStart}–{displayEnd} trong{" "}
+                  {filteredAssets.length} tài sản
+                </span>
+
+                <Pagination
+                  ariaLabel="Phân trang danh sách luân chuyển"
+                  currentPage={safePage}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                />
+              </div>
             </section>
           )}
         </>
       )}
 
-      {/* Modal Thay đổi vị trí độc lập (G1GO-74 — API-11) */}
+      {/* Modal thay đổi vị trí */}
       {relocateAsset && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4">
           <section
@@ -683,14 +866,20 @@ function MovementsContent() {
                 <h2 className="text-lg font-semibold text-slate-900">
                   Thay đổi vị trí tài sản
                 </h2>
+
                 <p className="mt-1 text-xs text-slate-500">
-                  {relocateAsset.asset_code} – {relocateAsset.asset_name} · Giữ
-                  nguyên đơn vị, người phụ trách và vòng đời.
+                  {relocateAsset.asset_code} –{" "}
+                  {relocateAsset.asset_name}
+                  {" · "}
+                  Giữ nguyên đơn vị, người phụ trách và vòng đời.
                 </p>
               </div>
+
               <button
                 type="button"
-                onClick={() => setRelocateAsset(null)}
+                onClick={() =>
+                  setRelocateAsset(null)
+                }
                 aria-label="Đóng"
                 className="text-xl text-slate-400 hover:text-slate-700"
               >
@@ -698,39 +887,72 @@ function MovementsContent() {
               </button>
             </div>
 
-            <form onSubmit={handleRelocateSubmit} className="space-y-4">
+            <form
+              onSubmit={handleRelocateSubmit}
+              className="space-y-4"
+            >
               <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
                 <p>
-                  <span className="text-slate-500">Vị trí hiện tại:</span>{" "}
-                  <strong>{relocateAsset.location_name || "Chưa xác định"}</strong>
+                  <span className="text-slate-500">
+                    Vị trí hiện tại:
+                  </span>{" "}
+                  <strong>
+                    {relocateAsset.location_name ||
+                      "Chưa xác định"}
+                  </strong>
                 </p>
+
                 <p className="mt-1">
-                  <span className="text-slate-500">Đơn vị / Phụ trách:</span>{" "}
-                  {relocateAsset.department_name || "—"} /{" "}
-                  {relocateAsset.custodian_name || "—"}
+                  <span className="text-slate-500">
+                    Đơn vị / Phụ trách:
+                  </span>{" "}
+                  {relocateAsset.department_name ||
+                    "—"}
+                  {" / "}
+                  {relocateAsset.custodian_name ||
+                    "—"}
                 </p>
               </div>
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Vị trí mới <span className="text-red-500">*</span>
+                  Vị trí mới{" "}
+                  <span className="text-red-500">
+                    *
+                  </span>
                 </label>
+
                 <select
                   value={targetLocationId}
-                  onChange={(e) => setTargetLocationId(e.target.value)}
+                  onChange={(e) =>
+                    setTargetLocationId(
+                      e.target.value
+                    )
+                  }
                   disabled={isRelocating}
                   className={fieldClass}
                 >
-                  <option value="">-- Chọn vị trí mới --</option>
+                  <option value="">
+                    -- Chọn vị trí mới --
+                  </option>
+
                   {relocateLocations
                     .filter(
                       (loc) =>
-                        relocateAsset.location_id === null ||
-                        String(loc.id) !== String(relocateAsset.location_id)
+                        relocateAsset.location_id ===
+                          null ||
+                        String(loc.id) !==
+                          String(
+                            relocateAsset.location_id
+                          )
                     )
                     .map((loc) => (
-                      <option key={loc.id} value={loc.id}>
-                        {loc.locationName} ({loc.locationCode})
+                      <option
+                        key={loc.id}
+                        value={loc.id}
+                      >
+                        {loc.locationName} (
+                        {loc.locationCode})
                       </option>
                     ))}
                 </select>
@@ -738,13 +960,21 @@ function MovementsContent() {
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Lý do thay đổi vị trí <span className="text-red-500">*</span>
+                  Lý do thay đổi vị trí{" "}
+                  <span className="text-red-500">
+                    *
+                  </span>
                 </label>
+
                 <textarea
                   rows={3}
                   maxLength={1000}
                   value={relocateReason}
-                  onChange={(e) => setRelocateReason(e.target.value)}
+                  onChange={(e) =>
+                    setRelocateReason(
+                      e.target.value
+                    )
+                  }
                   disabled={isRelocating}
                   placeholder="Nhập lý do di chuyển vị trí đặt thiết bị..."
                   className="w-full rounded-md border border-[#CBD5E1] bg-white p-3 text-sm text-[#334155] outline-none focus:border-[#2563EB]"
@@ -755,10 +985,15 @@ function MovementsContent() {
                 <input
                   type="checkbox"
                   checked={relocateConfirmed}
-                  onChange={(e) => setRelocateConfirmed(e.target.checked)}
+                  onChange={(e) =>
+                    setRelocateConfirmed(
+                      e.target.checked
+                    )
+                  }
                   disabled={isRelocating}
                   className="mt-0.5 h-4 w-4 accent-[#2563EB]"
                 />
+
                 <span>
                   Xác nhận đã di chuyển thiết bị thực tế và thông tin cho người
                   phụ trách (nếu có).
@@ -778,17 +1013,22 @@ function MovementsContent() {
                 <button
                   type="button"
                   disabled={isRelocating}
-                  onClick={() => setRelocateAsset(null)}
+                  onClick={() =>
+                    setRelocateAsset(null)
+                  }
                   className="h-9 rounded-md border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
                 >
                   Hủy
                 </button>
+
                 <button
                   type="submit"
                   disabled={isRelocating}
                   className="h-9 rounded-md bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  {isRelocating ? "Đang lưu..." : "Xác nhận đổi vị trí"}
+                  {isRelocating
+                    ? "Đang lưu..."
+                    : "Xác nhận đổi vị trí"}
                 </button>
               </div>
             </form>
@@ -796,6 +1036,7 @@ function MovementsContent() {
         </div>
       )}
 
+      {/* Thông báo thành công */}
       {toast && (
         <div
           role="status"
@@ -804,7 +1045,11 @@ function MovementsContent() {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
             ✓
           </div>
-          <p className="flex-1 text-sm text-[#0F172A]">{toast}</p>
+
+          <p className="flex-1 text-sm text-[#0F172A]">
+            {toast}
+          </p>
+
           <button
             type="button"
             onClick={() => setToast("")}

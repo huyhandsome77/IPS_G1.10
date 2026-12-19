@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import LoginForm from "@/components/auth/LoginForm";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 import {
   fetchCurrentUser,
@@ -90,7 +91,7 @@ const groups: MenuGroup[] = [
       {
         icon: "qr",
         label: "QR Code",
-        href: "",
+        href: "/qr",
       },
       {
         icon: "inventory",
@@ -125,7 +126,7 @@ const groups: MenuGroup[] = [
       {
         icon: "notification",
         label: "Thông báo và cảnh báo",
-        href: "",
+        href: "/notifications",
       },
     ],
   },
@@ -324,30 +325,36 @@ export default function AssetLayout({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+
   const session = useSyncExternalStore(
     subscribeAuthSession,
     getStoredAuthSession,
     getServerAuthSnapshot
   );
+
   const isAuthChecked = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false
   );
+
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const accessToken = session?.accessToken ?? null;
 
   useEffect(() => {
     if (!accessToken) return;
+
     fetchCurrentUser().catch(() => {
-      // Nếu token hết hạn, authorizedFetch sẽ tự động refresh hoặc xóa phiên
+      // Nếu token hết hạn, authorizedFetch sẽ tự động refresh hoặc xóa phiên.
     });
   }, [accessToken]);
 
   async function handleLogout() {
     if (isLoggingOut) return;
+
     setIsLoggingOut(true);
+
     try {
       await logoutSession();
     } finally {
@@ -372,6 +379,14 @@ export default function AssetLayout({
     pathname === "/movements" ||
     pathname.startsWith("/movements/");
 
+  const isQRPage =
+    pathname === "/qr" ||
+    pathname.startsWith("/qr/");
+
+  const isNotificationPage =
+    pathname === "/notifications" ||
+    pathname.startsWith("/notifications/");
+
   const pageName = pathname === "/permissions" ? "Quản lý quyền" : isMovementPage
     ? pathname === "/movements"
       ? "Quản lý biến động"
@@ -385,24 +400,24 @@ export default function AssetLayout({
               ? "Chi tiết phiếu thu hồi"
               : "Chi tiết phiếu biến động"
     : isAllocationPage
-    ? pathname === "/allocations"
-      ? "Chọn tài sản phân bổ"
-      : pathname === "/allocations/new"
-        ? "Tạo phân bổ"
-        : "Chi tiết phân bổ"
-    : isHandoverPage
-      ? pathname === "/handovers"
-        ? "Danh sách phiếu bàn giao"
-        : pathname === "/handovers/new"
-          ? "Tạo phiếu bàn giao"
-          : pathname === "/handovers/history"
-            ? "Lịch sử phân bổ / bàn giao"
-            : "Chi tiết phiếu bàn giao"
-      : isCreatePage
-        ? "Ghi nhận tài sản"
-        : isDetailPage
-          ? "Chi tiết hồ sơ tài sản"
-          : "Hồ sơ tài sản";
+      ? pathname === "/allocations"
+        ? "Chọn tài sản phân bổ"
+        : pathname === "/allocations/new"
+          ? "Tạo phân bổ"
+          : "Chi tiết phân bổ"
+      : isHandoverPage
+        ? pathname === "/handovers"
+          ? "Danh sách phiếu bàn giao"
+          : pathname === "/handovers/new"
+            ? "Tạo phiếu bàn giao"
+            : pathname === "/handovers/history"
+              ? "Lịch sử phân bổ / bàn giao"
+              : "Chi tiết phiếu bàn giao"
+        : isCreatePage
+          ? "Ghi nhận tài sản"
+          : isDetailPage
+            ? "Chi tiết hồ sơ tài sản"
+            : "Hồ sơ tài sản";
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-[#0F172A]">
@@ -446,62 +461,65 @@ export default function AssetLayout({
                     ) {
                       return true;
                     }
+
                     return hasAnyPermission(
                       item.requiredAnyPermissions,
                       session.permissions
                     );
                   })
                   .map((item) => {
-                  const active =
-                    (item.href === "/assets" &&
-                      pathname.startsWith("/assets")) ||
-                    (item.href === "/allocations" &&
-                      (isAllocationPage || isHandoverPage)) ||
-                    (item.href === "/movements" &&
-                      (pathname === "/movements" ||
-                        pathname.startsWith("/movements/"))) ||
-                    (item.href === "/permissions" && pathname === "/permissions");
+                    const active =
+                      (item.href === "/assets" &&
+                        pathname.startsWith("/assets")) ||
+                      (item.href === "/allocations" &&
+                        (isAllocationPage || isHandoverPage)) ||
+                      (item.href === "/movements" &&
+                        isMovementPage) ||
+                      (item.href === "/qr" && isQRPage) ||
+                      (item.href === "/notifications" &&
+                        isNotificationPage) ||
+                      (item.href === "/permissions" && pathname === "/permissions");
 
-                  const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
-                    active
-                      ? "bg-[#214D83] font-semibold text-white"
-                      : "text-slate-200"
-                  }`;
+                    const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
+                      active
+                        ? "bg-[#214D83] font-semibold text-white"
+                        : "text-slate-200"
+                    }`;
 
-                  const content = (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="flex h-5 w-5 shrink-0 items-center justify-center"
+                    const content = (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="flex h-5 w-5 shrink-0 items-center justify-center"
+                        >
+                          <SidebarIcon name={item.icon} />
+                        </span>
+
+                        <span className="max-md:hidden">
+                          {item.label}
+                        </span>
+                      </>
+                    );
+
+                    return item.href ? (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        className={`${itemClass} hover:bg-[#214D83]`}
+                        title={item.label}
                       >
-                        <SidebarIcon name={item.icon} />
-                      </span>
-
-                      <span className="max-md:hidden">
-                        {item.label}
-                      </span>
-                    </>
-                  );
-
-                  return item.href ? (
-                    <Link
-                      key={item.label}
-                      href={item.href}
-                      className={`${itemClass} hover:bg-[#214D83]`}
-                      title={item.label}
-                    >
-                      {content}
-                    </Link>
-                  ) : (
-                    <div
-                      key={item.label}
-                      className={`${itemClass} cursor-default opacity-75`}
-                      title={`${item.label} (chưa triển khai)`}
-                    >
-                      {content}
-                    </div>
-                  );
-                })}
+                        {content}
+                      </Link>
+                    ) : (
+                      <div
+                        key={item.label}
+                        className={`${itemClass} cursor-default opacity-75`}
+                        title={`${item.label} (chưa triển khai)`}
+                      >
+                        {content}
+                      </div>
+                    );
+                  })}
               </div>
             </div>
           ))}
@@ -566,7 +584,34 @@ export default function AssetLayout({
 
             <span className="text-[#94A3B8]">›</span>
 
-            {isMovementPage ? (
+            {isNotificationPage ? (
+              <span className="truncate font-semibold">
+                Thông báo và cảnh báo
+              </span>
+            ) : isQRPage ? (
+              pathname === "/qr" ? (
+                <span className="truncate font-semibold">
+                  Quản lý mã QR tài sản
+                </span>
+              ) : (
+                <>
+                  <Link
+                    href="/qr"
+                    className="text-[#64748B] hover:text-blue-600"
+                  >
+                    Quản lý mã QR tài sản
+                  </Link>
+
+                  <span className="text-[#94A3B8]">›</span>
+
+                  <span className="truncate font-semibold">
+                    {pathname === "/qr/scan"
+                      ? "Quét mã QR"
+                      : "Kết quả tra cứu QR"}
+                  </span>
+                </>
+              )
+            ) : isMovementPage ? (
               pathname === "/movements" ? (
                 <span className="truncate font-semibold">
                   Luân chuyển tài sản
@@ -579,8 +624,12 @@ export default function AssetLayout({
                   >
                     Luân chuyển tài sản
                   </Link>
+
                   <span className="text-[#94A3B8]">›</span>
-                  <span className="truncate font-semibold">{pageName}</span>
+
+                  <span className="truncate font-semibold">
+                    {pageName}
+                  </span>
                 </>
               )
             ) : isAllocationPage || isHandoverPage ? (
@@ -620,26 +669,7 @@ export default function AssetLayout({
             )}
           </nav>
 
-          <span
-            title="Thông báo (chưa triển khai)"
-            aria-label="Thông báo"
-            className="p-2 text-[#64748B]"
-          >
-            <svg
-              aria-hidden="true"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-              <path d="M10 21h4" />
-            </svg>
-          </span>
+          <NotificationBell />
         </header>
 
         <main className="min-h-[calc(100vh-72px)] px-4 py-6 sm:px-6">
@@ -662,18 +692,22 @@ export default function AssetLayout({
                 <p className="text-xs font-semibold uppercase tracking-wide text-red-600">
                   HTTP 403 · Không đủ quyền truy cập
                 </p>
+
                 <h1 className="mt-2 text-xl font-bold text-[#0F172A]">
                   Tài khoản không có quyền truy cập chức năng này
                 </h1>
+
                 <p className="mt-2 text-sm text-[#64748B]">
-                  Theo ma trận phân quyền RBAC của hệ thống (G1GO-76), tài khoản{" "}
-                  <strong>{session.user.fullName}</strong> chưa được cấp quyền
-                  thực hiện thao tác hoặc xem lộ trình{" "}
+                  Theo ma trận phân quyền RBAC của hệ thống (G1GO-76),
+                  tài khoản{" "}
+                  <strong>{session.user.fullName}</strong>{" "}
+                  chưa được cấp quyền thực hiện thao tác hoặc xem lộ trình{" "}
                   <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
                     {pathname}
                   </code>
                   .
                 </p>
+
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
                   {session.permissions.includes("asset.read") && (
                     <Link
@@ -683,6 +717,7 @@ export default function AssetLayout({
                       Về Hồ sơ tài sản
                     </Link>
                   )}
+
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -693,7 +728,9 @@ export default function AssetLayout({
                 </div>
               </section>
             ) : (
-              <Fragment key={session.user.id}>{children}</Fragment>
+              <Fragment key={session.user.id}>
+                {children}
+              </Fragment>
             )}
           </div>
         </main>
