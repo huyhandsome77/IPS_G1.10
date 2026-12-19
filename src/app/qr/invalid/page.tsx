@@ -11,19 +11,17 @@ import {
 
 import AssetLayout from "@/components/assets/AssetLayout";
 import ManualLookupModal from "@/components/qr/ManualLookupModal";
+import { hasPermission } from "@/lib/api/auth";
 
 function QRInvalidContent() {
-  // Trạng thái đóng/mở popup tra cứu thủ công
   const [isManualOpen, setIsManualOpen] = useState(false);
+  const backHref = hasPermission("asset.qr.read") ? "/qr" : "/assets";
 
   return (
     <div className="space-y-4">
-      {/* Tiêu đề trang */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-bold text-[#0F172A]">
-            Quét QR
-          </h1>
+          <h1 className="text-[28px] font-bold text-[#0F172A]">Quét QR</h1>
 
           <p className="mt-1 text-sm text-[#64748B]">
             Kết quả tra cứu tài sản bằng mã QR
@@ -31,7 +29,7 @@ function QRInvalidContent() {
         </div>
 
         <Link
-          href="/qr"
+          href={backHref}
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
         >
           <ArrowLeft size={16} />
@@ -39,7 +37,6 @@ function QRInvalidContent() {
         </Link>
       </div>
 
-      {/* Màn hình QR không hợp lệ */}
       <section className="rounded-lg border border-[#E2E8F0] bg-white p-6 md:p-10">
         <div className="mx-auto flex min-h-[420px] max-w-[750px] flex-col items-center justify-center rounded-lg bg-red-50 px-6 py-10 text-center">
           <AlertCircle
@@ -53,11 +50,10 @@ function QRInvalidContent() {
           </h2>
 
           <p className="mt-4 max-w-[480px] text-sm leading-6 text-red-600">
-            Mã QR không hợp lệ hoặc không thuộc hệ thống quản lý tài sản.
-            Vui lòng kiểm tra lại mã QR và thử lại.
+            Mã QR không hợp lệ hoặc không thuộc hệ thống quản lý tài sản. Vui
+            lòng kiểm tra lại mã QR và thử lại.
           </p>
 
-          {/* Nút thao tác */}
           <div className="mt-10 flex flex-wrap justify-center gap-3">
             <Link
               href="/qr/scan"
@@ -79,7 +75,6 @@ function QRInvalidContent() {
         </div>
       </section>
 
-      {/* Popup tra cứu bằng mã tài sản  */}
       <ManualLookupModal
         open={isManualOpen}
         onClose={() => setIsManualOpen(false)}

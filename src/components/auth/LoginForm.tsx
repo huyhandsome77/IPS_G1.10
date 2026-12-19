@@ -32,7 +32,9 @@ export default function LoginForm({ onSuccess }: { onSuccess?: (session: AuthSes
     if (onSuccess || !getStoredAuthSession()) return;
     let active = true;
     fetchCurrentUser().then(profile => {
-      if (active && profile) router.replace(loginDestination(new URLSearchParams(window.location.search).get("next"), profile.permissions));
+      if (!active || !profile) return;
+      const params = new URLSearchParams(window.location.search);
+      router.replace(loginDestination(params.get("next") ?? params.get("returnUrl"), profile.permissions));
     }).catch(() => {});
     return () => { active = false; };
   }, [onSuccess, router]);
@@ -52,7 +54,10 @@ export default function LoginForm({ onSuccess }: { onSuccess?: (session: AuthSes
         throw new Error("Không thể tải thông tin tài khoản. Vui lòng đăng nhập lại.");
       }
       if (onSuccess) onSuccess(session);
-      else router.replace(loginDestination(new URLSearchParams(window.location.search).get("next"), profile.permissions));
+      else {
+        const params = new URLSearchParams(window.location.search);
+        router.replace(loginDestination(params.get("next") ?? params.get("returnUrl"), profile.permissions));
+      }
     } catch (cause) {
       clearStoredAuthSession();
       setError(loginError(cause));

@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Eye,
@@ -16,8 +15,8 @@ import AssetLayout from "@/components/assets/AssetLayout";
 import Pagination from "@/components/common/Pagination";
 import Preview from "@/components/qr/Preview";
 import {
+  filterQRAssets,
   getQRAssets,
-  getQRGroups,
   getQRErrorMessage,
 } from "@/components/qr/qrRepository";
 import type { QRAsset, QRFilter } from "@/components/qr/qrTypes";
@@ -33,10 +32,8 @@ const initialFilter: QRFilter = {
 const statusLabels: Record<string, string> = {
   IN_STOCK: "Chưa phân bổ",
   IN_USE: "Đang sử dụng",
-  RETIRED: "Đã thanh lý",
-  LOST: "Đã mất",
-  AVAILABLE: "Sẵn sàng",
-  MAINTENANCE: "Đang bảo trì",
+  RETIRED: "Ngừng sử dụng",
+  LOST: "Thất lạc",
 };
 
 const statusColors: Record<string, string> = {
@@ -44,8 +41,6 @@ const statusColors: Record<string, string> = {
   IN_USE: "bg-blue-100 text-blue-700",
   RETIRED: "bg-gray-200 text-gray-700",
   LOST: "bg-red-100 text-red-700",
-  AVAILABLE: "bg-green-100 text-green-700",
-  MAINTENANCE: "bg-amber-100 text-amber-700",
 };
 
 function QRManagementContent() {
@@ -57,45 +52,14 @@ function QRManagementContent() {
     ...initialFilter,
   });
 
-  const [assets, setAssets] = useState<QRAsset[]>([]);
-  const [groups, setGroups] = useState<string[]>([]);
-
-  const [selectedAsset, setSelectedAsset] =
-    useState<QRAsset | null>(null);
-
-  const [printAsset, setPrintAsset] =
-    useState<QRAsset | null>(null);
-
-  const [printWindow, setPrintWindow] =
-    useState<Window | null>(null);
+  const [allAssets, setAllAssets] = useState<QRAsset[]>([]);
+  const [selectedAsset, setSelectedAsset] = useState<QRAsset | null>(null);
+  const [printAsset, setPrintAsset] = useState<QRAsset | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadGroups() {
-      try {
-        const result = await getQRGroups();
-
-        if (!cancelled) {
-          setGroups(result);
-        }
-      } catch {
-        if (!cancelled) {
-          setGroups([]);
-        }
-      }
-    }
-
-    void loadGroups();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,14 +69,14 @@ function QRManagementContent() {
       setError("");
 
       try {
-        const result = await getQRAssets(appliedFilter);
+        const result = await getQRAssets();
 
         if (!cancelled) {
-          setAssets(result);
+          setAllAssets(result);
         }
       } catch (err) {
         if (!cancelled) {
-          setAssets([]);
+          setAllAssets([]);
           setError(getQRErrorMessage(err));
         }
       } finally {
@@ -127,7 +91,26 @@ function QRManagementContent() {
     return () => {
       cancelled = true;
     };
-  }, [appliedFilter]);
+  }, [reloadKey]);
+
+  const groups = useMemo(
+    () =>
+      [
+        ...new Set(
+          allAssets.map((asset) => asset.parent_category).filter(Boolean)
+        ),
+      ].sort((a, b) => a.localeCompare(b, "vi")),
+    [allAssets]
+  );
+
+  const assets = useMemo(
+    () => filterQRAssets(allAssets, appliedFilter),
+    [allAssets, appliedFilter]
+  );
+
+  const handleClosePrint = useCallback(() => {
+    setPrintAsset(null);
+  }, []);
 
   function handleSearch() {
     setPage(1);
@@ -140,57 +123,11 @@ function QRManagementContent() {
     setAppliedFilter({ ...initialFilter });
   }
 
-  function handlePrintAsset(asset: QRAsset) {
-    const popup = window.open(
-      "",
-      "_blank",
-      "width=600,height=450"
-    );
-
-    if (!popup) {
-      alert(
-        "Trình duyệt đang chặn cửa sổ in. Hãy cho phép popup rồi thử lại."
-      );
-      return;
-    }
-
-    popup.document.write(`
-      <!DOCTYPE html>
-      <html lang="vi">
-        <head>
-          <meta charset="UTF-8" />
-          <title>Đang chuẩn bị tem QR</title>
-        </head>
-        <body style="font-family: Arial, sans-serif; padding: 24px;">
-          <p>Đang chuẩn bị tem QR...</p>
-        </body>
-      </html>
-    `);
-
-    popup.document.close();
-
-    setPrintWindow(popup);
-    setPrintAsset(asset);
-  }
-
-  function handleClosePrint() {
-    setPrintAsset(null);
-    setPrintWindow(null);
-  }
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(assets.length / PAGE_SIZE)
-  );
-
+  const totalPages = Math.max(1, Math.ceil(assets.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const startIndex = (currentPage - 1) * PAGE_SIZE;
 
-  const visibleAssets = assets.slice(
-    startIndex,
-    startIndex + PAGE_SIZE
-  );
-
+  const visibleAssets = assets.slice(startIndex, startIndex + PAGE_SIZE);
   const start = assets.length === 0 ? 0 : startIndex + 1;
   const end = Math.min(startIndex + PAGE_SIZE, assets.length);
 
@@ -203,7 +140,8 @@ function QRManagementContent() {
           </h1>
 
           <p className="mt-1 text-sm text-[#64748B]">
-            Tra cứu, xem và in tem QR cho tài sản trong hệ thống.
+            Tra cứu, xem, tải và in tem QR cố định cho tài sản trong phạm vi
+            quản lý.
           </p>
         </div>
 
@@ -239,14 +177,14 @@ function QRManagementContent() {
                   handleSearch();
                 }
               }}
-              placeholder="Tìm mã, tên tài sản..."
+              placeholder="Tìm mã, tên hoặc số serial tài sản..."
               className="h-9 w-full rounded-md border border-[#CBD5E1] bg-white pl-9 pr-3 text-sm outline-none focus:border-[#2563EB]"
             />
           </div>
 
           <select
             id="qr-category"
-            aria-label="Loại tài sản"
+            aria-label="Nhóm tài sản"
             value={filter.category}
             onChange={(event) =>
               setFilter((current) => ({
@@ -254,9 +192,9 @@ function QRManagementContent() {
                 category: event.target.value,
               }))
             }
-            className="h-9 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#334155] outline-none focus:border-[#2563EB] lg:w-[200px]"
+            className="h-9 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#334155] outline-none focus:border-[#2563EB] lg:w-[220px]"
           >
-            <option value="">Tất cả loại tài sản</option>
+            <option value="">Tất cả nhóm tài sản</option>
 
             {groups.map((group) => (
               <option key={group} value={group}>
@@ -280,8 +218,8 @@ function QRManagementContent() {
             <option value="">Tất cả trạng thái</option>
             <option value="IN_STOCK">Chưa phân bổ</option>
             <option value="IN_USE">Đang sử dụng</option>
-            <option value="RETIRED">Đã thanh lý</option>
-            <option value="LOST">Đã mất</option>
+            <option value="RETIRED">Ngừng sử dụng</option>
+            <option value="LOST">Thất lạc</option>
           </select>
 
           <div className="flex shrink-0 items-center justify-end gap-2">
@@ -323,18 +261,11 @@ function QRManagementContent() {
           <table className="w-full min-w-[800px] border-collapse text-left text-sm">
             <thead className="bg-[#F1F5F9] text-[#475569]">
               <tr>
-                <th className="px-5 py-3.5 font-semibold">
-                  Mã / Tên tài sản
-                </th>
-
-                <th className="px-5 py-3.5 font-semibold">
-                  Loại tài sản
-                </th>
-
+                <th className="px-5 py-3.5 font-semibold">Mã / Tên tài sản</th>
+                <th className="px-5 py-3.5 font-semibold">Loại thiết bị</th>
                 <th className="px-5 py-3.5 font-semibold">
                   Trạng thái vòng đời
                 </th>
-
                 <th className="px-5 py-3.5 text-right font-semibold">
                   Thao tác
                 </th>
@@ -358,7 +289,15 @@ function QRManagementContent() {
                     role="alert"
                     className="px-5 py-10 text-center text-red-600"
                   >
-                    {error}
+                    <p>{error}</p>
+                    <button
+                      type="button"
+                      onClick={() => setReloadKey((k) => k + 1)}
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-white px-3.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                    >
+                      <RefreshCw size={13} />
+                      Thử lại
+                    </button>
                   </td>
                 </tr>
               ) : visibleAssets.length === 0 ? (
@@ -418,7 +357,7 @@ function QRManagementContent() {
 
                         <button
                           type="button"
-                          onClick={() => handlePrintAsset(asset)}
+                          onClick={() => setPrintAsset(asset)}
                           className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-blue-700 hover:bg-blue-100"
                         >
                           <Printer size={15} />
@@ -433,7 +372,6 @@ function QRManagementContent() {
           </table>
         </div>
 
-        {/* Phân trang đồng bộ với các trang khác */}
         <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] px-4 py-3">
           <p className="text-xs text-[#64748B]">
             Hiển thị {start}–{end} trong {assets.length} tài sản
@@ -455,11 +393,10 @@ function QRManagementContent() {
         />
       )}
 
-      {printAsset && printWindow && (
+      {printAsset && (
         <Preview
           asset={printAsset}
           printImmediately
-          printWindow={printWindow}
           onClose={handleClosePrint}
         />
       )}

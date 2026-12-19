@@ -146,6 +146,7 @@ export function mapApiAssetToUIAsset(
     specifications: specsRecord,
     created_by: dto.createdByName || `Người dùng #${dto.createdBy}`,
     created_at: dto.createdAt,
+    qr: dto.qr,
   };
 }
 

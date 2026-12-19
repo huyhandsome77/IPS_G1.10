@@ -14,25 +14,14 @@ interface ManualLookupModalProps {
   onClose: () => void;
 }
 
-export default function ManualLookupModal({
-  open,
-  onClose,
-}: ManualLookupModalProps) {
+function ManualLookupDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
 
   const [assetCode, setAssetCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Reset form khi đóng popup
-  // Chỉ đóng popup khi nhấn phím ESC
   useEffect(() => {
-    if (!open) {
-      setAssetCode("");
-      setError("");
-      return;
-    }
-
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         onClose();
@@ -40,16 +29,12 @@ export default function ManualLookupModal({
     }
 
     window.addEventListener("keydown", handleEscape);
-
     return () => {
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [open, onClose]);
+  }, [onClose]);
 
-  // Tra cứu tài sản bằng mã nhập thủ công
-  async function handleLookup(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
+  async function handleLookup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (loading) return;
@@ -67,12 +52,9 @@ export default function ManualLookupModal({
     try {
       const asset = await lookupAssetCode(code);
 
-      // Chuyển đến màn hình thông tin tài sản 05.4
-      // Không chuyển thẳng đến hồ sơ tài sản
+      // Chuyển đến màn hình kết quả trung gian 05.4 (theo BA-02)
       router.push(
-        `/qr/manual?assetCode=${encodeURIComponent(
-          asset.asset_code
-        )}`
+        `/qr/manual?assetCode=${encodeURIComponent(asset.asset_code)}`
       );
 
       onClose();
@@ -83,13 +65,10 @@ export default function ManualLookupModal({
     }
   }
 
-  if (!open) return null;
-
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
       onMouseDown={(event) => {
-        // Chỉ đóng khi nhấn vào vùng nền tối
         if (event.target === event.currentTarget) {
           onClose();
         }
@@ -101,7 +80,6 @@ export default function ManualLookupModal({
         aria-labelledby="manual-lookup-title"
         className="w-full max-w-[395px] rounded-lg bg-white p-4 shadow-xl"
       >
-        {/* Tiêu đề popup */}
         <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
           <h2
             id="manual-lookup-title"
@@ -120,13 +98,9 @@ export default function ManualLookupModal({
           </button>
         </div>
 
-        {/* Form nhập mã tài sản */}
         <form onSubmit={handleLookup}>
           <div className="px-5 py-7">
-            <label
-              htmlFor="manual-asset-code"
-              className="sr-only"
-            >
+            <label htmlFor="manual-asset-code" className="sr-only">
               Mã tài sản
             </label>
 
@@ -144,18 +118,13 @@ export default function ManualLookupModal({
               className="h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm outline-none focus:border-[#2563EB] disabled:bg-slate-50"
             />
 
-            {/* Hiển thị lỗi nếu nhập sai */}
             {error && (
-              <p
-                role="alert"
-                className="mt-2 text-sm text-red-600"
-              >
+              <p role="alert" className="mt-2 text-sm text-red-600">
                 {error}
               </p>
             )}
           </div>
 
-          {/* Nút thao tác */}
           <div className="flex justify-end gap-3 pb-1">
             <button
               type="button"
@@ -171,12 +140,7 @@ export default function ManualLookupModal({
               disabled={loading}
               className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-[#2563EB] px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {loading && (
-                <Loader2
-                  size={15}
-                  className="animate-spin"
-                />
-              )}
+              {loading && <Loader2 size={15} className="animate-spin" />}
               Tra cứu
             </button>
           </div>
@@ -184,4 +148,12 @@ export default function ManualLookupModal({
       </div>
     </div>
   );
+}
+
+export default function ManualLookupModal({
+  open,
+  onClose,
+}: ManualLookupModalProps) {
+  if (!open) return null;
+  return <ManualLookupDialog onClose={onClose} />;
 }

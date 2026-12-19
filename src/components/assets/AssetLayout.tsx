@@ -9,6 +9,7 @@ import NotificationBell from "@/components/notifications/NotificationBell";
 import {
   fetchCurrentUser,
   getStoredAuthSession,
+  hasAllPermissions,
   hasAnyPermission,
   isRouteAllowed,
   logoutSession,
@@ -92,6 +93,7 @@ const groups: MenuGroup[] = [
         icon: "qr",
         label: "QR Code",
         href: "/qr",
+        requiredAnyPermissions: ["asset.read"],
       },
       {
         icon: "inventory",
@@ -307,13 +309,35 @@ function UserAvatar() {
   );
 }
 
-function LoginGate({ onSuccess }: { onSuccess: (session: AuthSession) => void }) {
-  return <section className="mx-auto mt-8 max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-    <h1 className="mb-2 text-xl font-bold text-slate-900">Đăng nhập hệ thống</h1>
-    <p className="mb-6 text-sm text-slate-500">Sử dụng tài khoản nội bộ để tiếp tục.</p>
-    <LoginForm onSuccess={onSuccess} />
-    <Link href="/login" className="mt-4 block text-center text-xs text-blue-600 hover:underline">Mở trang đăng nhập</Link>
-  </section>;
+function LoginGate({
+  pathname,
+  onSuccess,
+}: {
+  pathname: string;
+  onSuccess: (session: AuthSession) => void;
+}) {
+  const loginHref =
+    pathname && pathname !== "/login"
+      ? `/login?next=${encodeURIComponent(pathname)}`
+      : "/login";
+
+  return (
+    <section className="mx-auto mt-8 max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <h1 className="mb-2 text-xl font-bold text-slate-900">
+        Đăng nhập hệ thống
+      </h1>
+      <p className="mb-6 text-sm text-slate-500">
+        Sử dụng tài khoản nội bộ để tiếp tục.
+      </p>
+      <LoginForm onSuccess={onSuccess} />
+      <Link
+        href={loginHref}
+        className="mt-4 block text-center text-xs text-blue-600 hover:underline"
+      >
+        Mở trang đăng nhập
+      </Link>
+    </section>
+  );
 }
 
 const emptySubscribe = () => () => {};
@@ -468,6 +492,25 @@ export default function AssetLayout({
                     );
                   })
                   .map((item) => {
+                    const canManageQr =
+                      Array.isArray(session?.permissions) &&
+                      hasAllPermissions(
+                        ["asset.read", "asset.qr.read"],
+                        session.permissions
+                      );
+                    const effectiveHref =
+                      item.href === "/qr" &&
+                      Array.isArray(session?.permissions) &&
+                      !canManageQr
+                        ? "/qr/scan"
+                        : item.href;
+                    const effectiveLabel =
+                      item.href === "/qr" &&
+                      Array.isArray(session?.permissions) &&
+                      !canManageQr
+                        ? "Quét QR"
+                        : item.label;
+
                     const active =
                       (item.href === "/assets" &&
                         pathname.startsWith("/assets")) ||
@@ -496,17 +539,17 @@ export default function AssetLayout({
                         </span>
 
                         <span className="max-md:hidden">
-                          {item.label}
+                          {effectiveLabel}
                         </span>
                       </>
                     );
 
-                    return item.href ? (
+                    return effectiveHref ? (
                       <Link
                         key={item.label}
-                        href={item.href}
+                        href={effectiveHref}
                         className={`${itemClass} hover:bg-[#214D83]`}
-                        title={item.label}
+                        title={effectiveLabel}
                       >
                         {content}
                       </Link>
@@ -514,7 +557,7 @@ export default function AssetLayout({
                       <div
                         key={item.label}
                         className={`${itemClass} cursor-default opacity-75`}
-                        title={`${item.label} (chưa triển khai)`}
+                        title={`${effectiveLabel} (chưa triển khai)`}
                       >
                         {content}
                       </div>
@@ -595,12 +638,20 @@ export default function AssetLayout({
                 </span>
               ) : (
                 <>
-                  <Link
-                    href="/qr"
-                    className="text-[#64748B] hover:text-blue-600"
-                  >
-                    Quản lý mã QR tài sản
-                  </Link>
+                  {Array.isArray(session?.permissions) &&
+                  hasAllPermissions(
+                    ["asset.read", "asset.qr.read"],
+                    session.permissions
+                  ) ? (
+                    <Link
+                      href="/qr"
+                      className="text-[#64748B] hover:text-blue-600"
+                    >
+                      Quản lý mã QR tài sản
+                    </Link>
+                  ) : (
+                    <span className="text-[#64748B]">QR Code</span>
+                  )}
 
                   <span className="text-[#94A3B8]">›</span>
 
@@ -669,7 +720,7 @@ export default function AssetLayout({
             )}
           </nav>
 
-          <NotificationBell />
+          {session ? <NotificationBell /> : <div className="h-10 w-10" />}
         </header>
 
         <main className="min-h-[calc(100vh-72px)] px-4 py-6 sm:px-6">
@@ -679,7 +730,7 @@ export default function AssetLayout({
                 Đang kiểm tra phiên đăng nhập...
               </div>
             ) : !session ? (
-              <LoginGate onSuccess={() => {}} />
+              <LoginGate pathname={pathname} onSuccess={() => {}} />
             ) : !Array.isArray(session.permissions) ? (
               <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
                 Đang tải quyền truy cập RBAC...
