@@ -2,6 +2,12 @@ const now = new Date('2026-12-04T00:00:00Z');
 const { matches, selectRows } = module.require('./where.cjs');
 function fixture() {
   const calls = [];
+  // Business unit tests isolate the emitter boundary. Real Core/database/event
+  // behavior is verified by the Notification integration suites, not this stub.
+  const notificationCalls = [];
+  const notifications = { emitForBusinessEvent: async (tx, context) => {
+    notificationCalls.push({ tx, context }); return { status: 'CREATED', notificationId: '1' };
+  } };
   const state = {
     asset: { id: 101n, assetCode: 'TS101', assetName: 'Laptop', modelId: 12n, departmentId: null,
       locationId: 5n, custodianId: null, lifecycleStatus: 'IN_STOCK', conditionStatus: 'GOOD', deletedAt: null,
@@ -79,6 +85,6 @@ function fixture() {
     validateDestination: async (...args) => { calls.push(['destination', ...args.slice(1)]); },
     validateHandover: async (...args) => { calls.push(['handover', ...args.slice(1)]); },
   };
-  return { db, tx, policy, scope, calls, state, hydrate };
+  return { db, tx, policy, scope, calls, state, hydrate, notifications, notificationCalls };
 }
 module.exports = { fixture };
