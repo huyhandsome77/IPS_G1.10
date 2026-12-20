@@ -294,11 +294,41 @@ export function hasAnyPermission(
   return required.some((code) => perms.includes(code));
 }
 
+export function hasAllPermissions(
+  required: readonly string[],
+  permissions?: readonly string[]
+): boolean {
+  const perms = permissions ?? getStoredAuthSession()?.permissions;
+  if (!Array.isArray(perms)) return false;
+  return required.every((code) => perms.includes(code));
+}
+
 export function isRouteAllowed(
   pathname: string,
   permissions: readonly string[]
 ): boolean {
   if (pathname === "/" || pathname === "") return true;
+
+  if (pathname === "/permissions" || pathname.startsWith("/permissions/")) {
+    return true;
+  }
+  if (pathname === "/notifications" || pathname.startsWith("/notifications/")) {
+    return true;
+  }
+  if (pathname === "/qr") {
+    return (
+      permissions.includes("asset.read") &&
+      permissions.includes("asset.qr.read")
+    );
+  }
+  if (pathname === "/qr/scan" || pathname === "/qr/invalid") {
+    return permissions.includes("asset.read");
+  }
+  if (pathname.startsWith("/qr/")) {
+    // Cho phép vào trang kết quả tra cứu /qr/[token] để Backend xác thực và
+    // trả 403/404 hiển thị đúng màn hình Figma 05.6 / 05.5 không lộ dữ liệu.
+    return true;
+  }
 
   if (pathname === "/assets/new") {
     return permissions.includes("asset.create");

@@ -8,7 +8,15 @@ export function loginDestination(next: string | null, permissions: readonly stri
   try {
     const url = new URL(next, "https://local.invalid");
     const pathname = decodeURIComponent(url.pathname);
-    const known = ["/permissions", "/assets", "/allocations", "/handovers", "/movements"];
+    const known = [
+      "/permissions",
+      "/assets",
+      "/allocations",
+      "/handovers",
+      "/movements",
+      "/qr",
+      "/notifications",
+    ];
     if (url.origin !== "https://local.invalid" || /[\\\s\u0000-\u001f]/.test(pathname)
       || !known.some(route => pathname === route || pathname.startsWith(`${route}/`))
       || !isRouteAllowed(pathname, permissions)) return "/permissions";

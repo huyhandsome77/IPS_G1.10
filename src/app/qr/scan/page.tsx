@@ -1,17 +1,17 @@
-
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   ArrowLeft,
   Camera,
   CameraOff,
-  RefreshCw,
-  AlertCircle,
+  Keyboard,
   Loader2,
   QrCode,
+  RefreshCw,
 } from "lucide-react";
 import {
   BrowserQRCodeReader,
@@ -19,7 +19,9 @@ import {
 } from "@zxing/browser";
 
 import AssetLayout from "@/components/assets/AssetLayout";
+import ManualLookupModal from "@/components/qr/ManualLookupModal";
 import { getQRPath } from "@/components/qr/qrRepository";
+import { hasPermission } from "@/lib/api/auth";
 
 type CameraStatus =
   | "starting"
@@ -37,6 +39,9 @@ function QRScanContent() {
   const [status, setStatus] = useState<CameraStatus>("starting");
   const [errorMessage, setErrorMessage] = useState("");
   const [restartKey, setRestartKey] = useState(0);
+  const [isManualOpen, setIsManualOpen] = useState(false);
+
+  const backHref = hasPermission("asset.qr.read") ? "/qr" : "/assets";
 
   const restartCamera = useCallback(() => {
     scannedRef.current = false;
@@ -49,7 +54,6 @@ function QRScanContent() {
     const videoElement = videoRef.current;
     if (!videoElement) return;
 
-    // Xác nhận video tồn tại để tránh lỗi TypeScript.
     const video: HTMLVideoElement = videoElement;
 
     let disposed = false;
@@ -89,7 +93,7 @@ function QRScanContent() {
         if (!navigator.mediaDevices?.getUserMedia) {
           setStatus("unavailable");
           setErrorMessage(
-            "Trình duyệt không hỗ trợ camera hoặc kết nối chưa an toàn."
+            "Trình duyệt không hỗ trợ camera hoặc đang chạy trên kết nối chưa phải HTTPS."
           );
           return;
         }
@@ -118,23 +122,14 @@ function QRScanContent() {
             scannedRef.current = true;
             navigating = true;
 
-            const path = getQRPath(
-              scannedText,
-              window.location.origin
-            );
+            const path = getQRPath(scannedText, window.location.origin);
 
-            // Dừng nhận diện khi đã đọc được một mã.
-            // Camera sẽ được giải phóng khi rời trang.
             controls?.stop();
 
             if (path) {
               router.push(path);
             } else {
-              router.push(
-                `/qr/invalid?value=${encodeURIComponent(
-                  scannedText.slice(0, 200)
-                )}`
-              );
+              router.push("/qr/invalid");
             }
           }
         );
@@ -156,9 +151,7 @@ function QRScanContent() {
         if (disposed || navigating) return;
 
         const cameraError =
-          error instanceof Error
-            ? error
-            : new Error("Không xác định");
+          error instanceof Error ? error : new Error("Không xác định");
 
         if (
           cameraError.name === "NotAllowedError" ||
@@ -166,7 +159,7 @@ function QRScanContent() {
         ) {
           setStatus("denied");
           setErrorMessage(
-            "Bạn chưa cấp quyền sử dụng camera. Hãy cho phép camera trong trình duyệt rồi thử lại."
+            "Bạn chưa cấp quyền sử dụng camera. Hãy cho phép camera trong trình duyệt hoặc tra cứu bằng mã tài sản."
           );
         } else if (
           cameraError.name === "NotFoundError" ||
@@ -174,7 +167,7 @@ function QRScanContent() {
         ) {
           setStatus("unavailable");
           setErrorMessage(
-            "Không tìm thấy camera trên thiết bị."
+            "Không tìm thấy camera trên thiết bị. Bạn có thể nhập mã tài sản để tra cứu thay thế."
           );
         } else if (
           cameraError.name === "NotReadableError" ||
@@ -193,7 +186,6 @@ function QRScanContent() {
       }
     }
 
-    // Chờ một nhịp để phiên cũ giải phóng camera.
     timer = setTimeout(() => {
       if (!disposed) {
         void startCamera();
@@ -213,7 +205,6 @@ function QRScanContent() {
 
   const isStarting = status === "starting";
   const isScanning = status === "scanning";
-
   const hasError =
     status === "denied" ||
     status === "unavailable" ||
@@ -223,16 +214,14 @@ function QRScanContent() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-bold text-[#0F172A]">
-            Quét QR
-          </h1>
+          <h1 className="text-[28px] font-bold text-[#0F172A]">Quét QR</h1>
           <p className="mt-1 text-sm text-[#64748B]">
-            Quét tem QR để tra cứu thông tin tài sản
+            Quét tem QR để tra cứu thông tin tài sản trong phạm vi được cấp
           </p>
         </div>
 
         <Link
-          href="/qr"
+          href={backHref}
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-slate-50"
         >
           <ArrowLeft size={16} />
@@ -271,13 +260,8 @@ function QRScanContent() {
 
             {isStarting && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#242424]/90 text-white">
-                <Loader2
-                  size={36}
-                  className="mb-4 animate-spin"
-                />
-                <p className="text-sm">
-                  Đang khởi động camera...
-                </p>
+                <Loader2 size={36} className="mb-4 animate-spin" />
+                <p className="text-sm">Đang khởi động camera...</p>
               </div>
             )}
 
@@ -289,18 +273,29 @@ function QRScanContent() {
                   Không thể sử dụng camera
                 </p>
 
-                <p className="max-w-[400px] text-sm text-slate-300">
+                <p className="max-w-[420px] text-sm text-slate-300">
                   {errorMessage}
                 </p>
 
-                <button
-                  type="button"
-                  onClick={restartCamera}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-                >
-                  <RefreshCw size={16} />
-                  Thử lại
-                </button>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={restartCamera}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+                  >
+                    <RefreshCw size={16} />
+                    Thử lại
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsManualOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/20"
+                  >
+                    <Keyboard size={16} />
+                    Nhập mã tài sản
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -316,26 +311,34 @@ function QRScanContent() {
                   : "Camera chưa hoạt động."}
             </p>
 
-            <button
-              type="button"
-              onClick={restartCamera}
-              disabled={isStarting}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-4 text-sm text-[#334155] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <RefreshCw size={15} />
-              Khởi động lại
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsManualOpen(true)}
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#2563EB] bg-white px-4 text-sm font-medium text-[#2563EB] hover:bg-blue-50"
+              >
+                <Keyboard size={15} />
+                Nhập mã tài sản
+              </button>
+
+              <button
+                type="button"
+                onClick={restartCamera}
+                disabled={isStarting}
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#CBD5E1] bg-white px-4 text-sm text-[#334155] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RefreshCw size={15} />
+                Khởi động lại
+              </button>
+            </div>
           </div>
 
           <div className="mt-4 flex items-start gap-3 rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm text-[#1D4ED8]">
-            <QrCode
-              size={18}
-              className="mt-0.5 shrink-0"
-            />
+            <QrCode size={18} className="mt-0.5 shrink-0" />
             <p>
-              Đặt mã QR của tài sản trong khung quét.
-              Sau khi nhận diện, hệ thống sẽ tự động
-              chuyển đến trang kết quả tra cứu.
+              Đặt mã QR của tài sản trong khung quét. Bạn cũng có thể dùng
+              camera điện thoại quét trực tiếp hoặc bấm{" "}
+              <strong>Nhập mã tài sản</strong> nếu tem bị mờ.
             </p>
           </div>
 
@@ -344,19 +347,21 @@ function QRScanContent() {
               role="alert"
               className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
             >
-              <AlertCircle
-                size={18}
-                className="shrink-0"
-              />
+              <AlertCircle size={18} className="shrink-0" />
               <p>
-                Nếu camera vẫn không hoạt động, hãy kiểm tra
-                quyền camera trong trình duyệt và đóng các
-                ứng dụng đang sử dụng camera.
+                Nếu camera vẫn không hoạt động, hãy kiểm tra quyền camera trên
+                trình duyệt (yêu cầu HTTPS hoặc localhost) hoặc sử dụng nút{" "}
+                <strong>Nhập mã tài sản</strong> để tra cứu thay thế.
               </p>
             </div>
           )}
         </div>
       </section>
+
+      <ManualLookupModal
+        open={isManualOpen}
+        onClose={() => setIsManualOpen(false)}
+      />
     </div>
   );
 }

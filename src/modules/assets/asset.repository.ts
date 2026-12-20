@@ -264,7 +264,8 @@ export class AssetRepository {
         return fullAsset as unknown as CompleteAssetEntity;
       },
       {
-        timeout: 10000,
+        maxWait: 15000,
+        timeout: 30000,
       }
     );
 
@@ -373,7 +374,8 @@ export class AssetRepository {
         return fullAsset as unknown as CompleteAssetEntity;
       },
       {
-        timeout: 10000,
+        maxWait: 15000,
+        timeout: 30000,
       }
     );
   }
@@ -427,7 +429,8 @@ export class AssetRepository {
         };
       },
       {
-        timeout: 10000,
+        maxWait: 15000,
+        timeout: 30000,
       }
     );
   }

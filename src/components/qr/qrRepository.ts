@@ -1,8 +1,14 @@
+import { fetchAssetsList } from "@/lib/api/assets";
 import {
-  mockQRAssets,
-  mockQRReferences,
-  mockQRScenarios,
-} from "./mockData";
+  QrApiError,
+  fetchAssetQrImageBlob,
+  fetchAssetQrMetadata,
+  fetchQrAssetByCodeApi,
+  fetchQrAssetDetailApi,
+  resolveQrTokenApi,
+  type QrImageBlobResult,
+} from "@/lib/api/qr";
+import { AssetApiClientError } from "@/types/asset";
 
 import type {
   QRAsset,
@@ -15,23 +21,50 @@ export class QRRepositoryError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly code: string = "QR_ERROR"
   ) {
     super(message);
     this.name = "QRRepositoryError";
   }
 }
 
-export function getQRErrorMessage(error: unknown): string {
+function toRepositoryError(error: unknown): QRRepositoryError {
   if (error instanceof QRRepositoryError) {
+    return error;
+  }
+  if (error instanceof QrApiError) {
+    return new QRRepositoryError(error.status, error.message, error.code);
+  }
+  if (error instanceof AssetApiClientError) {
+    return new QRRepositoryError(
+      error.statusCode,
+      error.message,
+      error.code
+    );
+  }
+  if (error instanceof Error && error.name === "AbortError") {
+    throw error;
+  }
+  return new QRRepositoryError(
+    500,
+    "Không thể kết nối tới máy chủ. Vui lòng thử lại.",
+    "NETWORK_ERROR"
+  );
+}
+
+export function getQRErrorMessage(error: unknown): string {
+  if (error instanceof QRRepositoryError || error instanceof QrApiError) {
     return error.message;
   }
-
-  return "Không thể tải dữ liệu. Bạn thử lại nhé.";
+  if (error instanceof AssetApiClientError) {
+    return error.message;
+  }
+  return "Không thể tải dữ liệu. Vui lòng thử lại.";
 }
 
 export function isValidQRToken(token: string): boolean {
   return /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
-    token,
+    token
   );
 }
 
@@ -45,156 +78,171 @@ function normalizeKeyword(value: string): string {
     .toLowerCase();
 }
 
-export async function getQRAssets(
-  filter?: QRFilter,
-): Promise<QRAsset[]> {
+export function filterQRAssets(
+  assets: readonly QRAsset[],
+  filter?: QRFilter
+): QRAsset[] {
   const keyword = normalizeKeyword(filter?.keyword ?? "");
 
-  return mockQRAssets
-    .filter((asset) => {
-      const text = normalizeKeyword(
-        `${asset.asset_code} ${asset.asset_name}`,
-      );
+  return assets.filter((asset) => {
+    const text = normalizeKeyword(
+      `${asset.asset_code} ${asset.asset_name} ${asset.serial_number ?? ""}`
+    );
 
-      return (
-        text.includes(keyword) &&
-        (!filter?.category ||
-          asset.parent_category === filter.category) &&
-        (!filter?.status ||
-          asset.lifecycle_status === filter.status)
-      );
-    })
-    .map((asset) => ({ ...asset }));
+    return (
+      (!keyword || text.includes(keyword)) &&
+      (!filter?.category ||
+        asset.parent_category === filter.category ||
+        asset.category_name === filter.category) &&
+      (!filter?.status || asset.lifecycle_status === filter.status)
+    );
+  });
+}
+
+export async function getQRAssets(filter?: QRFilter): Promise<QRAsset[]> {
+  try {
+    const assets = await fetchAssetsList();
+    return filterQRAssets(assets, filter);
+  } catch (error) {
+    throw toRepositoryError(error);
+  }
 }
 
 export async function getQRGroups(): Promise<string[]> {
-  return [...new Set(mockQRAssets.map((asset) => asset.parent_category))];
+  try {
+    const assets = await fetchAssetsList();
+    return [
+      ...new Set(
+        assets.map((asset) => asset.parent_category).filter(Boolean)
+      ),
+    ].sort((a, b) => a.localeCompare(b, "vi"));
+  } catch {
+    return [];
+  }
 }
 
 export async function getQRAssetById(
   assetId: string,
+  signal?: AbortSignal
 ): Promise<QRAsset> {
-  const asset = mockQRAssets.find((item) => item.id === assetId);
-
-  if (!asset) {
-    throw new QRRepositoryError(
-      404,
-      "Không tìm thấy tài sản trong phạm vi tra cứu.",
-    );
+  try {
+    return await fetchQrAssetDetailApi(assetId, signal);
+  } catch (error) {
+    throw toRepositoryError(error);
   }
-
-  return { ...asset };
 }
 
-// origin lấy từ window.location.origin khi mở popup xem QR.
 export async function getQRMetadata(
   assetId: string,
-  origin: string,
+  signal?: AbortSignal
 ): Promise<QRMetadata> {
-  const asset = await getQRAssetById(assetId);
-
-  const entry = Object.entries(mockQRReferences).find(
-    ([, reference]) => reference.assetId === assetId,
-  );
-
-  if (!entry) {
-    throw new QRRepositoryError(404, "Tài sản chưa có tem QR.");
+  try {
+    return await fetchAssetQrMetadata(assetId, signal);
+  } catch (error) {
+    throw toRepositoryError(error);
   }
+}
 
-  const [token] = entry;
-
-  return {
-    assetId: asset.id,
-    assetCode: asset.asset_code,
-    token,
-    qrUrl: new URL(`/qr/${token}`, origin).href,
-    // Bản mock sẽ tạo ảnh QR ở phần xem tem.
-    imageUrl: "",
-    createdAt: "2026-12-18T00:00:00.000Z",
-  };
+export async function getQRImageBlob(
+  assetId: string,
+  options?: {
+    format?: "png" | "svg";
+    download?: boolean;
+    fallbackCode?: string;
+    signal?: AbortSignal;
+  }
+): Promise<QrImageBlobResult> {
+  try {
+    return await fetchAssetQrImageBlob(assetId, options);
+  } catch (error) {
+    throw toRepositoryError(error);
+  }
 }
 
 export async function resolveQRToken(
   token: string,
+  signal?: AbortSignal
 ): Promise<QRResolveResult> {
   if (!isValidQRToken(token)) {
-    throw new QRRepositoryError(400, "Tem QR không hợp lệ.");
-  }
-
-  const normalizedToken = token.toLowerCase();
-
-  // Các tình huống này chỉ dùng để kiểm tra giao diện.
-  if (normalizedToken === mockQRScenarios.forbiddenToken) {
     throw new QRRepositoryError(
-      403,
-      "Bạn không có quyền tra cứu tài sản này.",
+      400,
+      "Mã QR không hợp lệ hoặc không đúng định dạng hệ thống.",
+      "VALIDATION_ERROR"
     );
   }
 
-  if (
-    normalizedToken === mockQRScenarios.deletedToken ||
-    normalizedToken === mockQRScenarios.unknownToken
-  ) {
-    throw new QRRepositoryError(
-      404,
-      "Không tìm thấy tài sản trong phạm vi tra cứu.",
-    );
+  try {
+    return await resolveQrTokenApi(token.toLowerCase(), signal);
+  } catch (error) {
+    throw toRepositoryError(error);
   }
-
-  const reference = mockQRReferences[normalizedToken];
-
-  if (!reference) {
-    throw new QRRepositoryError(
-      404,
-      "Không tìm thấy tài sản trong phạm vi tra cứu.",
-    );
-  }
-
-  return { ...reference };
 }
 
+/**
+ * Tra cứu QR 2 bước theo hợp đồng PA1:
+ * Bước 1: GET /api/qr/{token} -> nhận { assetId, assetCode }
+ * Bước 2: GET /api/assets/{assetId} -> API FR-01 kiểm tra quyền độc lập
+ */
 export async function lookupQRToken(
   token: string,
+  signal?: AbortSignal
 ): Promise<QRAsset> {
-  const reference = await resolveQRToken(token);
-  return getQRAssetById(reference.assetId);
+  const reference = await resolveQRToken(token, signal);
+  return getQRAssetById(reference.assetId, signal);
 }
 
+/**
+ * Tra cứu thay thế bằng mã tài sản (05.5.1): GET /api/assets?assetCode=...
+ */
 export async function lookupAssetCode(
   assetCode: string,
+  signal?: AbortSignal
 ): Promise<QRAsset> {
   const code = assetCode.trim();
 
   if (!code) {
-    throw new QRRepositoryError(400, "Bạn chưa nhập mã tài sản.");
-  }
-
-  const asset = mockQRAssets.find(
-    (item) => item.asset_code.toLowerCase() === code.toLowerCase(),
-  );
-
-  if (!asset) {
     throw new QRRepositoryError(
-      404,
-      "Không tìm thấy tài sản trong phạm vi tra cứu.",
+      400,
+      "Vui lòng nhập mã tài sản.",
+      "VALIDATION_ERROR"
     );
   }
 
-  return { ...asset };
+  try {
+    return await fetchQrAssetByCodeApi(code, signal);
+  } catch (error) {
+    throw toRepositoryError(error);
+  }
 }
 
+/**
+ * Xác thực chuỗi quét từ camera theo BR04-13:
+ * Chỉ chấp nhận đường dẫn nội bộ /qr/{uuid-v4}, tuyệt đối chặn domain ngoài.
+ * Hỗ trợ đồng thời http/https trên localhost/127.0.0.1 khi kiểm thử local.
+ */
 export function getQRPath(
   scannedText: string,
-  origin: string,
+  origin: string
 ): string | null {
-  try {
-    const url = new URL(scannedText.trim(), origin);
+  const trimmed = scannedText.trim();
+  if (!trimmed) return null;
 
-    if (
-      url.origin !== new URL(origin).origin ||
-      url.username ||
-      url.password
-    ) {
+  try {
+    const current = new URL(origin);
+    const url = new URL(trimmed, current);
+
+    if (url.username || url.password || url.search || url.hash) {
+      return null;
+    }
+
+    const isExactOrigin = url.origin === current.origin;
+    const isLocalhostSchemeCompat =
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
+      url.hostname === current.hostname &&
+      url.port === current.port &&
+      (url.protocol === "https:" || url.protocol === "http:");
+
+    if (!isExactOrigin && !isLocalhostSchemeCompat) {
       return null;
     }
 

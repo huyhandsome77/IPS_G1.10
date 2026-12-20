@@ -1,6 +1,6 @@
 import type { UIAsset, LifecycleStatus } from "@/types/asset";
 
-// Dùng lại thông tin tài sản bên FR01
+// Dùng lại thông tin tài sản từ FR-01
 export type QRAsset = Pick<
   UIAsset,
   | "id"
@@ -13,6 +13,10 @@ export type QRAsset = Pick<
   | "model_name"
   | "lifecycle_status"
 > & {
+  serial_number?: string | null;
+  location_name?: string | null;
+  department_name?: string | null;
+  custodian_name?: string | null;
   image_url?: string | null;
 };
 
@@ -63,7 +67,7 @@ export interface QRPermissions {
   canScanQR: boolean;
 }
 
-// Khổ tem tính bằng mm, tạm dùng 50x40 để test giao diện
+// Khổ tem đề xuất theo BA-03 (tính bằng mm)
 export interface QRPrintConfig {
   width: number;
   height: number;

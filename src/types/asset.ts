@@ -40,6 +40,15 @@ export interface UIAsset {
 
   created_by: string;
   created_at: string;
+
+  qr?: {
+    assetId: string;
+    assetCode: string;
+    token: string;
+    qrUrl: string;
+    imageUrl: string;
+    createdAt: string;
+  };
 }
 
 /**
@@ -131,6 +140,14 @@ export interface ApiAssetResponseDto {
   specifications: ApiAssetSpecificationDto[];
   createdAt: string;
   updatedAt: string;
+  qr?: {
+    assetId: string;
+    assetCode: string;
+    token: string;
+    qrUrl: string;
+    imageUrl: string;
+    createdAt: string;
+  };
 }
 
 /**

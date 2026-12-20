@@ -9,8 +9,12 @@ import {
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
+import { QrCode } from "lucide-react";
+
 import AssetLayout from "@/components/assets/AssetLayout";
 import HandoverHistory from "@/components/handovers/HandoverHistory";
+import Preview from "@/components/qr/Preview";
+import { hasAllPermissions } from "@/lib/api/auth";
 
 import {
   conditionLabels,
@@ -94,6 +98,9 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
     Record<string, string>
   >(defaultSpecLabels);
   const [isReady, setIsReady] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
+
+  const canManageQr = hasAllPermissions(["asset.read", "asset.qr.read"]);
 
   useEffect(() => {
     let isMounted = true;
@@ -199,13 +206,26 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
             </p>
           </div>
 
-          <Link
-            href="/assets"
-            className="inline-flex h-10 items-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-4 text-sm text-[#334155] hover:bg-slate-50"
-          >
-            <span aria-hidden="true">←</span>
-            Quay lại
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isReady && asset && canManageQr && (
+              <button
+                type="button"
+                onClick={() => setShowQrModal(true)}
+                className="inline-flex h-10 items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-4 text-sm font-medium text-blue-700 hover:bg-blue-100"
+              >
+                <QrCode size={16} />
+                Xem / In QR
+              </button>
+            )}
+
+            <Link
+              href="/assets"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-[#CBD5E1] bg-white px-4 text-sm text-[#334155] hover:bg-slate-50"
+            >
+              <span aria-hidden="true">←</span>
+              Quay lại
+            </Link>
+          </div>
         </div>
 
         {isReady && asset && (
@@ -413,7 +433,7 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
             </p>
 
             <p className="mt-1 text-xs text-[#64748B]">
-              Hồ sơ {asset.asset_code} đã được lưu.
+              Hồ sơ {asset.asset_code} đã được lưu và tự động liên kết mã QR.
             </p>
           </div>
 
@@ -426,6 +446,10 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
             ×
           </button>
         </div>
+      )}
+
+      {showQrModal && asset && (
+        <Preview asset={asset} onClose={() => setShowQrModal(false)} />
       )}
     </>
   );

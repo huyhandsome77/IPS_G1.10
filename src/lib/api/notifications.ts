@@ -1,0 +1,319 @@
+/**
+ * Tầng API Client tích hợp FE–BE cho chức năng Thông báo nội bộ
+ * Dự án: IPS_G1.10 - Security Asset Management System
+ * Task: G1GO-83 (Sprint 5)
+ * Contract: docs/api/NOTIFICATION-API.md & docs/api/NOTIFICATION-FRONTEND-HANDOFF.md
+ */
+
+import { authorizedFetch, clearStoredAuthSession } from "@/lib/api/auth";
+
+export type NotificationEventType =
+  | "ALLOCATION_HANDOVER_PENDING"
+  | "ALLOCATION_RECEIVED"
+  | "ALLOCATION_NOT_RECEIVED"
+  | "TRANSFER_HANDOVER_PENDING"
+  | "TRANSFER_RECEIVED"
+  | "TRANSFER_NOT_RECEIVED"
+  | "RECOVERY_HANDOVER_PENDING"
+  | "RECOVERY_RECEIVED"
+  | "RECOVERY_NOT_RECEIVED";
+
+export type NotificationReferenceType =
+  | "ALLOCATION"
+  | "TRANSFER"
+  | "RECOVERY";
+
+export type NotificationReadStatus = "ALL" | "READ" | "UNREAD";
+
+export interface NotificationDto {
+  id: string;
+  eventType: NotificationEventType;
+  title: string;
+  message: string;
+  referenceType: NotificationReferenceType;
+  referenceId: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface NotificationListResponse {
+  data: NotificationDto[];
+  pagination: NotificationPagination;
+}
+
+export interface MarkReadResponse {
+  id: string;
+  readAt: string;
+}
+
+export interface MarkAllReadResponse {
+  updatedCount: number;
+}
+
+export class NotificationApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly code: string = "NOTIFICATION_API_ERROR"
+  ) {
+    super(message);
+    this.name = "NotificationApiError";
+  }
+}
+
+const NOTIFICATIONS_CHANGED_EVENT = "ips-g110-notifications-changed";
+const POSITIVE_BIGINT_REGEX = /^[1-9][0-9]{0,18}$/;
+
+export function emitNotificationsChanged(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(NOTIFICATIONS_CHANGED_EVENT));
+}
+
+export function subscribeNotificationsChanged(
+  listener: () => void
+): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(NOTIFICATIONS_CHANGED_EVENT, listener);
+  return () => {
+    window.removeEventListener(NOTIFICATIONS_CHANGED_EVENT, listener);
+  };
+}
+
+function defaultNotificationErrorMessage(status: number): string {
+  if (status === 401) {
+    return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+  }
+  if (status === 404) {
+    return "Thông báo không còn khả dụng trong hộp thư của bạn.";
+  }
+  if (status === 400) {
+    return "Yêu cầu truy vấn thông báo không hợp lệ.";
+  }
+  if (status === 503) {
+    return "Dịch vụ thông báo tạm thời không khả dụng. Vui lòng thử lại sau.";
+  }
+  return "Không thể tải thông báo lúc này. Vui lòng thử lại.";
+}
+
+async function notificationRequest<T>(
+  path: string,
+  method: "GET" | "PATCH" = "GET",
+  signal?: AbortSignal
+): Promise<T> {
+  // Tuyệt đối không gửi body hoặc Content-Type trên GET/PATCH (contract Backend requireNoBody).
+  const response = await authorizedFetch(path, {
+    method,
+    cache: "no-store",
+    signal,
+  });
+
+  const payload = (await response.json().catch(() => null)) as
+    | {
+        success?: boolean;
+        message?: string;
+        data?: unknown;
+        pagination?: NotificationPagination;
+        error?: { code?: string };
+      }
+    | null;
+
+  if (!response.ok || !payload || payload.success !== true) {
+    if (response.status === 401) {
+      clearStoredAuthSession();
+    }
+    const code = payload?.error?.code ?? `HTTP_${response.status}`;
+    const message =
+      payload && typeof payload.message === "string" && payload.message.trim()
+        ? payload.message
+        : defaultNotificationErrorMessage(response.status);
+    throw new NotificationApiError(response.status, message, code);
+  }
+
+  return payload as T;
+}
+
+/**
+ * 1. GET /api/notifications?page=&limit=&status=ALL|READ|UNREAD
+ */
+export async function fetchNotifications(options: {
+  page?: number;
+  limit?: number;
+  status?: NotificationReadStatus;
+  signal?: AbortSignal;
+} = {}): Promise<NotificationListResponse> {
+  const page = Math.max(1, Math.floor(options.page ?? 1));
+  const limit = Math.min(100, Math.max(1, Math.floor(options.limit ?? 20)));
+  const status = options.status ?? "ALL";
+
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+    status,
+  });
+
+  const payload = await notificationRequest<{
+    success: true;
+    data: NotificationDto[];
+    pagination: NotificationPagination;
+  }>(`/api/notifications?${query.toString()}`, "GET", options.signal);
+
+  return {
+    data: Array.isArray(payload.data) ? payload.data : [],
+    pagination: payload.pagination ?? {
+      page,
+      limit,
+      total: 0,
+      totalPages: 0,
+    },
+  };
+}
+
+/**
+ * 2. GET /api/notifications/unread-count
+ */
+export async function fetchUnreadNotificationCount(
+  signal?: AbortSignal
+): Promise<number> {
+  const payload = await notificationRequest<{
+    success: true;
+    data: { unreadCount: number };
+  }>("/api/notifications/unread-count", "GET", signal);
+
+  return typeof payload.data?.unreadCount === "number"
+    ? payload.data.unreadCount
+    : 0;
+}
+
+/**
+ * 3. PATCH /api/notifications/{id}/read (không body)
+ */
+export async function markNotificationReadApi(
+  id: string
+): Promise<MarkReadResponse> {
+  const payload = await notificationRequest<{
+    success: true;
+    data: MarkReadResponse;
+  }>(`/api/notifications/${encodeURIComponent(id)}/read`, "PATCH");
+
+  return payload.data;
+}
+
+/**
+ * 4. PATCH /api/notifications/read-all (không body)
+ */
+export async function markAllNotificationsReadApi(): Promise<MarkAllReadResponse> {
+  const payload = await notificationRequest<{
+    success: true;
+    data: MarkAllReadResponse;
+  }>("/api/notifications/read-all", "PATCH");
+
+  return payload.data;
+}
+
+/**
+ * Điều hướng nội bộ theo allowlist 9 sự kiện đã phê duyệt (NOTIFICATION-FRONTEND-HANDOFF.md).
+ * Tuyệt đối không ghép URL ngoài allowlist; referenceId luôn kiểm tra chuẩn BIGINT dương.
+ */
+export function resolveNotificationHref(
+  item: Pick<NotificationDto, "eventType" | "referenceType" | "referenceId">
+): string | null {
+  if (!POSITIVE_BIGINT_REGEX.test(item.referenceId)) {
+    return null;
+  }
+
+  const encodedId = encodeURIComponent(item.referenceId);
+
+  if (item.referenceType === "ALLOCATION") {
+    if (item.eventType === "ALLOCATION_HANDOVER_PENDING") {
+      return `/handovers/${encodedId}`;
+    }
+    if (
+      item.eventType === "ALLOCATION_RECEIVED" ||
+      item.eventType === "ALLOCATION_NOT_RECEIVED"
+    ) {
+      return `/allocations/${encodedId}`;
+    }
+    return null;
+  }
+
+  if (item.referenceType === "TRANSFER") {
+    if (
+      item.eventType === "TRANSFER_HANDOVER_PENDING" ||
+      item.eventType === "TRANSFER_RECEIVED" ||
+      item.eventType === "TRANSFER_NOT_RECEIVED"
+    ) {
+      return `/movements/transfers/${encodedId}`;
+    }
+    return null;
+  }
+
+  if (item.referenceType === "RECOVERY") {
+    if (
+      item.eventType === "RECOVERY_HANDOVER_PENDING" ||
+      item.eventType === "RECOVERY_RECEIVED" ||
+      item.eventType === "RECOVERY_NOT_RECEIVED"
+    ) {
+      return `/movements/recalls/${encodedId}`;
+    }
+    return null;
+  }
+
+  return null;
+}
+
+export type NotificationIconKind = "handover" | "transfer" | "recovery" | "info";
+
+export function getNotificationIconKind(
+  eventType: string
+): NotificationIconKind {
+  if (eventType.startsWith("ALLOCATION_")) return "handover";
+  if (eventType.startsWith("TRANSFER_")) return "transfer";
+  if (eventType.startsWith("RECOVERY_")) return "recovery";
+  return "info";
+}
+
+export function formatNotificationDateTime(dateString: string): string {
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hourCycle: "h23",
+  }).format(date);
+}
+
+export function formatNotificationRelativeTime(
+  dateString: string,
+  referenceNowMs: number
+): string {
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  const difference = referenceNowMs - date.getTime();
+  if (difference < 0) {
+    return formatNotificationDateTime(dateString);
+  }
+
+  const minutes = Math.floor(difference / 60000);
+  if (minutes < 1) return "Vừa xong";
+  if (minutes < 60) return `${minutes} phút trước`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} giờ trước`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} ngày trước`;
+
+  return formatNotificationDateTime(dateString);
+}
