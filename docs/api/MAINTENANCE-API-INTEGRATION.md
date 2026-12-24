@@ -8,48 +8,13 @@ Nguồn wire contract là implementation MVP03, đã integration verification MV
 
 **Base URL hiện dùng trên máy này: `https://localhost:3000`.** Đã áp dụng bộ runtime/activation SQL và ba grant Maintenance ALL theo phê duyệt riêng của người dùng. Backend dùng `ips_app_runtime_v1`; xác thực bằng **Supabase Auth thật**. Không sửa `.env`, source, schema hoặc migrations. Đây là cấu hình kiểm thử được duyệt, chưa phải production deployment acceptance.
 
-Đã kiểm tra đăng nhập NVKT demo, `/api/auth/me`, `/api/maintenance/assets?dueStatus=NO_PLAN&page=1&limit=20&include=asset`, `/api/maintenance/plans` và `/api/maintenance/progress`: đều **HTTP200**; danh sách NO_PLAN có **12 tài sản thật**, danh sách kế hoạch hiện rỗng. Chưa tạo/sửa kế hoạch trên database chung. [Evidence thực chạy](../security/maintenance-supabase-runtime-review/SUPABASE-3000-VERIFICATION.json).
+Đã kiểm tra đăng nhập NVKT demo, `/api/auth/me`, `/api/maintenance/assets?dueStatus=NO_PLAN&page=1&limit=20&include=asset`, `/api/maintenance/plans` và `/api/maintenance/progress`: đều **HTTP200**; danh sách NO_PLAN có **12 tài sản thật**, danh sách kế hoạch hiện rỗng. Chưa tạo/sửa kế hoạch trên database chung. Evidence thực chạy được giữ tại workspace/OneDrive trong `docs/security/maintenance-supabase-runtime-review/SUPABASE-3000-VERIFICATION.json`, ngoài bộ file bàn giao trên Git.
 
 **Postman:** import lại file local `postman/IPS-Shared.postman_environment.json` đã cập nhật trên máy này (Git-ignored, không chia sẻ file có credentials). `baseUrl=https://localhost:3000`, `authEmail=nvkt.demo@assetmgmt.internal`, `autoLogin=true`; mật khẩu lấy từ cấu hình local hiện có. Token cache trong file đã xóa để lấy phiên Supabase mới. Chọn environment này khi gửi request; không dùng credentials/token của local test provider. Các cờ ghi tự động vẫn tắt vì đây là database chung; việc cấp quyền không đồng nghĩa đã duyệt chạy toàn bộ collection mutation.
 
 **Khởi động lại đúng runtime:** sau khi dừng process3000, chạy file private `start-backend3000.cmd` tại `%LOCALAPPDATA%\IPS-G1.10\supabase-runtime-3000-2026-12-24T17-47-56-548Z\`. File này nạp credential Windows DPAPI vào process environment rồi chạy Next HTTPS3000. Không chứa password plaintext và không sửa `.env`. Chạy `npm run dev:https` thông thường sẽ đọc lại kết nối postgres cũ và có thể gặp lại503. Không đổi execution policy hệ thống; launcher chỉ đặt policy cho child process chứa script riêng này.
 
 Permission Admin mutation trên runtime mới còn hạn chế đã được thông báo khi phê duyệt; Dedicated Client tiếp tục DEFERRED TO DEP-01. SEC-03/DEP-01/DB-03 vẫn BLOCKED, build FAIL lịch sử và FE acknowledgement PENDING. Các báo cáo local trước đó giữ nguyên như evidence lịch sử.
-
-## Môi trường FE local đã chuẩn bị
-
-Backend test riêng: **`http://127.0.0.1:3106`**, chỉ truy cập trên máy đang chạy launcher. Database PostgreSQL local cô lập, đủ 12 migrations, Permission Contract 1.4.0, runtime `ips_app_runtime_v1`; giữ nguyên runtime guard. Không dùng `.env` hoặc database Supabase của nhóm.
-
-Từ thư mục gốc repository:
-
-```powershell
-node tests/maintenance/local-integration.mjs start
-node tests/maintenance/local-integration.mjs status
-node tests/maintenance/local-integration.mjs stop
-```
-
-`start` giữ terminal chạy; dùng `status`/`stop` ở terminal thứ hai hoặc Ctrl+C trong terminal chạy. Nếu môi trường đã chạy, chỉ dùng `status`. Launcher cần PostgreSQL binaries và bản backup local đã được kiểm chứng trên máy này; không tự tải dữ liệu từ Supabase. Dừng sẽ xóa database/app test riêng; khởi động lại tạo dữ liệu và mật khẩu local mới.
-
-Frontend mặc định ở `http://localhost:3000`; cấu hình API base URL của FE sang `http://127.0.0.1:3106`. CORS chỉ mở origin này trong **bản app test**. Nếu FE dùng origin khác, dừng rồi chạy, ví dụ: `node tests/maintenance/local-integration.mjs start --fe-origin=http://localhost:5173`. Không sửa Backend hoặc Frontend của nhóm. Không dùng token Supabase/instance cũ cho instance test này.
-
-| Nội dung | Địa chỉ / cách dùng |
-| --- | --- |
-| Tài khoản | `nvkt.demo@assetmgmt.internal`; ba quyền Maintenance phạm vi ALL. Các grant nghiệp vụ có sẵn trong bản clone vẫn qua Role Ceiling/Data Scope. |
-| Mật khẩu local | Tạo ngẫu nhiên; chỉ có trong file Postman environment riêng ngoài Git, đường dẫn được `status` hiển thị. Không phải mật khẩu Supabase demo. |
-| API Docs | `http://127.0.0.1:3106/api/docs` |
-| OpenAPI | `http://127.0.0.1:3106/api/docs?format=yaml`; servers chỉ trỏ test instance. File OpenAPI gốc không thay đổi. |
-| Collection | [Maintenance-API.postman_collection.json](../../postman/Maintenance-API.postman_collection.json), hoặc tải `/local-handoff/Maintenance-API.postman_collection.json` trên instance test. |
-| Environment | Import file riêng do `status` chỉ ra; không thay environment đang dùng cho Backend của nhóm. Không export/chia sẻ file có credentials. |
-
-Environment local đã điền `baseUrl`, `authEmail`, `authPassword`, `autoLogin=true`, các cờ cho phép ghi **database test cô lập**, asset/plan/period IDs và ngày hợp lệ. `assetId` là tài sản synthetic chưa có plan để thử Create; `planId/periodId` ban đầu thuộc kế hoạch smoke trên tài sản synthetic khác. Request Create thành công sẽ cập nhật plan variables. Các fixture End/debt/ADMIN/outside-scope của full collection chưa chuẩn bị; không chạy toàn bộ 24 requests như một bộ E2E đã sẵn sàng.
-
-Lấy token bằng `POST {{baseUrl}}/api/auth/login`, `Content-Type: application/json`, body `{"email":"{{authEmail}}","password":"{{authPassword}}"}`. Dùng `data.accessToken` làm Bearer; collection tự đăng nhập bằng shared pre-request script. FE cũng gọi API login này. API Docs dùng token vừa lấy qua nút Authorize; không lưu token trong source/tài liệu.
-
-**Xác thực local:** tái sử dụng signed-token fixture, có kiểm tra mật khẩu local, SDK xác minh chữ ký JWT và internal mapping hiện hành. Không inject user ID hoặc bypass production controller. Provider này chỉ phục vụ password login và JWT/getUser verification; không cung cấp refresh/logout đầy đủ. Token hết hạn sau một giờ thì đăng nhập lại. Live Supabase Auth vẫn NOT RUN. Docs UI dùng Swagger CDN như giao diện hiện có nên cần truy cập được CDN; YAML và API không phụ thuộc CDN.
-
-Smoke bàn giao ngày 24/12/2026: **8 checks PASS**; Newman chạy 2 collection items + 1 automatic login request, **11 assertions PASS / 0 FAIL**. Không chạy lại full collection hoặc historical suites. Plan smoke là `1` trên tài sản synthetic `108`; tài sản `109–111` còn dùng để thử tạo kế hoạch. Kết quả và các lần launcher dừng trước đó nằm ở thư mục private mà `status` chỉ ra; lỗi trước đó chỉ thuộc cách đếm subrequest của Newman trong launcher, không sửa assertions của collection hoặc production source.
-
-Trạng thái: **MAINTENANCE_BACKEND_READY_FOR_FE_LOCAL_INTEGRATION**. Môi trường này phục vụ Maintenance API; không chạy scheduler nền, Permission Admin hoặc full-system regression. SEC-03/DEP-01/DB-03, production build FAIL lịch sử, shared cutover BLOCKED, shared deployment NOT AUTHORIZED và FE acknowledgement PENDING giữ nguyên.
 
 ## 1. Xác thực, quyền và phạm vi
 
@@ -167,7 +132,7 @@ Error envelope: `{success:false,message,error:{code,field,details}}`; không ph�
 
 24 requests: 11 positive +13 negative (missing/invalid token, permission, scope, canonical ID/date/pagination/window, duplicate open plan, stale version, invalid transition, End debt, unknown field). Mỗi request có method/URL/header/query/body nếu cần, mô tả, saved response giả lập và exact status/basic assertions. Shared scripts không provision tài khoản/quyền, không gọi execution/results APIs và không tự thay actor để làm test PASS. Thiếu fixture dừng/skip có lý do; không tự seed vào shared environment.
 
-Tái lập kiểm chứng local: `node tests/maintenance/documentation-mvp-runner.mjs`. Runner tái sử dụng HTTP fixture/actual Bearer resolver và PostgreSQL stage12, chạy Newman hiện hữu nếu được cài sẵn, token test chỉ trong bộ nhớ rồi cleanup. Không cài dependency, không đọc `.env`/environment local, không ghi Supabase. Nếu máy không có Newman thì không tự cài; ghi NOT RUN và dùng focused static/API harness verification, không tuyên bố collection executed E2E. Kết quả thực tế của lượt bàn giao ghi trong [MVP05 report](../reports/MAINTENANCE-MVP-05-DOCUMENTATION.md).
+Tái lập kiểm chứng local: `node tests/maintenance/documentation-mvp-runner.mjs`. Runner tái sử dụng HTTP fixture/actual Bearer resolver và PostgreSQL stage12, chạy Newman hiện hữu nếu được cài sẵn, token test chỉ trong bộ nhớ rồi cleanup. Không cài dependency, không đọc `.env`/environment local, không ghi Supabase. Nếu máy không có Newman thì không tự cài; ghi NOT RUN và dùng focused static/API harness verification, không tuyên bố collection executed E2E. Báo cáo và raw evidence lịch sử giữ tại workspace/OneDrive, không thuộc bộ file trên Git. Các JSON fixture được runner đọc trực tiếp vẫn được giữ trong repository.
 
 ## 6. Vận hành Scheduler local
 
