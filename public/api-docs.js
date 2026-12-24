@@ -55,13 +55,15 @@
     return Object.entries(properties).map(([name, value]) => {
       const field = resolve(spec, value);
       const leaf = resolve(spec, (field.anyOf ?? field.oneOf ?? []).find((s) => s.type !== 'null') ?? field);
-      const notes = [field.description, leaf !== field ? leaf.description : ''].filter(Boolean);
+      const notes = leaf['x-maximum-decimal-string']
+        ? ['ID dạng chuỗi số nguyên dương (BIGINT)']
+        : [field.description, leaf !== field ? leaf.description : ''].filter(Boolean);
       if (leaf.enum) notes.push('Enum: ' + leaf.enum.join(', '));
       if (leaf.format) notes.push('Format: ' + leaf.format);
-      for (const key of ['minLength', 'maxLength', 'minimum', 'maximum', 'pattern', 'minItems', 'maxItems'])
+      for (const key of ['minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems'])
         if (leaf[key] !== undefined) notes.push(key + ': ' + leaf[key]);
       if (field.default !== undefined) notes.push('Mặc định: ' + JSON.stringify(field.default));
-      return { name, type: schemaType(spec, field), required: required.has(name), conditional: conditional.has(name), description: [...new Set(notes)].join('. ') };
+      return { name, type: schemaType(spec, field), required: required.has(name), conditional: conditional.has(name), description: [...new Set(notes.map(note => note.trim().replace(/[.\s]+$/, '')))].join('. ') };
     });
   }
 
@@ -73,7 +75,7 @@
   function parameterFields(spec, parameters, location) {
     return parameters.map((p) => resolve(spec, p)).filter((p) => p.in === location).map((p) => {
       const field = bodyFields(spec, { properties: { [p.name]: p.schema }, required: p.required ? [p.name] : [] })[0];
-      return { ...field, description: [p.description, field.description].filter(Boolean).join('. ') };
+      return { ...field, description: [...new Set([p.description, field.description].filter(Boolean).map(note => note.trim().replace(/[.\s]+$/, '')))].join('. ') };
     });
   }
 
@@ -91,7 +93,7 @@
     const toggle = document.getElementById('docs-nav-toggle');
     const status = document.getElementById('docs-status');
     const closed = new Set();
-    let spec; let list = []; let frame;
+    let spec; let list = []; let frame; let pendingOperation; let scrollObserver; let scrollTimer;
 
     function element(tag, text, className) {
       const node = document.createElement(tag);
@@ -126,6 +128,40 @@
       }
     }
 
+    function operationHash(op) {
+      return '#/' + encodeURIComponent(op.tag) + '/' + encodeURIComponent(op.id);
+    }
+
+    function revealOperation(op) {
+      scrollObserver?.disconnect(); scrollObserver = undefined; clearTimeout(scrollTimer);
+      pendingOperation = op;
+      const tagKey = ['operations-tag', op.tag];
+      const operationKey = ['operations', op.tag, op.id];
+      if (!root.ui.layoutSelectors.isShown(tagKey, true)) root.ui.layoutActions.show(tagKey, true);
+      if (!root.ui.layoutSelectors.isShown(operationKey, false)) root.ui.layoutActions.show(operationKey, true);
+      scheduleEnhance();
+    }
+
+    function navigateToHash() {
+      let hash;
+      try { hash = decodeURIComponent(root.location.hash); } catch { return; }
+      const op = list.find((op) => decodeURIComponent(operationHash(op)) === hash);
+      if (op) revealOperation(op);
+      active();
+    }
+
+    function bindOperationLink(link, op) {
+      link.href = operationHash(op);
+      link.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        sidebar.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false');
+        revealOperation(op);
+        if (root.location.hash !== link.hash) root.history.pushState(null, '', link.hash);
+        active();
+      });
+    }
+
     function renderNavigation() {
       nav.replaceChildren();
       const filtered = list.filter((op) => matches(op, search.value));
@@ -133,10 +169,9 @@
         const section = element('details', undefined, 'docs-module'); section.open = search.value.trim() !== '' || !closed.has(group.name);
         const summary = element('summary', group.label); section.append(summary);
         for (const op of group.operations) {
-          const link = element('a', undefined, 'gc-sidebar-link'); link.href = '#/' + encodeURIComponent(op.tag) + '/' + encodeURIComponent(op.id);
+          const link = element('a', undefined, 'gc-sidebar-link'); bindOperationLink(link, op);
           link.dataset.operation = op.id; link.title = op.method.toUpperCase() + ' ' + op.path;
           link.append(element('span', op.method.toUpperCase(), 'gc-method-pill gc-pill-' + op.method), element('span', op.summary));
-          link.addEventListener('click', () => { sidebar.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); });
           section.append(link);
         }
         section.addEventListener('toggle', () => {
@@ -179,7 +214,7 @@
       for (const step of workflow.steps) {
         const op = list.find((candidate) => candidate.id === step.operationId); if (!op) continue;
         const row = element('tr'); const api = element('td');
-        const link = element('a', op.summary); link.href = '#/' + encodeURIComponent(op.tag) + '/' + encodeURIComponent(op.id);
+        const link = element('a', op.summary); bindOperationLink(link, op);
         api.append(link, element('code', op.method.toUpperCase() + ' ' + op.path));
         const input = element('td', step.input);
         if (step.example) input.append(copyButton('Copy request', () => JSON.stringify(resolve(spec, { $ref: step.example }).value, null, 2)));
@@ -190,19 +225,26 @@
     }
 
     function fieldsTable(fields, title, className) {
-      const table = element('table', undefined, 'docs-fields ' + className);
+      const wrapper = element('div', undefined, 'docs-table-scroll');
+      const table = element('table', undefined, 'docs-fields docs-schema-fields ' + className);
       const caption = element('caption', title); table.append(caption);
+      const columns = element('colgroup');
+      for (let index = 0; index < 4; index++) columns.append(element('col'));
+      table.append(columns);
       const thead = element('thead'); const header = element('tr');
-      for (const label of ['Field', 'Type', 'Required', 'Description']) header.append(element('th', label));
+      for (const label of ['Field', 'Type', 'Required', 'Description']) {
+        const cell = element('th', label); cell.scope = 'col'; header.append(cell);
+      }
       thead.append(header); table.append(thead); const body = element('tbody');
       for (const field of fields) {
         const row = element('tr'); row.append(element('td', field.name), element('td', field.type),
           element('td', field.required ? 'Có' : field.conditional ? 'Theo điều kiện' : 'Không'), element('td', field.description)); body.append(row);
       }
-      table.append(body); return table;
+      table.append(body); wrapper.append(table); return wrapper;
     }
 
     function enhance() {
+      let scrollTarget;
       for (const block of mount.querySelectorAll('.opblock')) {
         const method = block.querySelector('.opblock-summary-method')?.textContent.trim().toLowerCase();
         const pathNode = block.querySelector('.opblock-summary-path');
@@ -211,6 +253,7 @@
         const summary = block.querySelector('.opblock-summary');
         if (summary && !summary.querySelector('.docs-copy')) summary.append(copyButton('Copy endpoint', () => root.location.origin + op.path));
         if (!block.classList.contains('is-open')) continue;
+        if (op === pendingOperation) scrollTarget = block;
         const request = resolve(spec, op.operation.requestBody);
         const fields = bodyFields(spec, request.content?.['application/json']?.schema);
         const requestSection = block.querySelector('.opblock-section-request-body');
@@ -244,6 +287,24 @@
         }
       }
       applyFilters();
+      if (scrollTarget && !scrollTarget.hidden && !scrollObserver) {
+        const op = pendingOperation;
+        // Swagger renders response examples after opening the operation.
+        // Wait for its size to settle before calculating the scroll position.
+        scrollObserver = new ResizeObserver(() => {
+          clearTimeout(scrollTimer);
+          scrollTimer = setTimeout(() => {
+            scrollObserver.disconnect(); scrollObserver = undefined;
+            if (pendingOperation !== op) return;
+            pendingOperation = undefined;
+            scrollTarget.scrollIntoView({
+              behavior: 'instant',
+              block: 'start',
+            });
+          }, 120);
+        });
+        scrollObserver.observe(scrollTarget);
+      }
     }
 
     function scheduleEnhance() {
@@ -254,8 +315,9 @@
     toggle.addEventListener('click', () => {
       const open = sidebar.classList.toggle('is-open'); toggle.setAttribute('aria-expanded', String(open));
     });
+    if (root.history && 'scrollRestoration' in root.history) root.history.scrollRestoration = 'manual';
     search.addEventListener('input', () => { if (spec) renderNavigation(); });
-    root.addEventListener('hashchange', active);
+    root.addEventListener('hashchange', navigateToHash);
     document.getElementById('copy-base-url').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(root.location.origin); notice('Đã sao chép Base URL'); }
       catch { notice(root.location.origin); }
@@ -272,6 +334,7 @@
         spec = root.ui.specSelectors.specJson().toJS(); list = operations(spec);
         renderNavigation(); renderWorkflow(); enhance();
         new MutationObserver(scheduleEnhance).observe(mount, { childList: true, subtree: true });
+        navigateToHash();
       },
     });
   });

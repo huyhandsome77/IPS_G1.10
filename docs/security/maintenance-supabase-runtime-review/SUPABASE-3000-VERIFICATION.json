@@ -1,0 +1,147 @@
+{
+  "status": "SUPABASE_BACKEND_3000_MAINTENANCE_READ_VERIFIED",
+  "approvedScope": "Reviewed Supabase runtime/activation/Maintenance ALL grants and HTTPS3000 restart for real testing; not production readiness approval",
+  "finishedAt": "2026-12-24T17:53:06.281Z",
+  "backend": "https://localhost:3000",
+  "project": "xabzqahpuaocmeudmegw",
+  "preflight": {
+    "catalogGroups": 15,
+    "drift": [],
+    "migrations": 12,
+    "checksumsMatch": true,
+    "reviewedSqlHashesMatch": true
+  },
+  "phases": [
+    {
+      "file": "runtime.sql",
+      "status": "APPLIED",
+      "at": "2026-12-24T17:48:56.194Z"
+    },
+    {
+      "file": "activation.sql",
+      "status": "APPLIED",
+      "at": "2026-12-24T17:48:59.419Z"
+    },
+    {
+      "file": "permissions-all.sql",
+      "status": "APPLIED",
+      "at": "2026-12-24T17:49:03.312Z"
+    }
+  ],
+  "sqlHashes": {
+    "runtime.sql": "2cb2d014be1172c6c57d9d8c904e13267fdbcb8c65b1cce450edd18991f3a9bd",
+    "activation.sql": "0d046ae18c0e40d6bebd29de02c503cd7dcb273ee6ac17496279229ef9d6bf70",
+    "rollback.sql": "4ca5019976db1fe19cf98cbfe39508f67e8b0ac69e2b403648111887a11a5100",
+    "permissions-all.sql": "93c6c0b0895b9bd841580840db22dd16d01ca37ddc41e358a7dd537104127f39",
+    "revoke-all-test-grants.sql": "2278f43efd1e8d2bf972aea0fdbea47c2e688629008690b63505786e6b0726b6"
+  },
+  "runtimeIdentity": {
+    "name": "ips_app_runtime_v1",
+    "rolsuper": false,
+    "rolbypassrls": false,
+    "rolinherit": false,
+    "rolcreatedb": false,
+    "rolcreaterole": false,
+    "rolreplication": false,
+    "owner_member": false
+  },
+  "sessionIdentity": {
+    "current_role": "ips_app_runtime_v1",
+    "session_role": "ips_app_runtime_v1"
+  },
+  "grants": [
+    {
+      "id": "167",
+      "permission_code": "maintenance.plan.manage",
+      "scope_type": "ALL",
+      "department_id": null,
+      "location_id": null
+    },
+    {
+      "id": "168",
+      "permission_code": "maintenance.progress.read",
+      "scope_type": "ALL",
+      "department_id": null,
+      "location_id": null
+    },
+    {
+      "id": "166",
+      "permission_code": "maintenance.read",
+      "scope_type": "ALL",
+      "department_id": null,
+      "location_id": null
+    }
+  ],
+  "http": [
+    {
+      "path": "/api/auth/login",
+      "status": 200,
+      "error": null,
+      "provider": "Real Supabase Auth"
+    },
+    {
+      "path": "/api/auth/me",
+      "status": 200,
+      "error": null
+    },
+    {
+      "path": "/api/maintenance/assets?dueStatus=NO_PLAN&page=1&limit=20&include=asset",
+      "status": 200,
+      "error": null,
+      "rows": 12,
+      "total": 12
+    },
+    {
+      "path": "/api/maintenance/plans",
+      "status": 200,
+      "error": null,
+      "rows": 0,
+      "total": 0
+    },
+    {
+      "path": "/api/maintenance/progress",
+      "status": 200,
+      "error": null
+    }
+  ],
+  "postman": {
+    "localFileUpdated": true,
+    "baseUrl": "https://localhost:3000",
+    "defaultActor": "nvkt.demo@assetmgmt.internal",
+    "autoLogin": true,
+    "sharedWriteTestsEnabled": false,
+    "tokensWritten": false
+  },
+  "preservation": {
+    "comparedToAcceptedReview": 262,
+    "changed": []
+  },
+  "envEdited": false,
+  "productionSourceEdited": false,
+  "sharedBusinessMutations": false,
+  "restartAttempts": [
+    {
+      "result": "Initial restart stopped",
+      "reason": "Windows execution policy; private loader subsequently needed Trim() on DPAPI text file",
+      "originalFailure": {
+        "type": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "sqlState": null,
+        "sqlFile": null,
+        "diagnostic": null,
+        "location": "at file:///C:/Users/ADMIN/OneDrive%20-%20ut.edu.vn/Backup/Desktop/IPS_G1.10/archive/apply-maintenance-supabase-runtime-3000.mjs:60:172"
+      }
+    }
+  ],
+  "remainingBlockers": {
+    "SEC-03": "BLOCKED",
+    "DEP-01": "BLOCKED",
+    "DB-03": "BLOCKED",
+    "permissionAdminDedicatedClient": "DEFERRED TO DEP-01",
+    "permissionAdminHistorical": "5 PASS / 9 FAIL",
+    "workspaceProductionBuild": "HISTORICAL FAIL",
+    "productionDeployment": "NOT APPROVED",
+    "frontendAcknowledgement": "PENDING"
+  },
+  "restartNote": "Use the private start-backend3000.cmd loader. It decrypts Windows DPAPI credential into process environment; regular npm run dev:https would reload the unchanged postgres configuration."
+}

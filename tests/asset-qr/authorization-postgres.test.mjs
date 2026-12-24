@@ -41,7 +41,7 @@ test('QR permission provisioning, inventory and creation are isolated, idempoten
         [{ permission: 'asset.qr.read', scope: 'LOCATION', locationId: f.room.id }]);
       assert.equal(await f.db.permission.count({ where: { permissionCode: 'asset.qr.read' } }), 1);
       const inventoryAfter = await collectDatabaseInventory(urls.admin);
-      assert.equal(inventoryBefore.contractVersion, '1.3.0'); assert.equal(inventoryAfter.contractVersion, '1.3.0');
+      assert.equal(inventoryBefore.contractVersion, '1.4.0'); assert.equal(inventoryAfter.contractVersion, '1.4.0');
     });
     await t.test('runtime intersection, revocation and permission scope targets are evaluated on every request', async () => {
       const asset = await f.asset('authorized', { locationId: f.room.id });

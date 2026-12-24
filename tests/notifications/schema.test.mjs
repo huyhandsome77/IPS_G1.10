@@ -19,7 +19,10 @@ test('Local verifier rejects shared hosts, owner/runtime fallback, missing finge
 });
 
 test('Pinned Notification chain accepts exactly ten original SQL files and rejects edits, missing/unknown migrations and provider drift', () => {
-  const plan = loadNotificationMigrationPlan(root);
+  const historical = stageSource(10);
+  let plan;
+  try { plan = loadNotificationMigrationPlan(historical.directory); }
+  finally { historical.close(); }
   assert.equal(plan.names.length, 10);
   for (const mutate of [
     dir => appendFileSync(join(dir, 'prisma/migrations', plan.names[0], 'migration.sql'), '\n-- tampered'),
@@ -36,7 +39,9 @@ test('Historical QR local plans still accept stage #9 sources; stage #10 fails b
   const staged = stageSource(9);
   try { assert.equal(loadQrMigrationPlan(staged.directory).names.length, 9); }
   finally { staged.close(); }
-  assert.throws(() => loadQrMigrationPlan(root), { code: 'QR_STAGE_UNSUPPORTED' });
+  const notification = stageSource(10);
+  try { assert.throws(() => loadQrMigrationPlan(notification.directory), { code: 'QR_STAGE_UNSUPPORTED' }); }
+  finally { notification.close(); }
 });
 
 test('Local profile extends #9 with exactly three runtime policies and no provisioner/backfill access', () => {
@@ -52,7 +57,9 @@ test('Local profile extends #9 with exactly three runtime policies and no provis
 });
 
 test('Review SQL is local target-bound and has no role activation, managed/default ACL mutation or business write', () => {
-  const args = { database: 'ips_notification_review', port: 54325, adminRole: 'notification_local_admin' };
+  const historical = stageSource(10);
+  try {
+  const args = { database: 'ips_notification_review', port: 54325, adminRole: 'notification_local_admin', root: historical.directory };
   const sql = renderNotificationRuntimeProfile(args);
   assert.match(sql, /inet_server_port\(\)<>54325/);
   assert.match(sql, /host\(inet_server_addr\(\)\)/);
@@ -62,6 +69,7 @@ test('Review SQL is local target-bound and has no role activation, managed/defau
   assert.doesNotMatch(sql, /(?:UPDATE|INSERT INTO|DELETE FROM) public\.(?:assets|asset_transactions|notifications)/);
   assert.throws(() => renderNotificationRuntimeProfile({ ...args, database: 'postgres' }), { code: 'LOCAL_TARGET_REQUIRED' });
   assert.throws(() => renderNotificationRuntimeProfile({ ...args, adminRole: 'bad;role' }), { code: 'SQL_IDENTIFIER_INVALID' });
+  } finally { historical.close(); }
 });
 
 test('Schema exposes only the approved eleven fields, two User relations and no parallel read flag or event ledger', () => {

@@ -1,0 +1,19 @@
+{
+  "existing": [
+    "src/modules/maintenance/maintenance-plan.repository.ts"
+  ],
+  "added": [
+    "src/modules/maintenance/maintenance-scheduler.service.ts",
+    "src/modules/maintenance/maintenance-scheduler.types.ts",
+    "scripts/run-maintenance-scheduler.mjs",
+    "tests/maintenance/scheduler-mvp.unit.test.mjs",
+    "tests/maintenance/scheduler-mvp.postgres.test.mjs",
+    "tests/maintenance/scheduler-mvp-runner.mjs",
+    "docs/reports/MAINTENANCE-MVP-02-SCHEDULER.md",
+    "docs/reports/evidence/MAINTENANCE-MVP-02/exact-manifest.json",
+    "docs/reports/evidence/MAINTENANCE-MVP-02/preservation.json",
+    "docs/reports/evidence/MAINTENANCE-MVP-02/tests.tap",
+    "docs/reports/evidence/MAINTENANCE-MVP-02/verification.json"
+  ],
+  "scope": "MVP02 Scheduler local-only; no generation/lifecycle/schema/profile/package/lockfile changes"
+}

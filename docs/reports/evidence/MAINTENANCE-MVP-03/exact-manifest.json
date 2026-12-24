@@ -1,0 +1,31 @@
+{
+  "existing": [
+    "src/modules/maintenance/maintenance-authorization.ts"
+  ],
+  "added": [
+    "src/modules/maintenance/maintenance.controller.ts",
+    "src/modules/maintenance/maintenance.schema.ts",
+    "src/modules/maintenance/maintenance-query.types.ts",
+    "src/modules/maintenance/maintenance-query.repository.ts",
+    "src/modules/maintenance/maintenance-query.service.ts",
+    "src/app/api/maintenance/plans/route.ts",
+    "src/app/api/maintenance/plans/[id]/route.ts",
+    "src/app/api/maintenance/plans/[id]/pause/route.ts",
+    "src/app/api/maintenance/plans/[id]/resume/route.ts",
+    "src/app/api/maintenance/plans/[id]/end/route.ts",
+    "src/app/api/maintenance/periods/route.ts",
+    "src/app/api/maintenance/periods/[id]/route.ts",
+    "src/app/api/maintenance/assets/route.ts",
+    "src/app/api/maintenance/progress/route.ts",
+    "tests/maintenance/api-mvp.unit.test.mjs",
+    "tests/maintenance/api-mvp.postgres.test.mjs",
+    "tests/maintenance/api-mvp.http.fixture.mjs",
+    "tests/maintenance/api-mvp-runner.mjs",
+    "docs/reports/MAINTENANCE-MVP-03-REST-API.md",
+    "docs/reports/evidence/MAINTENANCE-MVP-03/exact-manifest.json",
+    "docs/reports/evidence/MAINTENANCE-MVP-03/preservation.json",
+    "docs/reports/evidence/MAINTENANCE-MVP-03/tests.tap",
+    "docs/reports/evidence/MAINTENANCE-MVP-03/verification.json"
+  ],
+  "scope": "MVP03 11 REST operations and query services; no existing Plan/Lifecycle/Scheduler/engine/schema/profile/dependency changes"
+}

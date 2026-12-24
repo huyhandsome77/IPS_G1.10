@@ -1,0 +1,20 @@
+{
+  "version": "ips-maintenance-runtime/1.0.0",
+  "stage": 11,
+  "status": "APPROVED_LOCAL_IMPLEMENTATION_ONLY",
+  "sharedDeploymentApproved": false,
+  "source": "User STEP 02 local implementation approval; docs/reports/MAINTENANCE-DECISION-LOG.md",
+  "inherits": "ips-notification-runtime/1.0.0",
+  "owner": "ips_migration_owner_v1",
+  "runtime": "ips_app_runtime_v1",
+  "recipientOrAssetIsolation": "Backend authorization remains responsible for end-user Data Scope; server-only RLS is not per-user isolation.",
+  "tables": {
+    "maintenance_plans": {"read":true,"insert":"true","updateColumns":["name","status","lock_version","generation_cursor_sequence_no","updated_by","updated_at","ended_at","end_reason"],"using":"status IN ('ACTIVE','PAUSED')","withCheck":"status IN ('ACTIVE','PAUSED','ENDED')"},
+    "maintenance_plan_revisions": {"read":true,"insert":"true","updateColumns":[]},
+    "maintenance_periods": {"read":true,"insert":"status='OPEN'","updateColumns":["revision_id","occurrence_index","due_date","checklist","status","updated_at"],"using":"status='OPEN'","withCheck":"status IN ('OPEN','NOT_APPLICABLE')"},
+    "maintenance_pauses": {"read":true,"insert":"resumed_at IS NULL AND resumed_by IS NULL","updateColumns":["resumed_at","resumed_by"],"using":"resumed_at IS NULL","withCheck":"resumed_at IS NOT NULL AND resumed_by IS NOT NULL"},
+    "maintenance_works": {"read":true,"insert":"source='PERIODIC' AND status='UNASSIGNED'","updateColumns":["due_date","checklist","status","cancelled_by","cancelled_at","cancel_reason","updated_at"],"using":"source='PERIODIC' AND status IN ('UNASSIGNED','ASSIGNED')","withCheck":"source='PERIODIC' AND status IN ('UNASSIGNED','ASSIGNED','CANCELLED')"},
+    "maintenance_audit_logs": {"read":true,"insert":"true","updateColumns":[]},
+    "maintenance_inspections": {"read":false,"insert":null,"updateColumns":[]}
+  }
+}
