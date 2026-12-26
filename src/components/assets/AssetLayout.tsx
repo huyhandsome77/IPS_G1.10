@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  Fragment,
+  Suspense,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import LoginForm from "@/components/auth/LoginForm";
 import NotificationBell from "@/components/notifications/NotificationBell";
 
@@ -108,7 +115,7 @@ const groups: MenuGroup[] = [
       {
         icon: "maintenance",
         label: "Bảo trì",
-        href: "",
+        href: "/maintenance",
       },
       {
         icon: "repair",
@@ -348,6 +355,24 @@ export default function AssetLayout({
 }: {
   children: ReactNode;
 }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F5F7FA] p-6 text-sm text-slate-500">
+          Đang tải dữ liệu...
+        </div>
+      }
+    >
+      <AssetLayoutContent>{children}</AssetLayoutContent>
+    </Suspense>
+  );
+}
+
+function AssetLayoutContent({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const pathname = usePathname();
 
   const session = useSyncExternalStore(
@@ -363,7 +388,6 @@ export default function AssetLayout({
   );
 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-
   const accessToken = session?.accessToken ?? null;
 
   useEffect(() => {
@@ -376,7 +400,6 @@ export default function AssetLayout({
 
   async function handleLogout() {
     if (isLoggingOut) return;
-
     setIsLoggingOut(true);
 
     try {
@@ -411,37 +434,65 @@ export default function AssetLayout({
     pathname === "/notifications" ||
     pathname.startsWith("/notifications/");
 
-  const pageName = pathname === "/permissions" ? "Quản lý quyền" : isMovementPage
-    ? pathname === "/movements"
-      ? "Quản lý biến động"
-      : pathname === "/movements/transfers/new"
-        ? "Tạo phiếu điều chuyển"
-        : pathname.startsWith("/movements/transfers/")
-          ? "Chi tiết phiếu điều chuyển"
-          : pathname === "/movements/recalls/new"
-            ? "Tạo phiếu thu hồi"
-            : pathname.startsWith("/movements/recalls/")
-              ? "Chi tiết phiếu thu hồi"
-              : "Chi tiết phiếu biến động"
-    : isAllocationPage
-      ? pathname === "/allocations"
-        ? "Chọn tài sản phân bổ"
-        : pathname === "/allocations/new"
-          ? "Tạo phân bổ"
-          : "Chi tiết phân bổ"
-      : isHandoverPage
-        ? pathname === "/handovers"
-          ? "Danh sách phiếu bàn giao"
-          : pathname === "/handovers/new"
-            ? "Tạo phiếu bàn giao"
-            : pathname === "/handovers/history"
-              ? "Lịch sử phân bổ / bàn giao"
-              : "Chi tiết phiếu bàn giao"
-        : isCreatePage
-          ? "Ghi nhận tài sản"
-          : isDetailPage
-            ? "Chi tiết hồ sơ tài sản"
-            : "Hồ sơ tài sản";
+  // FR-06: Nhận diện các trang bảo trì.
+  const isMaintenancePage =
+    pathname === "/maintenance" ||
+    pathname.startsWith("/maintenance/");
+
+  // FR-06: Tên trang bảo trì.
+  const maintenancePageName =
+    pathname === "/maintenance"
+      ? "Danh sách công việc bảo trì"
+      : pathname === "/maintenance/plans"
+        ? "Danh sách kế hoạch bảo trì"
+        : pathname === "/maintenance/plans/new"
+          ? "Tạo kế hoạch bảo trì"
+          : pathname.startsWith("/maintenance/plans/")
+            ? "Chi tiết kế hoạch bảo trì"
+            : pathname === "/maintenance/works/new"
+              ? "Tạo công việc phát sinh"
+              : pathname.endsWith("/results/new")
+                ? "Ghi nhận kết quả bảo trì"
+                : pathname.startsWith("/maintenance/works/")
+                  ? "Chi tiết công việc bảo trì"
+                  : "Quản lý bảo trì";
+
+  const pageName =
+    pathname === "/permissions"
+      ? "Quản lý quyền"
+      : isMaintenancePage
+        ? maintenancePageName
+        : isMovementPage
+          ? pathname === "/movements"
+            ? "Quản lý biến động"
+            : pathname === "/movements/transfers/new"
+              ? "Tạo phiếu điều chuyển"
+              : pathname.startsWith("/movements/transfers/")
+                ? "Chi tiết phiếu điều chuyển"
+                : pathname === "/movements/recalls/new"
+                  ? "Tạo phiếu thu hồi"
+                  : pathname.startsWith("/movements/recalls/")
+                    ? "Chi tiết phiếu thu hồi"
+                    : "Chi tiết phiếu biến động"
+          : isAllocationPage
+            ? pathname === "/allocations"
+              ? "Chọn tài sản phân bổ"
+              : pathname === "/allocations/new"
+                ? "Tạo phân bổ"
+                : "Chi tiết phân bổ"
+            : isHandoverPage
+              ? pathname === "/handovers"
+                ? "Danh sách phiếu bàn giao"
+                : pathname === "/handovers/new"
+                  ? "Tạo phiếu bàn giao"
+                  : pathname === "/handovers/history"
+                    ? "Lịch sử phân bổ / bàn giao"
+                    : "Chi tiết phiếu bàn giao"
+              : isCreatePage
+                ? "Ghi nhận tài sản"
+                : isDetailPage
+                  ? "Chi tiết hồ sơ tài sản"
+                  : "Hồ sơ tài sản";
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-[#0F172A]">
@@ -498,12 +549,14 @@ export default function AssetLayout({
                         ["asset.read", "asset.qr.read"],
                         session.permissions
                       );
+
                     const effectiveHref =
                       item.href === "/qr" &&
                       Array.isArray(session?.permissions) &&
                       !canManageQr
                         ? "/qr/scan"
                         : item.href;
+
                     const effectiveLabel =
                       item.href === "/qr" &&
                       Array.isArray(session?.permissions) &&
@@ -519,9 +572,12 @@ export default function AssetLayout({
                       (item.href === "/movements" &&
                         isMovementPage) ||
                       (item.href === "/qr" && isQRPage) ||
+                      (item.href === "/maintenance" &&
+                        isMaintenancePage) ||
                       (item.href === "/notifications" &&
                         isNotificationPage) ||
-                      (item.href === "/permissions" && pathname === "/permissions");
+                      (item.href === "/permissions" &&
+                        pathname === "/permissions");
 
                     const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
                       active
@@ -627,7 +683,28 @@ export default function AssetLayout({
 
             <span className="text-[#94A3B8]">›</span>
 
-            {isNotificationPage ? (
+            {isMaintenancePage ? (
+              pathname === "/maintenance" ? (
+                <span className="truncate font-semibold">
+                  Bảo trì
+                </span>
+              ) : (
+                <>
+                  <Link
+                    href="/maintenance"
+                    className="text-[#64748B] hover:text-blue-600"
+                  >
+                    Bảo trì
+                  </Link>
+
+                  <span className="text-[#94A3B8]">›</span>
+
+                  <span className="truncate font-semibold">
+                    {maintenancePageName}
+                  </span>
+                </>
+              )
+            ) : isNotificationPage ? (
               <span className="truncate font-semibold">
                 Thông báo và cảnh báo
               </span>
@@ -650,7 +727,9 @@ export default function AssetLayout({
                       Quản lý mã QR tài sản
                     </Link>
                   ) : (
-                    <span className="text-[#64748B]">QR Code</span>
+                    <span className="text-[#64748B]">
+                      QR Code
+                    </span>
                   )}
 
                   <span className="text-[#94A3B8]">›</span>
@@ -693,7 +772,6 @@ export default function AssetLayout({
                 </Link>
 
                 <span className="text-[#94A3B8]">›</span>
-
                 <span className="truncate font-semibold">
                   {pageName}
                 </span>
@@ -708,7 +786,6 @@ export default function AssetLayout({
                 </Link>
 
                 <span className="text-[#94A3B8]">›</span>
-
                 <span className="truncate font-semibold">
                   {pageName}
                 </span>
@@ -720,7 +797,11 @@ export default function AssetLayout({
             )}
           </nav>
 
-          {session ? <NotificationBell /> : <div className="h-10 w-10" />}
+          {session ? (
+            <NotificationBell />
+          ) : (
+            <div className="h-10 w-10" />
+          )}
         </header>
 
         <main className="min-h-[calc(100vh-72px)] px-4 py-6 sm:px-6">
