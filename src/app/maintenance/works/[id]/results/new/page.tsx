@@ -278,6 +278,8 @@ function ResultForm({
     setHasAttemptedSubmit,
   ] = useState(false);
 
+  const [submitNowMs, setSubmitNowMs] = useState<number | null>(null);
+
   const [isSaving, setIsSaving] =
     useState(false);
 
@@ -364,7 +366,7 @@ function ResultForm({
             ? "Chỉ ghi nhận tồn tại thực tế còn lại hoặc mới phát hiện. Nội dung lần trước được lưu riêng trong lịch sử."
             : "Yêu cầu nhập nội dung tồn tại hoặc hư hỏng phụ thuộc vào kết quả bảo trì được lựa chọn.";
 
-  function validateForm(): FieldErrors {
+  function validateForm(referenceNowMs: number | null): FieldErrors {
     const errors: FieldErrors = {};
 
     if (!performedAt) {
@@ -391,7 +393,8 @@ function ResultForm({
         errors["performed-at"] =
           "Thời điểm thực hiện không được trước thời điểm bắt đầu công việc.";
       } else if (
-        performedTime > Date.now()
+        referenceNowMs !== null &&
+        performedTime > referenceNowMs
       ) {
         errors["performed-at"] =
           "Thời điểm thực hiện không được nằm trong tương lai.";
@@ -471,7 +474,7 @@ function ResultForm({
 
   const fieldErrors: FieldErrors =
     hasAttemptedSubmit
-      ? validateForm()
+      ? validateForm(submitNowMs)
       : {};
 
   const fieldErrorCount =
@@ -555,10 +558,12 @@ function ResultForm({
 
     setError("");
 
+    const nowMs = Date.now();
+    setSubmitNowMs(nowMs);
     setHasAttemptedSubmit(true);
 
     const validationErrors =
-      validateForm();
+      validateForm(nowMs);
 
     if (
       Object.keys(validationErrors).length > 0

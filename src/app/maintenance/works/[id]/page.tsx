@@ -757,25 +757,14 @@ function WorkDetail({
       return;
     }
 
-    switch (latestResult.outcome) {
-      case "PASSED":
-        setNotice(
-          "Ghi nhận kết quả bảo trì thành công. Công việc đã hoàn thành."
-        );
-        break;
-
-      case "FOLLOW_UP":
-        setNotice(
-          "Ghi nhận kết quả bảo trì thành công. Công việc tiếp tục ở trạng thái Đang thực hiện."
-        );
-        break;
-
-      case "REPAIR_REQUIRED":
-        setNotice(
-          "Ghi nhận kết quả bảo trì thành công. Phát hiện hư hỏng cần chuyển sang nghiệp vụ sửa chữa FR-07."
-        );
-        break;
-    }
+    const nextNotice =
+      latestResult.outcome === "PASSED"
+        ? "Ghi nhận kết quả bảo trì thành công. Công việc đã hoàn thành."
+        : latestResult.outcome === "FOLLOW_UP"
+          ? "Ghi nhận kết quả bảo trì thành công. Công việc tiếp tục ở trạng thái Đang thực hiện."
+          : latestResult.outcome === "REPAIR_REQUIRED"
+            ? "Ghi nhận kết quả bảo trì thành công. Phát hiện hư hỏng cần chuyển sang nghiệp vụ sửa chữa FR-07."
+            : "";
 
     const url = new URL(
       window.location.href
@@ -788,6 +777,16 @@ function WorkDetail({
       "",
       `${url.pathname}${url.search}${url.hash}`
     );
+
+    if (!nextNotice) return;
+
+    const frameId = requestAnimationFrame(() => {
+      setNotice(nextNotice);
+    });
+
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
   }, [
     isPreview,
     savedResultId,

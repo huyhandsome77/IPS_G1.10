@@ -2,6 +2,8 @@
 
 import {
   Suspense,
+  useCallback,
+  useEffect,
   useState,
 } from "react";
 
@@ -14,28 +16,29 @@ import {
   Pencil,
   Pause,
   Play,
+  RefreshCw,
   Square,
 } from "lucide-react";
 
 import AssetLayout from "@/components/assets/AssetLayout";
+import Pagination from "@/components/common/Pagination";
+import DateTimePicker from "@/components/DateTimePicker";
+
+import {
+  fetchMaintenancePeriods,
+  fetchMaintenancePlanDetail,
+  fromApiChecklist,
+  MaintenanceApiError,
+  type MaintenancePagination,
+  type MaintenancePeriodDto,
+  type MaintenancePlanDetailDto,
+  type MaintenanceQueryWindow,
+} from "@/lib/api/maintenance";
 
 import {
   formatMaintenanceDate,
   intervalUnitLabels,
-  statusLabels,
-  statusStyles,
-  dueStatusLabels,
-  dueStatusStyles,
 } from "@/components/maintenance/demoData";
-
-import {
-  findMaintenanceAsset,
-  getPlanNextDue,
-  planStatusLabels,
-  revisionLabels,
-  type MaintenancePlan,
-  type PlanRevision,
-} from "@/components/maintenance/maintenanceCatalog";
 
 import {
   card,
@@ -44,19 +47,19 @@ import {
   danger,
   badge,
   useAccess,
-  useCatalog,
-  useWorks,
   Header,
-  PreviewPanel,
   ReadField,
-  AssetInformation,
+  RealAssetInformation,
   PlanBadge,
+  DueStatusBadge,
+  ErrorMessage,
   SuccessMessage,
+  LoadingPanel,
+  formatMaintenanceDateTime,
+  errorText,
 } from "@/components/maintenance/MaintenanceCommon";
 
-import {
-  ChecklistEditor,
-} from "@/components/maintenance/ChecklistEditor";
+import { ChecklistEditor } from "@/components/maintenance/ChecklistEditor";
 
 import {
   PlanActionModal,
@@ -64,7 +67,27 @@ import {
   type PlanAction,
 } from "@/components/maintenance/PlanActionModal";
 
-function PlanNotFound() {
+const PERIOD_STATUS_LABELS: Record<string, string> = {
+  OPEN: "Đang mở",
+  COMPLETED: "Hoàn thành",
+  NOT_APPLICABLE: "Không áp dụng",
+};
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  CREATE_PLAN: "Tạo kế hoạch",
+  CREATE_REVISION: "Tạo phiên bản lịch",
+  RENAME_PLAN: "Đổi tên kế hoạch",
+  CHANGE_SCHEDULE: "Điều chỉnh chu kỳ / lịch",
+  RESCHEDULE_PERIOD: "Cập nhật kỳ tương lai",
+  RESCHEDULE_WORK: "Cập nhật công việc tương lai",
+  PAUSE_PLAN: "Tạm dừng kế hoạch",
+  RESUME_PLAN: "Tiếp tục kế hoạch",
+  END_PLAN: "Kết thúc kế hoạch",
+  GENERATE_PERIOD: "Sinh kỳ bảo trì",
+  GENERATE_WORK: "Sinh công việc bảo trì",
+};
+
+function PlanNotFound({ message }: { message?: string }) {
   return (
     <section className={card}>
       <h1 className="text-lg font-semibold text-slate-900">
@@ -72,13 +95,11 @@ function PlanNotFound() {
       </h1>
 
       <p className="mt-2 text-sm text-slate-500">
-        Kế hoạch không tồn tại hoặc chưa có dữ liệu.
+        {message ||
+          "Kế hoạch không tồn tại hoặc nằm ngoài phạm vi truy cập của bạn."}
       </p>
 
-      <Link
-        href="/maintenance/plans"
-        className={`${secondary} mt-4`}
-      >
+      <Link href="/maintenance/plans" className={`${secondary} mt-4`}>
         <ArrowLeft size={16} />
         Quay lại danh sách
       </Link>
@@ -86,268 +107,256 @@ function PlanNotFound() {
   );
 }
 
-function PlanRevisionSnapshot({
-  title,
-  snapshot,
-  changed = false,
-}: {
-  title: string;
-  snapshot: PlanRevision["after"];
-  changed?: boolean;
-}) {
-  return (
-    <div
-      className={`space-y-3 rounded-md p-4 ${
-        changed
-          ? "bg-blue-50"
-          : "bg-slate-50"
-      }`}
-    >
-      <p
-        className={`text-xs font-semibold ${
-          changed
-            ? "text-blue-600"
-            : "text-slate-500"
-        }`}
-      >
-        {title}
-      </p>
+function PlanDetailScreen() {
+  const params = useParams<{ id: string }>();
+  const planId = params.id;
 
-      <ReadField
-        label="Tên kế hoạch"
-        value={snapshot.name}
-      />
-
-      <ReadField
-        label="Chu kỳ"
-        value={`${snapshot.intervalValue} ${
-          intervalUnitLabels[snapshot.intervalUnit]
-        }`}
-      />
-
-      <ReadField
-        label="Ngày áp dụng"
-        value={formatMaintenanceDate(
-          snapshot.anchorDate
-        )}
-      />
-
-      <ReadField
-        label="Số lượng hạng mục"
-        value={`${snapshot.checklist.length} hạng mục`}
-      />
-
-      <ReadField
-        label="Trạng thái"
-        value={planStatusLabels[snapshot.status]}
-      />
-
-      {snapshot.checklist.length > 0 && (
-        <details className="border-t border-slate-200 pt-3">
-          <summary className="cursor-pointer text-xs font-medium text-slate-600">
-            Xem nội dung hạng mục
-          </summary>
-
-          <ol className="mt-3 space-y-2">
-            {snapshot.checklist.map(
-              (item, index) => (
-                <li
-                  key={item.id}
-                  className="text-xs leading-5 text-slate-700"
-                >
-                  {index + 1}. {item.name}
-
-                  {item.required && (
-                    <span className="ml-1 text-red-500">
-                      *
-                    </span>
-                  )}
-
-                  {item.measurementRequired && (
-                    <span className="ml-1 text-blue-600">
-                      (Yêu cầu chỉ số đo)
-                    </span>
-                  )}
-                </li>
-              )
-            )}
-          </ol>
-        </details>
-      )}
-    </div>
-  );
-}
-
-function PlanRevisionHistory({
-  history,
-}: {
-  history: PlanRevision[];
-}) {
-  return (
-    <section className={`${card} space-y-4`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-slate-900">
-          Lịch sử thay đổi kế hoạch
-        </h2>
-
-        <span className="text-xs text-slate-500">
-          {history.length} bản ghi
-        </span>
-      </div>
-
-      {history.length === 0 && (
-        <p className="py-4 text-center text-sm text-slate-500">
-          Chưa có lịch sử thay đổi.
-        </p>
-      )}
-
-      {history.map((record) => (
-        <div
-          key={record.id}
-          className="space-y-3 rounded-lg border border-slate-200 p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-slate-800">
-              {revisionLabels[record.action]}
-            </h3>
-
-            <span className="text-xs text-slate-500">
-              {formatMaintenanceDate(record.at)}
-            </span>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <ReadField
-              label="Người thực hiện"
-              value={record.actor}
-            />
-
-            <ReadField
-              label="Lý do"
-              value={record.reason || "—"}
-            />
-          </div>
-
-          {record.before && (
-            <div className="grid gap-3 border-t border-slate-100 pt-3 md:grid-cols-2">
-              <PlanRevisionSnapshot
-                title="Trước thay đổi"
-                snapshot={record.before}
-              />
-
-              <PlanRevisionSnapshot
-                title="Sau thay đổi"
-                snapshot={record.after}
-                changed
-              />
-            </div>
-          )}
-
-          {!record.before && (
-            <details className="border-t border-slate-100 pt-3">
-              <summary className="cursor-pointer text-sm font-medium text-blue-600">
-                Xem thông tin kế hoạch ban đầu
-              </summary>
-
-              <div className="mt-3">
-                <PlanRevisionSnapshot
-                  title="Thông tin khi tạo"
-                  snapshot={record.after}
-                />
-              </div>
-            </details>
-          )}
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function PlanDetail({
-  plan,
-}: {
-  plan: MaintenancePlan;
-}) {
   const access = useAccess();
+  const canRead = access.hasPermission("maintenance.read");
+  const canManage = access.hasPermission("maintenance.plan.manage");
+  const canReadAsset = access.hasPermission("asset.read");
 
-  const allWorks = useWorks();
+  const [success, setSuccess] = useState("");
+  const [action, setAction] = useState<PlanAction | null>(null);
 
-  const works = allWorks
-    .filter(
-      (work) => work.planCode === plan.planCode
+  const [revisionPage, setRevisionPage] = useState(1);
+  const [pausePage, setPausePage] = useState(1);
+  const [auditPage, setAuditPage] = useState(1);
+
+  const [periodFrom, setPeriodFrom] = useState("");
+  const [periodTo, setPeriodTo] = useState("");
+  const [appliedWindow, setAppliedWindow] = useState<{ from: string; to: string }>({
+    from: "",
+    to: "",
+  });
+  const [windowError, setWindowError] = useState("");
+  const [periodPage, setPeriodPage] = useState(1);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  const triggerRefresh = useCallback(() => {
+    setRefreshTick((tick) => tick + 1);
+  }, []);
+
+  const shouldLoadPlan = access.isAuthenticated && canRead;
+  const planKey = `${planId}:${canReadAsset}:${revisionPage}:${pausePage}:${auditPage}:${refreshTick}`;
+  const [planState, setPlanState] = useState<{
+    key: string;
+    data: MaintenancePlanDetailDto | null;
+    notFound: boolean;
+    error: string;
+  }>({ key: "", data: null, notFound: false, error: "" });
+
+  const loading = shouldLoadPlan && planState.key !== planKey;
+  const plan = planState.data && planState.data.id === planId ? planState.data : null;
+  const notFound = planState.key === planKey && planState.notFound;
+  const error = planState.key === planKey ? planState.error : "";
+
+  const shouldLoadPeriods = access.isAuthenticated && canRead && !notFound;
+  const periodsKey = `${planId}:${canReadAsset}:${periodPage}:${appliedWindow.from}:${appliedWindow.to}:${refreshTick}`;
+  const [periodsState, setPeriodsState] = useState<{
+    key: string;
+    data: MaintenancePeriodDto[];
+    pagination: MaintenancePagination;
+    queryWindow: MaintenanceQueryWindow | null;
+    error: string;
+  }>({
+    key: "",
+    data: [],
+    pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+    queryWindow: null,
+    error: "",
+  });
+
+  const periodsLoading = shouldLoadPeriods && periodsState.key !== periodsKey;
+  const periods = periodsState.key === periodsKey ? periodsState.data : [];
+  const periodPagination =
+    periodsState.key === periodsKey
+      ? periodsState.pagination
+      : { page: 1, limit: 10, total: 0, totalPages: 0 };
+  const periodQueryWindow =
+    periodsState.key === periodsKey ? periodsState.queryWindow : null;
+  const periodsError = periodsState.key === periodsKey ? periodsState.error : "";
+
+  useEffect(() => {
+    if (!shouldLoadPlan) return;
+
+    const controller = new AbortController();
+    let active = true;
+
+    fetchMaintenancePlanDetail(
+      planId,
+      {
+        include: canReadAsset ? "asset" : undefined,
+        revisionPage,
+        revisionLimit: 5,
+        pausePage,
+        pauseLimit: 5,
+        auditPage,
+        auditLimit: 10,
+      },
+      controller.signal
     )
-    .sort(
-      (a, b) =>
-        b.dueDate.localeCompare(a.dueDate)
+      .then((detail) => {
+        if (!active) return;
+        setPlanState({ key: planKey, data: detail, notFound: false, error: "" });
+      })
+      .catch((caughtError) => {
+        if (!active || controller.signal.aborted) return;
+        if (
+          caughtError instanceof MaintenanceApiError &&
+          caughtError.status === 404
+        ) {
+          setPlanState({ key: planKey, data: null, notFound: true, error: "" });
+        } else {
+          setPlanState((prev) => ({
+            key: planKey,
+            data: prev.data && prev.data.id === planId ? prev.data : null,
+            notFound: false,
+            error: errorText(caughtError),
+          }));
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [shouldLoadPlan, planKey, planId, canReadAsset, revisionPage, pausePage, auditPage]);
+
+  useEffect(() => {
+    if (!shouldLoadPeriods) return;
+
+    const controller = new AbortController();
+    let active = true;
+
+    fetchMaintenancePeriods(
+      {
+        planId,
+        page: periodPage,
+        limit: 10,
+        from: appliedWindow.from || undefined,
+        to: appliedWindow.to || undefined,
+        include: canReadAsset ? "asset" : undefined,
+      },
+      controller.signal
+    )
+      .then((res) => {
+        if (!active) return;
+        setPeriodsState({
+          key: periodsKey,
+          data: res.data,
+          pagination: res.pagination,
+          queryWindow: res.queryWindow,
+          error: "",
+        });
+      })
+      .catch((caughtError) => {
+        if (!active || controller.signal.aborted) return;
+        setPeriodsState({
+          key: periodsKey,
+          data: [],
+          pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
+          queryWindow: null,
+          error: errorText(caughtError),
+        });
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [shouldLoadPeriods, periodsKey, planId, periodPage, appliedWindow, canReadAsset]);
+
+  if (!canRead) {
+    return (
+      <section className={`${card} space-y-4`}>
+        <ErrorMessage message="Bạn không có quyền maintenance.read để xem chi tiết kế hoạch bảo trì." />
+        <Link href="/maintenance/plans" className={secondary}>
+          <ArrowLeft size={16} />
+          Quay lại
+        </Link>
+      </section>
     );
+  }
 
-  const [action, setAction] =
-    useState<PlanAction | null>(null);
+  if (loading && !plan) {
+    return <LoadingPanel message="Đang tải chi tiết kế hoạch bảo trì..." />;
+  }
 
-  const [success, setSuccess] =
-    useState("");
+  if (notFound) {
+    return <PlanNotFound />;
+  }
 
-  const canManage =
-    access.can("maintenance.plan.manage") &&
-    plan.status !== "ENDED";
+  if (!plan) {
+    return (
+      <div className="space-y-4">
+        <ErrorMessage message={error || "Không thể tải chi tiết kế hoạch."} onRetry={triggerRefresh} />
+        <Link href="/maintenance/plans" className={secondary}>
+          <ArrowLeft size={16} />
+          Quay lại danh sách
+        </Link>
+      </div>
+    );
+  }
 
-  const asset = findMaintenanceAsset(
-    plan.assetId
-  );
+  const detailHref = `/maintenance/plans/${encodeURIComponent(plan.id)}`;
+  const canEdit = canManage && plan.status === "ACTIVE";
+  const latestPause = plan.pauses.data[0] ?? null;
 
-  const nextDue = getPlanNextDue(
-    plan,
-    works
-  );
-
-  const detailHref =
-    `/maintenance/plans/${encodeURIComponent(plan.id)}`;
-
-  function openAction(value: PlanAction) {
-    if (!canManage) return;
-
-    if (
-      !isPlanActionAllowed(
-        plan.status,
-        value
-      )
-    ) {
+  function applyPeriodWindow() {
+    const hasFrom = Boolean(periodFrom.trim());
+    const hasTo = Boolean(periodTo.trim());
+    if (hasFrom !== hasTo) {
+      setWindowError("Cần nhập đồng thời cả Từ ngày và Đến ngày (hoặc để trống cả hai).");
       return;
     }
-
-    setSuccess("");
-    setAction(value);
+    if (hasFrom && hasTo && periodFrom > periodTo) {
+      setWindowError("Từ ngày không được lớn hơn Đến ngày.");
+      return;
+    }
+    setWindowError("");
+    setAppliedWindow({ from: periodFrom, to: periodTo });
+    setPeriodPage(1);
   }
 
   return (
     <div className="space-y-5 pb-8">
       <Header
         title="Chi tiết kế hoạch bảo trì"
-        description="Thông tin kế hoạch, hạng mục và lịch sử công việc bảo trì định kỳ"
+        description="Thông tin kế hoạch, lịch kỳ bảo trì (đã sinh & dự kiến) và lịch sử thay đổi"
         back="/maintenance/plans"
+        actions={
+          <button
+            type="button"
+            className={secondary}
+            onClick={triggerRefresh}
+            disabled={loading || periodsLoading}
+          >
+            <RefreshCw size={15} />
+            Làm mới
+          </button>
+        }
       />
 
-      <PreviewPanel access={access} />
-
       <SuccessMessage message={success} />
+      {error && <ErrorMessage message={error} onRetry={triggerRefresh} />}
 
-      {canManage && (
+      {canManage && plan.status !== "ENDED" && (
         <div className="flex flex-wrap justify-end gap-2">
-          <Link
-            className={secondary}
-            href={`${detailHref}/edit`}
-          >
-            <Pencil size={15} />
-            Chỉnh sửa
-          </Link>
+          {canEdit && (
+            <Link className={secondary} href={`${detailHref}/edit`}>
+              <Pencil size={15} />
+              Chỉnh sửa
+            </Link>
+          )}
 
-          {isPlanActionAllowed(
-            plan.status,
-            "PAUSE"
-          ) && (
+          {isPlanActionAllowed(plan.status, "PAUSE") && (
             <button
               type="button"
-              onClick={() => openAction("PAUSE")}
+              onClick={() => {
+                setSuccess("");
+                setAction("PAUSE");
+              }}
               className={secondary}
             >
               <Pause size={16} />
@@ -355,13 +364,13 @@ function PlanDetail({
             </button>
           )}
 
-          {isPlanActionAllowed(
-            plan.status,
-            "RESUME"
-          ) && (
+          {isPlanActionAllowed(plan.status, "RESUME") && (
             <button
               type="button"
-              onClick={() => openAction("RESUME")}
+              onClick={() => {
+                setSuccess("");
+                setAction("RESUME");
+              }}
               className={primary}
             >
               <Play size={15} />
@@ -369,13 +378,13 @@ function PlanDetail({
             </button>
           )}
 
-          {isPlanActionAllowed(
-            plan.status,
-            "END"
-          ) && (
+          {isPlanActionAllowed(plan.status, "END") && (
             <button
               type="button"
-              onClick={() => openAction("END")}
+              onClick={() => {
+                setSuccess("");
+                setAction("END");
+              }}
               className={danger}
             >
               <Square size={15} />
@@ -388,158 +397,179 @@ function PlanDetail({
       <div className="grid items-start gap-5 xl:grid-cols-5">
         <section className={`${card} space-y-5 xl:col-span-3`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-semibold text-slate-900">
-              Thông tin chung
-            </h2>
-
-            <PlanBadge status={plan.status} />
+            <h2 className="font-semibold text-slate-900">Thông tin chung</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <PlanBadge status={plan.status} />
+              {plan.dueStatus && <DueStatusBadge status={plan.dueStatus} />}
+            </div>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <ReadField
-              label="Mã kế hoạch"
-              value={plan.planCode}
-            />
-
-            <ReadField
-              label="Tên kế hoạch"
-              value={plan.name}
-            />
-
+            <ReadField label="Mã kế hoạch" value={plan.planCode} />
+            <ReadField label="Tên kế hoạch" value={plan.name} />
             <ReadField
               label="Chu kỳ"
-              value={`${plan.intervalValue} ${
-                intervalUnitLabels[plan.intervalUnit]
-              }`}
+              value={`${plan.intervalValue} ${intervalUnitLabels[plan.intervalUnit]}`}
             />
-
             <ReadField
-              label="Ngày áp dụng"
-              value={formatMaintenanceDate(
-                plan.anchorDate
-              )}
+              label="Ngày bắt đầu áp dụng"
+              value={formatMaintenanceDate(plan.anchorDate)}
             />
-
             <ReadField
-              label="Hạn bảo trì tiếp theo"
+              label="Hạn bảo trì tiếp theo / tồn đọng"
               value={
-                nextDue
-                  ? formatMaintenanceDate(nextDue)
+                plan.nextDueDate ? formatMaintenanceDate(plan.nextDueDate) : "—"
+              }
+            />
+            <ReadField
+              label="Kỳ tương lai gần nhất"
+              value={
+                plan.nextFutureDueDate
+                  ? formatMaintenanceDate(plan.nextFutureDueDate)
                   : "—"
               }
             />
-
             <ReadField
-              label="Ngày kết thúc"
-              value={formatMaintenanceDate(
-                plan.endedAt
-              )}
+              label="Phiên bản / Version"
+              value={`Rev ${plan.revisionNo} (v${plan.version})`}
             />
-
             <ReadField
-              label="Người tạo"
-              value={plan.createdBy}
+              label="Ngày tạo (UTC+7)"
+              value={formatMaintenanceDateTime(plan.createdAt)}
             />
-
             <ReadField
-              label="Ngày tạo"
-              value={formatMaintenanceDate(
-                plan.createdAt
-              )}
+              label="Cập nhật gần nhất (UTC+7)"
+              value={formatMaintenanceDateTime(plan.updatedAt)}
             />
-
-            <ReadField
-              label="Phiên bản kế hoạch"
-              value={plan.revisionNo}
-            />
-
-            {plan.status === "PAUSED" && (
+            {plan.endedAt && (
               <ReadField
-                label="Thời điểm tạm dừng"
-                value={formatMaintenanceDate(
-                  plan.pausedAt
-                )}
+                label="Thời điểm kết thúc"
+                value={formatMaintenanceDateTime(plan.endedAt)}
+              />
+            )}
+            {plan.endReason && (
+              <ReadField label="Lý do kết thúc" value={plan.endReason} />
+            )}
+            {plan.status === "PAUSED" && latestPause && (
+              <ReadField
+                label="Tạm dừng gần nhất"
+                value={formatMaintenanceDateTime(latestPause.pausedAt)}
               />
             )}
           </div>
 
           {plan.status === "PAUSED" && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              Kế hoạch đang tạm dừng.
-              Không sinh công việc bảo trì mới
-              trong thời gian tạm dừng.
+              Kế hoạch đang tạm dừng. Không sinh kỳ/công việc mới trong thời gian
+              tạm dừng; các kỳ đến hạn/quá hạn trước đó vẫn được theo dõi. Cần Tiếp
+              tục (Resume) trước khi điều chỉnh kế hoạch.
             </div>
           )}
 
           {plan.status === "ENDED" && (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-              Kế hoạch đã kết thúc.
-              Không thể chỉnh sửa hoặc tiếp tục
-              kế hoạch này.
+              Kế hoạch đã kết thúc và không thể chỉnh sửa hoặc mở lại.
             </div>
           )}
         </section>
 
         <div className="space-y-5 xl:col-span-2">
           <section className={`${card} space-y-4`}>
-            <h2 className="font-semibold text-slate-900">
-              Tài sản áp dụng
-            </h2>
-
-            {asset ? (
-              <>
-                <p className="text-sm font-medium text-slate-800">
-                  {asset.code} - {asset.name}
-                </p>
-
-                <AssetInformation
-                  assetId={plan.assetId}
-                />
-              </>
-            ) : (
-              <p className="text-sm text-slate-500">
-                Chưa có thông tin tài sản.
-              </p>
-            )}
+            <h2 className="font-semibold text-slate-900">Tài sản áp dụng</h2>
+            <RealAssetInformation
+              assetId={plan.assetId}
+              projection={plan.asset}
+              canReadAsset={canReadAsset}
+            />
           </section>
 
           <ChecklistEditor
-            items={plan.checklist}
+            items={fromApiChecklist(plan.checklist)}
             onChange={() => {}}
             disabled
           />
         </div>
       </div>
 
+      {/* Kỳ bảo trì (GET /api/maintenance/periods?planId=...) */}
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 p-5">
-          <h2 className="font-semibold text-slate-900">
-            Lịch sử sinh công việc
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <h2 className="font-semibold text-slate-900">
+              Các kỳ bảo trì trong khoảng thời gian
+            </h2>
+            {periodQueryWindow && periodQueryWindow.from && (
+              <p className="mt-0.5 text-xs text-slate-500">
+                Cửa sổ truy vấn: {formatMaintenanceDate(periodQueryWindow.from)} →{" "}
+                {formatMaintenanceDate(periodQueryWindow.to)} (tối đa 366 ngày)
+              </p>
+            )}
+          </div>
 
-          <span className="text-xs text-slate-500">
-            {works.length} công việc
-          </span>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-40">
+              <DateTimePicker
+                id="plan-periods-from"
+                value={periodFrom}
+                onChange={setPeriodFrom}
+                dateOnly
+                clearable
+              />
+            </div>
+            <div className="w-40">
+              <DateTimePicker
+                id="plan-periods-to"
+                value={periodTo}
+                onChange={setPeriodTo}
+                dateOnly
+                clearable
+              />
+            </div>
+            <button type="button" className={primary} onClick={applyPeriodWindow}>
+              Lọc kỳ
+            </button>
+            <button
+              type="button"
+              className={secondary}
+              onClick={() => {
+                setPeriodFrom("");
+                setPeriodTo("");
+                setWindowError("");
+                setAppliedWindow({ from: "", to: "" });
+                setPeriodPage(1);
+              }}
+            >
+              Mặc định
+            </button>
+          </div>
         </div>
 
+        {windowError && (
+          <div className="px-5 pb-3">
+            <ErrorMessage message={windowError} />
+          </div>
+        )}
+
+        {periodsError && (
+          <div className="px-5 pb-3">
+            <ErrorMessage message={periodsError} onRetry={triggerRefresh} />
+          </div>
+        )}
+
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-sm">
+          <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="border-y border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
               <tr>
                 {[
-                  "Mã công việc",
-                  "Hạn kỳ bảo trì",
-                  "Ngày tạo",
-                  "Người thực hiện",
-                  "Trạng thái",
+                  "Mã kỳ / Loại",
+                  "STT kỳ",
+                  "Ngày đến hạn",
+                  "Trạng thái kỳ",
                   "Tiến độ kỳ hạn",
+                  "Công việc",
                   "Thao tác",
                 ].map((label) => (
-                  <th
-                    key={label}
-                    scope="col"
-                    className="whitespace-nowrap px-4 py-4"
-                  >
+                  <th key={label} scope="col" className="whitespace-nowrap px-4 py-3.5">
                     {label}
                   </th>
                 ))}
@@ -547,139 +577,272 @@ function PlanDetail({
             </thead>
 
             <tbody className="divide-y divide-slate-100">
-              {works.map((work) => (
-                <tr
-                  key={work.id}
-                  className="hover:bg-slate-50"
-                >
-                  <td className="whitespace-nowrap px-4 py-4">
-                    <Link
-                      href={`/maintenance/works/${encodeURIComponent(work.id)}`}
-                      className="font-medium text-blue-600 hover:underline"
-                    >
-                      {work.code}
-                    </Link>
-                  </td>
-
-                  <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                    {formatMaintenanceDate(
-                      work.dueDate
-                    )}
-                  </td>
-
-                  <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                    {formatMaintenanceDate(
-                      work.createdAt
-                    )}
-                  </td>
-
-                  <td className="px-4 py-4 text-slate-700">
-                    {work.assignee ||
-                      "Chưa phân công"}
-                  </td>
-
-                  <td className="px-4 py-4">
-                    <span
-                      className={`${badge} ${
-                        statusStyles[work.status]
-                      }`}
-                    >
-                      {statusLabels[work.status]}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-4">
-                    {work.dueStatus ? (
-                      <span
-                        className={`${badge} ${
-                          dueStatusStyles[work.dueStatus]
-                        }`}
-                      >
-                        {
-                          dueStatusLabels[
-                            work.dueStatus
-                          ]
-                        }
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">
-                        —
-                      </span>
-                    )}
-                  </td>
-
-                  <td className="whitespace-nowrap px-4 py-4">
-                    <Link
-                      href={`/maintenance/works/${encodeURIComponent(work.id)}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:underline"
-                    >
-                      <Eye size={15} />
-                      Xem chi tiết
-                    </Link>
+              {periodsLoading && (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-sm text-slate-500">
+                    Đang tải danh sách kỳ bảo trì...
                   </td>
                 </tr>
-              ))}
+              )}
 
-              {works.length === 0 && (
+              {!periodsLoading &&
+                periods.map((period) => {
+                  const rowKey =
+                    period.id ??
+                    `projected-${period.logicalIdentity.planId}-${period.logicalIdentity.revisionNo}-${period.logicalIdentity.sequenceNo}-${period.logicalIdentity.occurrenceIndex}`;
+
+                  return (
+                    <tr key={rowKey} className="hover:bg-slate-50">
+                      <td className="whitespace-nowrap px-4 py-3.5">
+                        {period.isProjected || !period.id ? (
+                          <span className={`${badge} bg-slate-100 text-slate-600`}>
+                            Kỳ dự kiến
+                          </span>
+                        ) : (
+                          <Link
+                            href={`/maintenance/periods/${encodeURIComponent(period.id)}`}
+                            className="font-medium text-blue-600 hover:underline"
+                          >
+                            {period.periodCode || `KY-${period.id}`}
+                          </Link>
+                        )}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3.5 text-slate-700">
+                        Kỳ #{period.sequenceNo} (Rev {period.revisionNo})
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3.5 font-medium text-slate-800">
+                        {formatMaintenanceDate(period.dueDate)}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3.5 text-slate-700">
+                        {PERIOD_STATUS_LABELS[period.status] || period.status}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3.5">
+                        <DueStatusBadge status={period.dueStatus} />
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3.5 text-slate-700">
+                        {period.workId ? `CV #${period.workId}` : "Chưa sinh việc"}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3.5">
+                        {!period.isProjected && period.id ? (
+                          <Link
+                            href={`/maintenance/periods/${encodeURIComponent(period.id)}`}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:underline"
+                          >
+                            <Eye size={15} />
+                            Xem chi tiết kỳ
+                          </Link>
+                        ) : (
+                          <span className="text-xs text-slate-400">Chưa materialize</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+
+              {!periodsLoading && periods.length === 0 && !periodsError && (
                 <tr>
-                  <td
-                    colSpan={7}
-                    className="p-10 text-center text-sm text-slate-500"
-                  >
-                    Chưa phát sinh công việc bảo trì.
+                  <td colSpan={7} className="p-8 text-center text-sm text-slate-500">
+                    Không có kỳ bảo trì nào trong khoảng thời gian đã chọn.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4">
+          <span className="text-xs text-slate-500">
+            Tổng {periodPagination.total} kỳ trong cửa sổ truy vấn
+          </span>
+          <Pagination
+            currentPage={periodPagination.page}
+            totalPages={Math.max(1, periodPagination.totalPages)}
+            onPageChange={setPeriodPage}
+          />
+        </div>
       </section>
 
-      <PlanRevisionHistory
-        history={plan.history}
-      />
+      {/* Lịch sử phiên bản (Revisions) */}
+      <section className={`${card} space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-slate-900">
+            Lịch sử phiên bản kế hoạch (Revisions)
+          </h2>
+          <span className="text-xs text-slate-500">
+            {plan.revisions.pagination.total} phiên bản
+          </span>
+        </div>
 
-      {plan.status === "ENDED" && (
-        <p className="text-right text-sm text-slate-500">
-          Kế hoạch đã kết thúc và không thể mở lại.
-        </p>
-      )}
+        {plan.revisions.data.length === 0 ? (
+          <p className="py-4 text-center text-sm text-slate-500">
+            Chưa có lịch sử phiên bản.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {plan.revisions.data.map((rev) => (
+              <div
+                key={rev.id}
+                className="space-y-2 rounded-lg border border-slate-200 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-slate-800">
+                    Phiên bản #{rev.revisionNo} — Chu kỳ {rev.intervalValue}{" "}
+                    {intervalUnitLabels[rev.intervalUnit]}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {formatMaintenanceDateTime(rev.createdAt)}
+                  </span>
+                </div>
+
+                <div className="grid gap-3 text-sm sm:grid-cols-3">
+                  <ReadField
+                    label="Ngày gốc (anchor)"
+                    value={formatMaintenanceDate(rev.anchorDate)}
+                  />
+                  <ReadField
+                    label="Hiệu lực từ"
+                    value={`${formatMaintenanceDate(rev.effectiveFrom)} (Kỳ #${rev.effectiveSequenceNo})`}
+                  />
+                  <ReadField label="Lý do" value={rev.reason || "—"} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {plan.revisions.pagination.totalPages > 1 && (
+          <div className="flex justify-end pt-2">
+            <Pagination
+              currentPage={plan.revisions.pagination.page}
+              totalPages={plan.revisions.pagination.totalPages}
+              onPageChange={setRevisionPage}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* Lịch sử tạm dừng (Pauses) */}
+      <section className={`${card} space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-slate-900">
+            Lịch sử tạm dừng & tiếp tục
+          </h2>
+          <span className="text-xs text-slate-500">
+            {plan.pauses.pagination.total} đợt
+          </span>
+        </div>
+
+        {plan.pauses.data.length === 0 ? (
+          <p className="py-4 text-center text-sm text-slate-500">
+            Kế hoạch chưa từng bị tạm dừng.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {plan.pauses.data.map((pause) => (
+              <div
+                key={pause.id}
+                className="grid gap-3 rounded-lg border border-slate-200 p-4 sm:grid-cols-3"
+              >
+                <ReadField
+                  label="Thời điểm tạm dừng"
+                  value={formatMaintenanceDateTime(pause.pausedAt)}
+                />
+                <ReadField
+                  label="Hiệu lực đến (Tiếp tục / Kết thúc)"
+                  value={
+                    pause.effectiveTo
+                      ? formatMaintenanceDateTime(pause.effectiveTo)
+                      : "Đang tạm dừng"
+                  }
+                />
+                <ReadField label="Lý do" value={pause.reason} />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {plan.pauses.pagination.totalPages > 1 && (
+          <div className="flex justify-end pt-2">
+            <Pagination
+              currentPage={plan.pauses.pagination.page}
+              totalPages={plan.pauses.pagination.totalPages}
+              onPageChange={setPausePage}
+            />
+          </div>
+        )}
+      </section>
+
+      {/* Nhật ký thay đổi (Audit) */}
+      <section className={`${card} space-y-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold text-slate-900">Nhật ký kiểm toán (Audit)</h2>
+          <span className="text-xs text-slate-500">
+            {plan.audit.pagination.total} bản ghi
+          </span>
+        </div>
+
+        {plan.audit.data.length === 0 ? (
+          <p className="py-4 text-center text-sm text-slate-500">
+            Chưa có bản ghi nhật ký.
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            {plan.audit.data.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex flex-wrap items-start justify-between gap-3 p-3.5 text-sm"
+              >
+                <div>
+                  <p className="font-medium text-slate-800">
+                    {AUDIT_ACTION_LABELS[entry.action] || entry.action}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Đối tượng: {entry.entityType} #{entry.entityId}
+                    {entry.actorId ? ` · Người thao tác #${entry.actorId}` : " · Hệ thống"}
+                  </p>
+                  {entry.reason && (
+                    <p className="mt-1 text-xs text-slate-600">Lý do: {entry.reason}</p>
+                  )}
+                </div>
+                <span className="whitespace-nowrap text-xs text-slate-500">
+                  {formatMaintenanceDateTime(entry.createdAt)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {plan.audit.pagination.totalPages > 1 && (
+          <div className="flex justify-end pt-2">
+            <Pagination
+              currentPage={plan.audit.pagination.page}
+              totalPages={plan.audit.pagination.totalPages}
+              onPageChange={setAuditPage}
+            />
+          </div>
+        )}
+      </section>
 
       {action && (
         <PlanActionModal
-          key={`${plan.id}-${action}`}
           plan={plan}
           action={action}
-          actor={access.actor}
           canManage={canManage}
           onClose={() => setAction(null)}
-          onSuccess={(message) =>
-            setSuccess(message)
-          }
+          onConflictRefresh={triggerRefresh}
+          onSuccess={(message) => {
+            setSuccess(message);
+            triggerRefresh();
+          }}
         />
       )}
     </div>
-  );
-}
-
-function PlanDetailScreen() {
-  const params = useParams<{ id: string }>();
-
-  const { plans } = useCatalog();
-
-  const plan = plans.find(
-    (item) => item.id === params.id
-  );
-
-  if (!plan) {
-    return <PlanNotFound />;
-  }
-
-  return (
-    <PlanDetail
-      key={plan.id}
-      plan={plan}
-    />
   );
 }
 

@@ -52,6 +52,8 @@ import {
   subscribeMaintenanceCatalog,
 } from "@/components/maintenance/maintenanceCatalog";
 
+import { MaintenanceNavTabs } from "@/components/maintenance/MaintenanceCommon";
+
 const PAGE_SIZE = 10;
 
 const getServerAuthSnapshot =
@@ -396,33 +398,24 @@ function MaintenanceList() {
         </p>
       </div>
 
-      <nav
-        aria-label="Điều hướng bảo trì"
-        className="flex border-b border-slate-200 text-sm font-medium"
-      >
-        <span
-          aria-current="page"
-          className="border-b-2 border-blue-600 px-4 py-3 text-blue-700"
-        >
-          Công việc
-        </span>
-
-        <Link
-          href="/maintenance/plans"
-          className="px-4 py-3 text-slate-500 hover:text-blue-700"
-        >
-          Kế hoạch
-        </Link>
-      </nav>
+      <MaintenanceNavTabs active="works" />
 
       {maintenancePreviewEnabled && (
         <section className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-amber-900">
               <strong>
-                Chế độ kiểm thử FE:
+                Chế độ xem trước FE (Công việc):
               </strong>{" "}
-              Dữ liệu mô phỏng, chưa kết nối API.
+              Danh sách công việc đang chờ API Backend G1GO-103. Các tab{" "}
+              <Link href="/maintenance/plans" className="font-semibold underline">
+                Kế hoạch
+              </Link>{" "}
+              và{" "}
+              <Link href="/maintenance/periods" className="font-semibold underline">
+                Kỳ hạn &amp; Tiến độ
+              </Link>{" "}
+              đã kết nối dữ liệu thật.
             </p>
 
             <button

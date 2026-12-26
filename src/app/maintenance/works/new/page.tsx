@@ -165,6 +165,8 @@ function ConditionWorkScreen() {
     setHasAttemptedSubmit,
   ] = useState(false);
 
+  const [submitNowMs, setSubmitNowMs] = useState<number | null>(null);
+
   const [error, setError] =
     useState("");
 
@@ -190,7 +192,7 @@ function ConditionWorkScreen() {
   const disabled =
     saved || saving;
 
-  function validate(): FieldErrors {
+  function validate(referenceNowMs: number | null): FieldErrors {
     const errors: FieldErrors = {};
 
     if (!assetId) {
@@ -214,7 +216,10 @@ function ConditionWorkScreen() {
       if (!Number.isFinite(time)) {
         errors.observedAt =
           "Thời điểm kiểm tra không hợp lệ.";
-      } else if (time > Date.now()) {
+      } else if (
+        referenceNowMs !== null &&
+        time > referenceNowMs
+      ) {
         errors.observedAt =
           "Thời điểm kiểm tra không được nằm trong tương lai.";
       }
@@ -269,7 +274,7 @@ function ConditionWorkScreen() {
 
   const fieldErrors =
     hasAttemptedSubmit && !saved
-      ? validate()
+      ? validate(submitNowMs)
       : {};
 
   const fieldErrorCount =
@@ -318,9 +323,11 @@ function ConditionWorkScreen() {
 
     setError("");
     setSuccess("");
+    const nowMs = Date.now();
+    setSubmitNowMs(nowMs);
     setHasAttemptedSubmit(true);
 
-    const validationErrors = validate();
+    const validationErrors = validate(nowMs);
 
     if (
       Object.keys(validationErrors).length > 0
