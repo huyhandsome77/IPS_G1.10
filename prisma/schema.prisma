@@ -99,6 +99,20 @@ model User {
 
   @@index([departmentId], map: "users_department_id_idx")
   @@map("users")
+  // Maintenance foundation reverse relations.
+  maintenancePlansCreated  MaintenancePlan[]         @relation("MaintenancePlanCreator")
+  maintenancePlansUpdated  MaintenancePlan[]         @relation("MaintenancePlanUpdater")
+  maintenanceRevisions     MaintenancePlanRevision[] @relation("MaintenanceRevisionCreator")
+  maintenancePauses        MaintenancePause[]        @relation("MaintenancePauseActor")
+  maintenanceResumes       MaintenancePause[]        @relation("MaintenanceResumeActor")
+  maintenanceInspections   MaintenanceInspection[]   @relation("MaintenanceInspectionCreator")
+  maintenanceAssignments  MaintenanceWork[]         @relation("MaintenanceWorkAssignee")
+  maintenanceAssigned     MaintenanceWork[]         @relation("MaintenanceWorkAssigner")
+  maintenanceCancellations MaintenanceWork[]        @relation("MaintenanceWorkCanceller")
+  maintenanceWorksCreated MaintenanceWork[]         @relation("MaintenanceWorkCreator")
+  maintenanceAuditActions MaintenanceAuditLog[]     @relation("MaintenanceAuditActor")
+  resumeOperationsInitiated MaintenanceResumeOperation[] @relation("MaintenanceResumeInitiator")
+  resumeOperationsCancelled MaintenanceResumeOperation[] @relation("MaintenanceResumeCanceller")
 }
 
 // V1 event/reference vocabulary and positive-ID/read-time CHECKs are SQL-only.
@@ -308,6 +322,11 @@ model Asset {
   @@index([legacyStatus], map: "assets_legacy_status_idx")
   @@index([legacyLocation], map: "assets_legacy_location_idx")
   @@map("assets")
+  // Maintenance foundation reverse relations.
+  maintenancePlans       MaintenancePlan[]       @relation("MaintenancePlanAsset")
+  maintenanceWorks       MaintenanceWork[]       @relation("MaintenanceWorkAsset")
+  maintenanceInspections MaintenanceInspection[] @relation("MaintenanceInspectionAsset")
+  maintenanceAuditLogs   MaintenanceAuditLog[]   @relation("MaintenanceAuditAsset")
 }
 
 model AssetQrCode {
@@ -473,4 +492,204 @@ model AssetTransactionItem {
   @@index([assetId], map: "asset_transaction_items_asset_id_idx")
   @@index([inspectedBy], map: "asset_transaction_items_inspected_by_idx")
   @@map("asset_transaction_items")
+}
+
+// STEP 02: seven Maintenance foundation models; CHECK/partial indexes/RLS are SQL-only.
+model MaintenancePlan {
+  id                         BigInt   @id @default(autoincrement())
+  assetId                    BigInt   @map("asset_id")
+  planCode                   String   @unique @map("plan_code") @db.VarChar(50)
+  name                       String   @db.VarChar(200)
+  status                     String   @default("ACTIVE") @db.VarChar(20)
+  lockVersion                BigInt   @default(1) @map("lock_version")
+  generationCursorSequenceNo Int      @default(0) @map("generation_cursor_sequence_no")
+  createdBy                  BigInt   @map("created_by")
+  updatedBy                  BigInt   @map("updated_by")
+  createdAt                  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  endedAt                    DateTime? @map("ended_at") @db.Timestamptz(6)
+  endReason                  String?  @map("end_reason") @db.Text
+  asset      Asset @relation("MaintenancePlanAsset", fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  creator    User  @relation("MaintenancePlanCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  updater    User  @relation("MaintenancePlanUpdater", fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  revisions  MaintenancePlanRevision[]
+  periods    MaintenancePeriod[]
+  pauses     MaintenancePause[]
+  auditLogs  MaintenanceAuditLog[]
+  resumeOperations MaintenanceResumeOperation[]
+  @@unique([id, assetId], map: "maintenance_plans_id_asset_key")
+  @@index([assetId, status])
+  @@map("maintenance_plans")
+}
+
+model MaintenancePlanRevision {
+  id                   BigInt   @id @default(autoincrement())
+  planId               BigInt   @map("plan_id")
+  revisionNo           Int      @map("revision_no")
+  effectiveSequenceNo  Int      @map("effective_sequence_no")
+  firstOccurrenceIndex Int      @map("first_occurrence_index")
+  anchorDate           DateTime @map("anchor_date") @db.Date
+  intervalValue        Int      @map("interval_value")
+  intervalUnit         String   @map("interval_unit") @db.VarChar(10)
+  effectiveFrom        DateTime @map("effective_from") @db.Date
+  checklist            Json     @db.JsonB
+  reason               String   @db.Text
+  createdBy            BigInt   @map("created_by")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  plan     MaintenancePlan @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  creator  User @relation("MaintenanceRevisionCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  periods  MaintenancePeriod[]
+  resumeOperations MaintenanceResumeOperation[]
+  @@unique([planId, revisionNo])
+  @@unique([id, planId], map: "maintenance_revisions_id_plan_key")
+  @@index([planId, effectiveSequenceNo, revisionNo])
+  @@map("maintenance_plan_revisions")
+}
+
+model MaintenancePeriod {
+  id              BigInt   @id @default(autoincrement())
+  planId          BigInt   @map("plan_id")
+  assetId         BigInt   @map("asset_id")
+  revisionId      BigInt   @map("revision_id")
+  occurrenceIndex Int      @map("occurrence_index")
+  periodCode      String   @unique @map("period_code") @db.VarChar(50)
+  sequenceNo      Int      @map("sequence_no")
+  dueDate         DateTime @map("due_date") @db.Date
+  status          String   @default("OPEN") @db.VarChar(20)
+  checklist       Json     @db.JsonB
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  plan      MaintenancePlan @relation(fields: [planId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict)
+  revision  MaintenancePlanRevision @relation(fields: [revisionId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict)
+  works     MaintenanceWork[]
+  @@unique([planId, sequenceNo])
+  @@unique([revisionId, occurrenceIndex])
+  @@unique([id, assetId], map: "maintenance_periods_id_asset_key")
+  @@index([status, dueDate])
+  @@map("maintenance_periods")
+}
+
+model MaintenancePause {
+  id        BigInt    @id @default(autoincrement())
+  planId    BigInt    @map("plan_id")
+  pausedAt  DateTime  @default(now()) @map("paused_at") @db.Timestamptz(6)
+  resumedAt DateTime? @map("resumed_at") @db.Timestamptz(6)
+  pausedBy  BigInt    @map("paused_by")
+  resumedBy BigInt?   @map("resumed_by")
+  reason    String    @db.Text
+  plan     MaintenancePlan @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pauser   User @relation("MaintenancePauseActor", fields: [pausedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resumer  User? @relation("MaintenanceResumeActor", fields: [resumedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resumeOperations MaintenanceResumeOperation[]
+  @@unique([id, planId], map: "maintenance_pauses_id_plan_key")
+  @@index([planId, pausedAt, id])
+  @@map("maintenance_pauses")
+}
+
+// STEP05.3 foundation only. Phase CHECKs/partial uniqueness/RLS are SQL-only.
+model MaintenanceResumeOperation {
+  id                          BigInt @id @default(autoincrement())
+  planId                      BigInt @map("plan_id")
+  pauseId                     BigInt @map("pause_id")
+  revisionId                  BigInt @map("revision_id")
+  initiatedBy                 BigInt @map("initiated_by")
+  baseLockVersion             BigInt @map("base_lock_version")
+  rowVersion                  BigInt @map("row_version")
+  revisionNo                  Int @map("revision_no")
+  originalGenerationCursor    Int @map("original_generation_cursor")
+  debtFrontierSequenceNo      Int? @map("debt_frontier_sequence_no")
+  classifiedThroughSequenceNo Int @map("classified_through_sequence_no")
+  phase                       String @db.VarChar(24)
+  pauseBusinessDate           DateTime @map("pause_business_date") @db.Date
+  classificationAsOfDate      DateTime? @map("classification_as_of_date") @db.Date
+  verificationCursor          Json @map("verification_cursor") @db.JsonB
+  contextCertificate          Json? @map("context_certificate") @db.JsonB
+  preparedPairCount           BigInt @default(0) @map("prepared_pair_count")
+  createdAt                   DateTime @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime @map("updated_at") @db.Timestamptz(6)
+  finishedAt                  DateTime? @map("finished_at") @db.Timestamptz(6)
+  cancelledBy                 BigInt? @map("cancelled_by")
+  cancelReason                String? @map("cancel_reason") @db.Text
+  finalCursorSequenceNo       Int? @map("final_cursor_sequence_no")
+  plan      MaintenancePlan @relation(fields: [planId], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "maintenance_resume_plan_fkey")
+  pause     MaintenancePause @relation(fields: [pauseId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict, map: "maintenance_resume_pause_plan_fkey")
+  revision  MaintenancePlanRevision @relation(fields: [revisionId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict, map: "maintenance_resume_revision_plan_fkey")
+  initiator User @relation("MaintenanceResumeInitiator", fields: [initiatedBy], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "maintenance_resume_initiator_fkey")
+  canceller User? @relation("MaintenanceResumeCanceller", fields: [cancelledBy], references: [id], onDelete: Restrict, onUpdate: Restrict, map: "maintenance_resume_canceller_fkey")
+  @@index([planId, createdAt, id], map: "maintenance_resume_plan_created_id_idx")
+  @@map("maintenance_resume_operations")
+}
+
+model MaintenanceInspection {
+  id           BigInt   @id @default(autoincrement())
+  assetId      BigInt   @map("asset_id")
+  observedAt   DateTime @map("observed_at") @db.Timestamptz(6)
+  observation  String   @db.Text
+  measurements Json?    @db.JsonB
+  finding      String   @db.VarChar(30)
+  createdBy    BigInt   @map("created_by")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  asset    Asset @relation("MaintenanceInspectionAsset", fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  creator  User @relation("MaintenanceInspectionCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  works    MaintenanceWork[]
+  @@unique([id, assetId], map: "maintenance_inspections_id_asset_key")
+  @@index([assetId])
+  @@map("maintenance_inspections")
+}
+
+model MaintenanceWork {
+  id           BigInt   @id @default(autoincrement())
+  assetId      BigInt   @map("asset_id")
+  workCode     String   @unique @map("work_code") @db.VarChar(50)
+  source       String   @db.VarChar(20)
+  periodId     BigInt?  @map("period_id")
+  inspectionId BigInt?  @map("inspection_id")
+  dueDate      DateTime @map("due_date") @db.Date
+  checklist    Json     @db.JsonB
+  status       String   @default("UNASSIGNED") @db.VarChar(20)
+  assignedTo   BigInt?  @map("assigned_to")
+  assignedBy   BigInt?  @map("assigned_by")
+  assignedAt   DateTime? @map("assigned_at") @db.Timestamptz(6)
+  startedAt    DateTime? @map("started_at") @db.Timestamptz(6)
+  completedAt  DateTime? @map("completed_at") @db.Timestamptz(6)
+  cancelledBy  BigInt?  @map("cancelled_by")
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelReason String?  @map("cancel_reason") @db.Text
+  createdBy    BigInt?  @map("created_by")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  asset      Asset @relation("MaintenanceWorkAsset", fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  period     MaintenancePeriod? @relation(fields: [periodId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict)
+  inspection MaintenanceInspection? @relation(fields: [inspectionId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict)
+  assignee   User? @relation("MaintenanceWorkAssignee", fields: [assignedTo], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assigner   User? @relation("MaintenanceWorkAssigner", fields: [assignedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  canceller  User? @relation("MaintenanceWorkCanceller", fields: [cancelledBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  creator    User? @relation("MaintenanceWorkCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([assignedTo, status, dueDate])
+  @@index([assetId, status])
+  @@index([periodId])
+  @@index([inspectionId])
+  @@map("maintenance_works")
+}
+
+model MaintenanceAuditLog {
+  id         BigInt   @id @default(autoincrement())
+  assetId    BigInt   @map("asset_id")
+  planId     BigInt?  @map("plan_id")
+  entityType String   @map("entity_type") @db.VarChar(30)
+  entityId   BigInt   @map("entity_id")
+  action     String   @db.VarChar(40)
+  actorId    BigInt?  @map("actor_id")
+  beforeData Json?    @map("before_data") @db.JsonB
+  afterData  Json?    @map("after_data") @db.JsonB
+  reason     String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  asset  Asset @relation("MaintenanceAuditAsset", fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plan   MaintenancePlan? @relation(fields: [planId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict)
+  actor  User? @relation("MaintenanceAuditActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  @@index([entityType, entityId, createdAt, id])
+  @@index([planId, createdAt, id])
+  @@index([assetId])
+  @@map("maintenance_audit_logs")
 }

@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "sourceSpecification": "docs/reports/PERMISSION-MATRIX-FR01-FR03.md",
   "sourceSupplements": ["docs/api/ASSET-QR-AUTHORIZATION.md"],
   "semantics": {
@@ -43,7 +43,9 @@
         "asset.recovery.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.relocation.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
-        "asset.movement.reconcile": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+        "asset.movement.reconcile": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.progress.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "NVKT": {
@@ -62,7 +64,10 @@
         "asset.transfer.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.transfer.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
-        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.progress.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.plan.manage": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "NPT": {
@@ -81,7 +86,8 @@
         "asset.transfer.read": ["SELF"],
         "asset.transfer.receive": ["SELF"],
         "asset.recovery.read": ["SELF"],
-        "asset.movement.history.read": ["SELF"]
+        "asset.movement.history.read": ["SELF"],
+        "maintenance.read": ["SELF"]
       }
     },
     "NQL": {
@@ -100,7 +106,9 @@
         "asset.transfer.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.transfer.receive": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
-        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+        "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.progress.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "ADMIN": {
@@ -285,6 +293,21 @@
       "status": "ENABLED",
       "module": "FR-03",
       "description": "Ghi nhận đối chiếu sau từ chối tiếp nhận (PENDING+NOT_RECEIVED -> CANCELLED) để mở khóa tài sản (chỉ NVQLTS)."
+    },
+    "maintenance.read": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Xem k? ho?ch, k? v? l?ch s? b?o tr? trong ph?m vi ???c c?p."
+    },
+    "maintenance.plan.manage": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "L?p, ?i?u ch?nh, t?m d?ng, ti?p t?c v? k?t th?c k? ho?ch b?o tr? (tr?n NVKT)."
+    },
+    "maintenance.progress.read": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Theo d?i ti?n ?? b?o tr? trong ph?m vi ???c c?p."
     }
   },
   "reservedMovementPermissions": [

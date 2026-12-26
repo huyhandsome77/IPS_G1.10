@@ -27,8 +27,14 @@ function setup(entries) {
 }
 
 test('QR authorization contract adds only one enabled permission and one role ceiling without changing FR-01/02/03', () => {
-  assert.equal(PERMISSION_CONTRACT.version, '1.3.0');
+  assert.equal(PERMISSION_CONTRACT.version, '1.4.0');
   const withoutQr = structuredClone(PERMISSION_CONTRACT);
+  // The independent Maintenance extension has its own exact 1.3.0 preservation
+  // assertion. Keep this historical QR assertion against the original snapshot.
+  for (const code of ['maintenance.read', 'maintenance.plan.manage', 'maintenance.progress.read']) {
+    delete withoutQr.permissions[code];
+    for (const role of Object.values(withoutQr.roles)) delete role.allowedPermissions[code];
+  }
   delete withoutQr.permissions['asset.qr.read']; delete withoutQr.roles.NVQLTS.allowedPermissions['asset.qr.read'];
   delete withoutQr.sourceSupplements; withoutQr.version = before.version;
   assert.deepEqual(withoutQr, before);
@@ -101,7 +107,7 @@ test('provisioning and inventory share the new ceiling and never infer an actual
   assert.doesNotThrow(() => validateProvision(structuredClone(plan)));
   for (const roleCode of ['NVKT', 'NPT', 'NQL', 'ADMIN']) assert.throws(() => validateProvision({ ...structuredClone(plan), roleCode }));
   const inventory = analyzeAuthorizationInventory({ roles: [], permissions: [], grants: [] });
-  assert.equal(inventory.contractVersion, '1.3.0');
+  assert.equal(inventory.contractVersion, '1.4.0');
   const snapshot = { roles: [], permissions: [{ id: 1n, permissionCode: 'asset.qr.read', isActive: true }], grants: [] };
   assert.equal(analyzeAuthorizationInventory(snapshot).permissions[0].classification, 'ENABLED');
   assert.deepEqual(snapshot.grants, []);

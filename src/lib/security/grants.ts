@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   "asset.recovery.read", "asset.recovery.create", "asset.recovery.update",
   "asset.recovery.cancel", "asset.recovery.deliver", "asset.recovery.receive",
   "asset.relocation.create", "asset.movement.history.read", "asset.movement.reconcile",
+  "maintenance.read", "maintenance.plan.manage", "maintenance.progress.read",
 ] as const;
 export type Permission = typeof PERMISSIONS[number];
 export type ScopeType = "ALL" | "DEPARTMENT_TREE" | "DEPARTMENT" | "LOCATION_TREE" | "LOCATION" | "SELF";

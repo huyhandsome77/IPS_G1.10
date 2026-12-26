@@ -1,0 +1,216 @@
+{
+  "purpose": "Decision gate reproduction, not implemented Resume service",
+  "cases": [
+    {
+      "name": "short-pause-control",
+      "today": "2026-12-23",
+      "anchor": "2026-12-21",
+      "pauseDate": "2026-12-21",
+      "historicalCreation": "2026-12-14T00:00:00.000Z",
+      "initialMetadataRows": 2,
+      "assessmentBeforeResume": {
+        "status": "NO_BLOCKER_IN_COMPLETE_CONTEXT"
+      },
+      "runtime": {
+        "name": "ips_app_runtime_v1",
+        "pid": 6160
+      },
+      "generation": {
+        "processed": 9,
+        "insertedPeriods": 7,
+        "insertedWorks": 7,
+        "cursor": "9",
+        "complete": true
+      },
+      "insideTransaction": {
+        "status": "ACTIVE",
+        "version": "2",
+        "cursor": 9,
+        "periods": 7,
+        "works": 7,
+        "audits": 15
+      },
+      "rollback": {
+        "exactSevenTablesUnchanged": true,
+        "planStatus": "PAUSED",
+        "version": "1",
+        "cursor": 0
+      }
+    },
+    {
+      "name": "retained-debt-over-100",
+      "today": "2026-12-23",
+      "anchor": "2026-06-06",
+      "pauseDate": "2026-11-03",
+      "historicalCreation": "2026-05-30T00:00:00.000Z",
+      "initialMetadataRows": 2,
+      "assessmentBeforeResume": {
+        "status": "BLOCKED",
+        "reason": "OUTSTANDING_OBLIGATION",
+        "occurrence": {
+          "planId": "2",
+          "revisionId": "2",
+          "revisionNo": 1,
+          "sequenceNo": "1",
+          "occurrenceIndex": "1",
+          "dueDate": "2026-06-07",
+          "periodId": null,
+          "status": "OPEN",
+          "works": []
+        }
+      },
+      "runtime": {
+        "name": "ips_app_runtime_v1",
+        "pid": 6160
+      },
+      "generation": {
+        "processed": 100,
+        "insertedPeriods": 100,
+        "insertedWorks": 100,
+        "cursor": "100",
+        "complete": false
+      },
+      "insideTransaction": {
+        "status": "ACTIVE",
+        "version": "2",
+        "cursor": 100,
+        "periods": 100,
+        "works": 100,
+        "audits": 201
+      },
+      "rollback": {
+        "exactSevenTablesUnchanged": true,
+        "planStatus": "PAUSED",
+        "version": "1",
+        "cursor": 0
+      }
+    },
+    {
+      "name": "long-pause-over-100",
+      "today": "2026-12-23",
+      "anchor": "2025-12-23",
+      "pauseDate": "2025-12-23",
+      "historicalCreation": "2025-12-16T00:00:00.000Z",
+      "initialMetadataRows": 2,
+      "assessmentBeforeResume": {
+        "status": "NO_BLOCKER_IN_COMPLETE_CONTEXT"
+      },
+      "runtime": {
+        "name": "ips_app_runtime_v1",
+        "pid": 6160
+      },
+      "generation": {
+        "processed": 100,
+        "insertedPeriods": 0,
+        "insertedWorks": 0,
+        "cursor": "100",
+        "complete": false
+      },
+      "insideTransaction": {
+        "status": "ACTIVE",
+        "version": "2",
+        "cursor": 100,
+        "periods": 0,
+        "works": 0,
+        "audits": 1
+      },
+      "rollback": {
+        "exactSevenTablesUnchanged": true,
+        "planStatus": "PAUSED",
+        "version": "1",
+        "cursor": 0
+      }
+    },
+    {
+      "name": "metadata-near-5000",
+      "today": "2026-12-23",
+      "anchor": "2026-12-23",
+      "pauseDate": "2026-12-23",
+      "historicalCreation": "2026-12-16T00:00:00.000Z",
+      "initialMetadataRows": 4998,
+      "assessmentBeforeResume": {
+        "status": "NO_BLOCKER_IN_COMPLETE_CONTEXT"
+      },
+      "runtime": {
+        "name": "ips_app_runtime_v1",
+        "pid": 6160
+      },
+      "generationError": {
+        "code": "VALIDATION_ERROR",
+        "message": "Maintenance metadata budget exceeded."
+      },
+      "insideTransaction": {
+        "status": "ACTIVE",
+        "version": "2",
+        "cursor": 0,
+        "periods": 1,
+        "works": 1,
+        "audits": 2
+      },
+      "rollback": {
+        "exactSevenTablesUnchanged": true,
+        "planStatus": "PAUSED",
+        "version": "1",
+        "cursor": 0
+      }
+    }
+  ],
+  "localOnly": true,
+  "runtimePreflight": {
+    "profile": {
+      "stage": 11,
+      "pending": [],
+      "pass": true,
+      "sharedDeploymentApproved": false,
+      "policies": 71
+    },
+    "binding": {
+      "database": "ips_maintenance_core",
+      "host": "127.0.0.1",
+      "port": 54329,
+      "directory": "C:/Users/ADMIN/OneDrive - ut.edu.vn/Backup/Desktop/IPS_G1.10/archive/maintenance-step05-gate-PMVJSL/archive/maintenance-step02-FZ38n1/data",
+      "postgres": "PostgreSQL 17.12 on x86_64-windows, compiled by msvc-19.44.35229, 64-bit"
+    },
+    "role": {
+      "role": "ips_app_runtime_v1",
+      "rolsuper": false,
+      "rolbypassrls": false,
+      "owner_member": false
+    },
+    "migrationChecksums": {
+      "20261119050000_init_assets": "a8efefde5c3d8679c45cbd8994a9f4a077b8da40f1b9555572107b00a31b339e",
+      "20261119060000_add_asset_profile_fr01": "cd820dacfac0cb988969a45655e8c55473a9419c43ab17ab4519602571d4624c",
+      "20261120000000_refine_asset_profile_constraints": "064402ab11997cc8d406a7117bfd86b6deb9d50848176276c5f28f6921641dae",
+      "20261120010000_link_users_supabase_auth": "4e84001852c915b1b33238945fa6670ef23a3a889245945787ece26e785dae63",
+      "20261202000000_add_asset_allocation_handover": "9656863363559cda4955d76fa25ff470d79c33851d3482cafebbf9833d73dbed",
+      "20261204000000_add_rbac": "9c0053e39d88645fa6adcd99e2a7824aceaf2f23aaa19987d4e063ee647f94c4",
+      "20261208000000_add_asset_movement_sprint4": "32bb73e2e7782b2ced61a75cccb5c33bccafb5740f6ce31c7c181bb008c539e5",
+      "20261212000000_extend_movement_audit_and_location_scope": "f9928bff55df5c2118ea53e4ff7abd580880b29b8959637da6420146e47cc9a6",
+      "20261216000000_add_asset_qr_codes": "fa20ce658f2728dabbab8d6b3fad189ef709d91f7933c17c1df40cd13f64dbdf",
+      "20261219080000_add_notifications": "15d7b0f716063ffd92f080c8f37a8de87b5827f500c17cea24668733e133b045",
+      "20261222173120_add_maintenance_foundation": "de9abf087abd9070568161652d2d0aeaddd31001a2d04febd676baddb8b90865"
+    }
+  },
+  "cleanup": {
+    "databasesDropped": [
+      "ips_maintenance_core"
+    ],
+    "stopped": true,
+    "clusterFilesRemoved": true,
+    "remainingDatabases": 0,
+    "testClients": 0,
+    "directory": "C:\\Users\\ADMIN\\OneDrive - ut.edu.vn\\Backup\\Desktop\\IPS_G1.10\\archive\\maintenance-step05-gate-PMVJSL\\archive\\maintenance-step02-FZ38n1\\data",
+    "historicalEvidenceModified": false,
+    "userProcessesStopped": false
+  },
+  "execution": {
+    "command": "node tests/maintenance/lifecycle-resume-gate-runner.mjs",
+    "childCommand": "node --test --test-concurrency=1 tests/maintenance/lifecycle-resume-gate.test.mjs",
+    "exit": 0,
+    "stderr": "",
+    "error": null,
+    "node": "v22.23.4"
+  },
+  "sourceSnapshotRemoved": true,
+  "historicalEvidenceModified": false
+}

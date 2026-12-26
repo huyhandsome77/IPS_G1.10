@@ -1,0 +1,30 @@
+{
+  "version": "ips-maintenance-resume-runtime/1.0.0",
+  "stage": 12,
+  "status": "APPROVED_LOCAL_IMPLEMENTATION_ONLY",
+  "sharedDeploymentApproved": false,
+  "source": "User STEP05.3 explicit local implementation approval; MAINTENANCE-DECISION-LOG.md",
+  "inherits": "ips-maintenance-runtime/1.0.0",
+  "table": "maintenance_resume_operations",
+  "owner": "ips_migration_owner_v1",
+  "runtime": "ips_app_runtime_v1",
+  "insert": "phase='VERIFYING' AND row_version=1 AND classified_through_sequence_no=original_generation_cursor AND prepared_pair_count=0 AND debt_frontier_sequence_no IS NULL AND classification_as_of_date IS NULL AND context_certificate IS NULL AND finished_at IS NULL AND cancelled_by IS NULL AND cancel_reason IS NULL AND final_cursor_sequence_no IS NULL",
+  "updateColumns": [
+    "row_version",
+    "debt_frontier_sequence_no",
+    "classified_through_sequence_no",
+    "phase",
+    "classification_as_of_date",
+    "verification_cursor",
+    "context_certificate",
+    "prepared_pair_count",
+    "updated_at",
+    "finished_at",
+    "cancelled_by",
+    "cancel_reason",
+    "final_cursor_sequence_no"
+  ],
+  "using": "phase IN ('VERIFYING','PREPARING','CLASSIFYING','READY')",
+  "withCheck": "phase IN ('VERIFYING','PREPARING','CLASSIFYING','READY','COMPLETED','CANCELLED')",
+  "isolation": "Server-only runtime; Backend remains responsible for user authorization, exact proof and CAS/transition protocol."
+}

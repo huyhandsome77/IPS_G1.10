@@ -1149,6 +1149,84 @@
       "enabled": true,
       "type": "default",
       "description": "Lưu thời điểm đọc đầu cho ca retry; tự động ghi sau mark-read thành công."
+    },
+    {
+      "key": "planId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "periodId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "expectedVersion",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "expectedRevisionNo",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "anchorDate",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "fromDate",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "toDate",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "endPlanId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "endExpectedVersion",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "endExpectedRevisionNo",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "debtPlanId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "debtExpectedVersion",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "debtExpectedRevisionNo",
+      "value": "",
+      "type": "default",
+      "enabled": true
     }
   ],
   "_postman_variable_scope": "environment"

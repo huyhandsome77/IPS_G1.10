@@ -110,6 +110,9 @@ tags:
   - name: Notifications
     x-displayName: Thông báo cá nhân
     description: Inbox cá nhân đã xác thực; không phát sinh thông báo từ client và không có ADMIN override. Chín events đã tích hợp và kiểm chứng local; bàn giao Backend theo docs/reports/SPRINT-5-NOTIFICATION-FINAL-REVIEW.md. Frontend tích hợp riêng; SEC-03/DEP-01/DB-03 vẫn BLOCKED, không production deployment approval. Event/authorization matrix và runbook tại docs/api/NOTIFICATION-EVENT-AUTHORIZATION-MATRIX.md và docs/api/NOTIFICATION-DEPLOYMENT.md.
+  - name: Maintenance
+    x-displayName: Kế hoạch và chu kỳ bảo trì
+    description: Backend MVP đồng bộ, 11 operations; FE_ACK_PENDING; chưa cho phép shared deployment.
 x-workflow:
   title: Luồng tích hợp phân bổ → bàn giao → tiếp nhận
   steps:
@@ -5117,6 +5120,3604 @@ paths:
                   code: DATABASE_UNAVAILABLE
                   field: null
                   details: null
+  /api/maintenance/plans:
+    get:
+      tags:
+        - Maintenance
+      operationId: maintenanceListPlans
+      summary: Danh sách kế hoạch
+      description: >-
+        Cần maintenance.read; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; GET không nhận body. Entity IDs/version là strings; coordinates INT. Không bảo đảm mọi database outage trả
+        503 (hot pool có thể 500 hoặc transport failure). Xem MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.read
+      x-allowed-query-parameters:
+        - page
+        - limit
+        - assetId
+        - q
+        - departmentId
+        - locationId
+        - categoryId
+        - status
+        - include
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+          description: Canonical decimal query string, không leading zero/khoảng trắng.
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Canonical decimal query string.
+        - in: query
+          name: assetId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: q
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            pattern: ^\s*\S(?:[\s\S]{0,98}\S)?\s*(?![\s\S])
+            description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+            x-trimmed-min-length: 1
+            x-trimmed-max-length: 100
+          description: 'Plans/periods: tên/mã kế hoạch hoặc mã kỳ; assets: mã/tên tài sản trong giao asset.read/scope.'
+        - in: query
+          name: departmentId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: locationId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: categoryId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum:
+              - ACTIVE
+              - PAUSED
+              - ENDED
+          description: ''
+        - in: query
+          name: include
+          required: false
+          schema:
+            type: string
+            const: asset
+          description: Chỉ trả projection id/assetCode/assetName khi đủ asset.read và giao scope; không đủ trả asset:null.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlanListResponse'
+              example:
+                success: true
+                data:
+                  - id: '1001'
+                    assetId: '2001'
+                    planCode: MP-EXAMPLE
+                    name: Kế hoạch bảo trì
+                    status: ACTIVE
+                    version: '1'
+                    revisionNo: 1
+                    anchorDate: '2026-12-23'
+                    intervalValue: 1
+                    intervalUnit: DAY
+                    checklist:
+                      - key: inspect
+                        label: Kiểm tra định kỳ
+                        required: true
+                        measurementRequired: false
+                    createdBy: '3001'
+                    updatedBy: '3001'
+                    createdAt: '2026-12-24T00:00:00.000Z'
+                    updatedAt: '2026-12-24T00:00:00.000Z'
+                    endedAt: null
+                    endReason: null
+                    nextDueDate: '2026-12-24'
+                    dueStatus: DUE
+                    nextFutureDueDate: '2026-12-25'
+                    hasOutstandingObligations: true
+                    asset: null
+                pagination:
+                  page: 1
+                  limit: 20
+                  total: 1
+                  totalPages: 1
+        '400':
+          description: VALIDATION_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+    post:
+      tags:
+        - Maintenance
+      operationId: maintenanceCreatePlan
+      summary: Tạo kế hoạch
+      description: >-
+        Cần maintenance.plan.manage; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; không nhận query, JSON object tối đa 256 KiB, reject unknown fields. Entity IDs/version là strings;
+        coordinates INT. Không bảo đảm mọi database outage trả 503 (hot pool có thể 500 hoặc transport failure). Xem
+        MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.plan.manage
+      x-allowed-query-parameters: []
+      parameters: []
+      responses:
+        '201':
+          description: Đã tạo kế hoạch.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceMutationResponse'
+              example:
+                success: true
+                message: Tạo kế hoạch thành công.
+                data:
+                  id: '1001'
+                  assetId: '2001'
+                  planCode: MP-EXAMPLE
+                  name: Kế hoạch bảo trì
+                  status: ACTIVE
+                  version: '1'
+                  revisionNo: 1
+                  anchorDate: '2026-12-23'
+                  intervalValue: 1
+                  intervalUnit: DAY
+                  checklist:
+                    - key: inspect
+                      label: Kiểm tra định kỳ
+                      required: true
+                      measurementRequired: false
+                  createdBy: '3001'
+                  updatedBy: '3001'
+                  createdAt: '2026-12-24T00:00:00.000Z'
+                  updatedAt: '2026-12-24T00:00:00.000Z'
+                  endedAt: null
+                  endReason: null
+        '400':
+          description: VALIDATION_ERROR / MALFORMED_JSON / INVALID_CONTENT_LENGTH
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+                MALFORMED_JSON:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MALFORMED_JSON
+                      field: null
+                      details: null
+                INVALID_CONTENT_LENGTH:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_CONTENT_LENGTH
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '409':
+          description: ACTIVE_PLAN_EXISTS / INVALID_STATE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                ACTIVE_PLAN_EXISTS:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: ACTIVE_PLAN_EXISTS
+                      field: null
+                      details: null
+                INVALID_STATE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_STATE
+                      field: null
+                      details: null
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      field: null
+                      details: null
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                UNSUPPORTED_MEDIA_TYPE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+      requestBody:
+        required: true
+        description: >-
+          application/json khuyến nghị; helper hiện hành cũng parse JSON với +json, text/plain hoặc thiếu Content-Type.
+          Loại khác 415. Strict object ≤262144 bytes.
+        x-max-bytes: 262144
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceCreatePlan'
+            example:
+              assetId: '2001'
+              name: Kế hoạch bảo trì
+              anchorDate: '2026-12-23'
+              intervalValue: 1
+              intervalUnit: DAY
+              checklist:
+                - key: inspect
+                  label: Kiểm tra định kỳ
+                  required: true
+                  measurementRequired: false
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceCreatePlan'
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/MaintenanceCreatePlan'
+  /api/maintenance/plans/{id}:
+    get:
+      tags:
+        - Maintenance
+      operationId: maintenanceGetPlan
+      summary: Chi tiết kế hoạch và lịch sử
+      description: >-
+        Cần maintenance.read; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; GET không nhận body. Entity IDs/version là strings; coordinates INT. Không bảo đảm mọi database outage trả
+        503 (hot pool có thể 500 hoặc transport failure). Xem MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.read
+      x-allowed-query-parameters:
+        - include
+        - revisionPage
+        - revisionLimit
+        - pausePage
+        - pauseLimit
+        - auditPage
+        - auditLimit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: PK thật dạng BIGINT string, không logicalIdentity hoặc assetCode.
+        - in: query
+          name: include
+          required: false
+          schema:
+            type: string
+            const: asset
+          description: Chỉ trả projection id/assetCode/assetName khi đủ asset.read và giao scope; không đủ trả asset:null.
+        - in: query
+          name: revisionPage
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+          description: Canonical decimal query string, không leading zero/khoảng trắng.
+        - in: query
+          name: revisionLimit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Canonical decimal query string.
+        - in: query
+          name: pausePage
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+          description: Canonical decimal query string, không leading zero/khoảng trắng.
+        - in: query
+          name: pauseLimit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Canonical decimal query string.
+        - in: query
+          name: auditPage
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+          description: Canonical decimal query string, không leading zero/khoảng trắng.
+        - in: query
+          name: auditLimit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Canonical decimal query string.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlanDetailResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  id: '1001'
+                  assetId: '2001'
+                  planCode: MP-EXAMPLE
+                  name: Kế hoạch bảo trì
+                  status: ACTIVE
+                  version: '1'
+                  revisionNo: 1
+                  anchorDate: '2026-12-23'
+                  intervalValue: 1
+                  intervalUnit: DAY
+                  checklist:
+                    - key: inspect
+                      label: Kiểm tra định kỳ
+                      required: true
+                      measurementRequired: false
+                  createdBy: '3001'
+                  updatedBy: '3001'
+                  createdAt: '2026-12-24T00:00:00.000Z'
+                  updatedAt: '2026-12-24T00:00:00.000Z'
+                  endedAt: null
+                  endReason: null
+                  nextDueDate: '2026-12-24'
+                  dueStatus: DUE
+                  nextFutureDueDate: '2026-12-25'
+                  hasOutstandingObligations: true
+                  asset: null
+                  revisions:
+                    data:
+                      - id: '6001'
+                        revisionNo: 1
+                        anchorDate: '2026-12-23'
+                        intervalUnit: DAY
+                        intervalValue: 1
+                        effectiveFrom: '2026-12-23'
+                        effectiveSequenceNo: 1
+                        firstOccurrenceIndex: 1
+                        checklist:
+                          - key: inspect
+                            label: Kiểm tra định kỳ
+                            required: true
+                            measurementRequired: false
+                        reason: Initial plan
+                        createdBy: '3001'
+                        createdAt: '2026-12-24T00:00:00.000Z'
+                    pagination:
+                      page: 1
+                      limit: 20
+                      total: 1
+                      totalPages: 1
+                  pauses:
+                    data: []
+                    pagination:
+                      page: 1
+                      limit: 20
+                      total: 0
+                      totalPages: 0
+                  audit:
+                    data:
+                      - id: '7001'
+                        entityType: PLAN
+                        entityId: '1001'
+                        action: CREATE_PLAN
+                        actorId: '3001'
+                        beforeData: null
+                        afterData:
+                          name: Kế hoạch bảo trì
+                        reason: null
+                        createdAt: '2026-12-24T00:00:00.000Z'
+                    pagination:
+                      page: 1
+                      limit: 20
+                      total: 1
+                      totalPages: 1
+        '400':
+          description: VALIDATION_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '404':
+          description: MAINTENANCE_NOT_FOUND
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                MAINTENANCE_NOT_FOUND:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MAINTENANCE_NOT_FOUND
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+    patch:
+      tags:
+        - Maintenance
+      operationId: maintenanceUpdatePlan
+      summary: Điều chỉnh kế hoạch
+      description: >-
+        Cần maintenance.plan.manage; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; không nhận query, JSON object tối đa 256 KiB, reject unknown fields. Entity IDs/version là strings;
+        coordinates INT. Không bảo đảm mọi database outage trả 503 (hot pool có thể 500 hoặc transport failure). Xem
+        MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.plan.manage
+      x-allowed-query-parameters: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: PK thật dạng BIGINT string, không logicalIdentity hoặc assetCode.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceMutationResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  id: '1001'
+                  assetId: '2001'
+                  planCode: MP-EXAMPLE
+                  name: Kế hoạch đã điều chỉnh
+                  status: ACTIVE
+                  version: '2'
+                  revisionNo: 1
+                  anchorDate: '2026-12-23'
+                  intervalValue: 1
+                  intervalUnit: DAY
+                  checklist:
+                    - key: inspect
+                      label: Kiểm tra định kỳ
+                      required: true
+                      measurementRequired: false
+                  createdBy: '3001'
+                  updatedBy: '3001'
+                  createdAt: '2026-12-24T00:00:00.000Z'
+                  updatedAt: '2026-12-24T00:05:00.000Z'
+                  endedAt: null
+                  endReason: null
+        '400':
+          description: VALIDATION_ERROR / MALFORMED_JSON / INVALID_CONTENT_LENGTH
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+                MALFORMED_JSON:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MALFORMED_JSON
+                      field: null
+                      details: null
+                INVALID_CONTENT_LENGTH:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_CONTENT_LENGTH
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '404':
+          description: MAINTENANCE_NOT_FOUND
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                MAINTENANCE_NOT_FOUND:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MAINTENANCE_NOT_FOUND
+                      field: null
+                      details: null
+        '409':
+          description: REVISION_CONFLICT / INVALID_STATE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                REVISION_CONFLICT:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: REVISION_CONFLICT
+                      field: null
+                      details: null
+                INVALID_STATE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_STATE
+                      field: null
+                      details: null
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      field: null
+                      details: null
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                UNSUPPORTED_MEDIA_TYPE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+      requestBody:
+        required: true
+        description: >-
+          application/json khuyến nghị; helper hiện hành cũng parse JSON với +json, text/plain hoặc thiếu Content-Type.
+          Loại khác 415. Strict object ≤262144 bytes.
+        x-max-bytes: 262144
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceUpdatePlan'
+            example:
+              name: Kế hoạch đã điều chỉnh
+              reason: Điều chỉnh tên
+              expectedVersion: '1'
+              expectedRevisionNo: 1
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceUpdatePlan'
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/MaintenanceUpdatePlan'
+  /api/maintenance/plans/{id}/pause:
+    post:
+      tags:
+        - Maintenance
+      operationId: maintenancePausePlan
+      summary: Tạm dừng kế hoạch
+      description: >-
+        Cần maintenance.plan.manage; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; không nhận query, JSON object tối đa 256 KiB, reject unknown fields. Entity IDs/version là strings;
+        coordinates INT. Không bảo đảm mọi database outage trả 503 (hot pool có thể 500 hoặc transport failure). Xem
+        MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.plan.manage
+      x-allowed-query-parameters: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: PK thật dạng BIGINT string, không logicalIdentity hoặc assetCode.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceMutationResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  id: '1001'
+                  assetId: '2001'
+                  planCode: MP-EXAMPLE
+                  name: Kế hoạch bảo trì
+                  status: PAUSED
+                  version: '2'
+                  revisionNo: 1
+                  anchorDate: '2026-12-23'
+                  intervalValue: 1
+                  intervalUnit: DAY
+                  checklist:
+                    - key: inspect
+                      label: Kiểm tra định kỳ
+                      required: true
+                      measurementRequired: false
+                  createdBy: '3001'
+                  updatedBy: '3001'
+                  createdAt: '2026-12-24T00:00:00.000Z'
+                  updatedAt: '2026-12-24T00:00:00.000Z'
+                  endedAt: null
+                  endReason: null
+        '400':
+          description: VALIDATION_ERROR / MALFORMED_JSON / INVALID_CONTENT_LENGTH
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+                MALFORMED_JSON:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MALFORMED_JSON
+                      field: null
+                      details: null
+                INVALID_CONTENT_LENGTH:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_CONTENT_LENGTH
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '404':
+          description: MAINTENANCE_NOT_FOUND
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                MAINTENANCE_NOT_FOUND:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MAINTENANCE_NOT_FOUND
+                      field: null
+                      details: null
+        '409':
+          description: REVISION_CONFLICT / INVALID_STATE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                REVISION_CONFLICT:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: REVISION_CONFLICT
+                      field: null
+                      details: null
+                INVALID_STATE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_STATE
+                      field: null
+                      details: null
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      field: null
+                      details: null
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                UNSUPPORTED_MEDIA_TYPE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+      requestBody:
+        required: true
+        description: >-
+          application/json khuyến nghị; helper hiện hành cũng parse JSON với +json, text/plain hoặc thiếu Content-Type.
+          Loại khác 415. Strict object ≤262144 bytes.
+        x-max-bytes: 262144
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+            example:
+              reason: Thao tác theo kế hoạch
+              expectedVersion: '1'
+              expectedRevisionNo: 1
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+  /api/maintenance/plans/{id}/resume:
+    post:
+      tags:
+        - Maintenance
+      operationId: maintenanceResumePlan
+      summary: Tiếp tục kế hoạch đồng bộ
+      description: >-
+        Cần maintenance.plan.manage; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; không nhận query, JSON object tối đa 256 KiB, reject unknown fields. Entity IDs/version là strings;
+        coordinates INT. Không bảo đảm mọi database outage trả 503 (hot pool có thể 500 hoặc transport failure). Xem
+        MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.plan.manage
+      x-allowed-query-parameters: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: PK thật dạng BIGINT string, không logicalIdentity hoặc assetCode.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceMutationResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  id: '1001'
+                  assetId: '2001'
+                  planCode: MP-EXAMPLE
+                  name: Kế hoạch bảo trì
+                  status: ACTIVE
+                  version: '2'
+                  revisionNo: 1
+                  anchorDate: '2026-12-23'
+                  intervalValue: 1
+                  intervalUnit: DAY
+                  checklist:
+                    - key: inspect
+                      label: Kiểm tra định kỳ
+                      required: true
+                      measurementRequired: false
+                  createdBy: '3001'
+                  updatedBy: '3001'
+                  createdAt: '2026-12-24T00:00:00.000Z'
+                  updatedAt: '2026-12-24T00:00:00.000Z'
+                  endedAt: null
+                  endReason: null
+        '400':
+          description: VALIDATION_ERROR / MALFORMED_JSON / INVALID_CONTENT_LENGTH
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+                MALFORMED_JSON:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MALFORMED_JSON
+                      field: null
+                      details: null
+                INVALID_CONTENT_LENGTH:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_CONTENT_LENGTH
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '404':
+          description: MAINTENANCE_NOT_FOUND
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                MAINTENANCE_NOT_FOUND:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MAINTENANCE_NOT_FOUND
+                      field: null
+                      details: null
+        '409':
+          description: REVISION_CONFLICT / INVALID_STATE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                REVISION_CONFLICT:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: REVISION_CONFLICT
+                      field: null
+                      details: null
+                INVALID_STATE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_STATE
+                      field: null
+                      details: null
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      field: null
+                      details: null
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                UNSUPPORTED_MEDIA_TYPE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+      requestBody:
+        required: true
+        description: >-
+          application/json khuyến nghị; helper hiện hành cũng parse JSON với +json, text/plain hoặc thiếu Content-Type.
+          Loại khác 415. Strict object ≤262144 bytes.
+        x-max-bytes: 262144
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+            example:
+              reason: Thao tác theo kế hoạch
+              expectedVersion: '1'
+              expectedRevisionNo: 1
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+  /api/maintenance/plans/{id}/end:
+    post:
+      tags:
+        - Maintenance
+      operationId: maintenanceEndPlan
+      summary: Kết thúc kế hoạch
+      description: >-
+        Cần maintenance.plan.manage; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; không nhận query, JSON object tối đa 256 KiB, reject unknown fields. Entity IDs/version là strings;
+        coordinates INT. Không bảo đảm mọi database outage trả 503 (hot pool có thể 500 hoặc transport failure). Xem
+        MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.plan.manage
+      x-allowed-query-parameters: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: PK thật dạng BIGINT string, không logicalIdentity hoặc assetCode.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceMutationResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  id: '1001'
+                  assetId: '2001'
+                  planCode: MP-EXAMPLE
+                  name: Kế hoạch bảo trì
+                  status: ENDED
+                  version: '2'
+                  revisionNo: 1
+                  anchorDate: '2026-12-23'
+                  intervalValue: 1
+                  intervalUnit: DAY
+                  checklist:
+                    - key: inspect
+                      label: Kiểm tra định kỳ
+                      required: true
+                      measurementRequired: false
+                  createdBy: '3001'
+                  updatedBy: '3001'
+                  createdAt: '2026-12-24T00:00:00.000Z'
+                  updatedAt: '2026-12-24T00:00:00.000Z'
+                  endedAt: '2026-12-24T00:00:00.000Z'
+                  endReason: Thao tác theo kế hoạch
+        '400':
+          description: VALIDATION_ERROR / MALFORMED_JSON / INVALID_CONTENT_LENGTH
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+                MALFORMED_JSON:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MALFORMED_JSON
+                      field: null
+                      details: null
+                INVALID_CONTENT_LENGTH:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_CONTENT_LENGTH
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '404':
+          description: MAINTENANCE_NOT_FOUND
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                MAINTENANCE_NOT_FOUND:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MAINTENANCE_NOT_FOUND
+                      field: null
+                      details: null
+        '409':
+          description: REVISION_CONFLICT / INVALID_STATE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                REVISION_CONFLICT:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: REVISION_CONFLICT
+                      field: null
+                      details: null
+                INVALID_STATE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INVALID_STATE
+                      field: null
+                      details: null
+        '413':
+          description: PAYLOAD_TOO_LARGE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                PAYLOAD_TOO_LARGE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: PAYLOAD_TOO_LARGE
+                      field: null
+                      details: null
+        '415':
+          description: UNSUPPORTED_MEDIA_TYPE
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                UNSUPPORTED_MEDIA_TYPE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+      requestBody:
+        required: true
+        description: >-
+          application/json khuyến nghị; helper hiện hành cũng parse JSON với +json, text/plain hoặc thiếu Content-Type.
+          Loại khác 415. Strict object ≤262144 bytes.
+        x-max-bytes: 262144
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+            example:
+              reason: Thao tác theo kế hoạch
+              expectedVersion: '1'
+              expectedRevisionNo: 1
+          application/*+json:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/MaintenanceLifecycleCommand'
+  /api/maintenance/periods:
+    get:
+      tags:
+        - Maintenance
+      operationId: maintenanceListPeriods
+      summary: Danh sách kỳ thực và kỳ dự kiến
+      description: >-
+        Cần maintenance.read; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; GET không nhận body. Entity IDs/version là strings; coordinates INT. Không bảo đảm mọi database outage trả
+        503 (hot pool có thể 500 hoặc transport failure). Xem MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.read
+      x-allowed-query-parameters:
+        - page
+        - limit
+        - assetId
+        - q
+        - departmentId
+        - locationId
+        - categoryId
+        - planId
+        - from
+        - to
+        - dueStatus
+        - include
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+          description: Canonical decimal query string, không leading zero/khoảng trắng.
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Canonical decimal query string.
+        - in: query
+          name: assetId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: q
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            pattern: ^\s*\S(?:[\s\S]{0,98}\S)?\s*(?![\s\S])
+            description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+            x-trimmed-min-length: 1
+            x-trimmed-max-length: 100
+          description: 'Plans/periods: tên/mã kế hoạch hoặc mã kỳ; assets: mã/tên tài sản trong giao asset.read/scope.'
+        - in: query
+          name: departmentId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: locationId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: categoryId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: planId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: from
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+            description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+          description: 'Phải đi cùng from/to; inclusive 1..366 ngày. Bỏ cả hai: D−30..D+30, D theo DB UTC+7, clamp calendar bounds.'
+        - in: query
+          name: to
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+            description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+          description: 'Phải đi cùng from/to; inclusive 1..366 ngày. Bỏ cả hai: D−30..D+30, D theo DB UTC+7, clamp calendar bounds.'
+        - in: query
+          name: dueStatus
+          required: false
+          schema:
+            type: string
+            enum:
+              - NOT_DUE
+              - UPCOMING
+              - DUE
+              - OVERDUE
+              - COMPLETED
+              - NOT_APPLICABLE
+          description: ''
+        - in: query
+          name: include
+          required: false
+          schema:
+            type: string
+            const: asset
+          description: Chỉ trả projection id/assetCode/assetName khi đủ asset.read và giao scope; không đủ trả asset:null.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePeriodListResponse'
+              example:
+                success: true
+                data:
+                  - id: '4001'
+                    periodCode: PER-EXAMPLE
+                    planId: '1001'
+                    assetId: '2001'
+                    revisionNo: 1
+                    sequenceNo: 1
+                    occurrenceIndex: 1
+                    logicalIdentity:
+                      planId: '1001'
+                      revisionNo: 1
+                      sequenceNo: 1
+                      occurrenceIndex: 1
+                    isProjected: false
+                    dueDate: '2026-12-24'
+                    status: OPEN
+                    dueStatus: DUE
+                    workId: '5001'
+                    checklist:
+                      - key: inspect
+                        label: Kiểm tra định kỳ
+                        required: true
+                        measurementRequired: false
+                    asset: null
+                pagination:
+                  page: 1
+                  limit: 20
+                  total: 1
+                  totalPages: 1
+                queryWindow:
+                  from: '2026-12-24'
+                  to: '2026-12-24'
+        '400':
+          description: VALIDATION_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+  /api/maintenance/periods/{id}:
+    get:
+      tags:
+        - Maintenance
+      operationId: maintenanceGetPeriod
+      summary: Chi tiết kỳ đã lưu và lịch sử công việc
+      description: >-
+        Cần maintenance.read; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; GET không nhận body. Entity IDs/version là strings; coordinates INT. Không bảo đảm mọi database outage trả
+        503 (hot pool có thể 500 hoặc transport failure). Xem MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.read
+      x-allowed-query-parameters:
+        - include
+        - workPage
+        - workLimit
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: PK thật dạng BIGINT string, không logicalIdentity hoặc assetCode.
+        - in: query
+          name: include
+          required: false
+          schema:
+            type: string
+            const: asset
+          description: Chỉ trả projection id/assetCode/assetName khi đủ asset.read và giao scope; không đủ trả asset:null.
+        - in: query
+          name: workPage
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+          description: Canonical decimal query string, không leading zero/khoảng trắng.
+        - in: query
+          name: workLimit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Canonical decimal query string.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePeriodDetailResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  id: '4001'
+                  periodCode: PER-EXAMPLE
+                  planId: '1001'
+                  assetId: '2001'
+                  revisionNo: 1
+                  sequenceNo: 1
+                  occurrenceIndex: 1
+                  logicalIdentity:
+                    planId: '1001'
+                    revisionNo: 1
+                    sequenceNo: 1
+                    occurrenceIndex: 1
+                  isProjected: false
+                  dueDate: '2026-12-24'
+                  status: OPEN
+                  dueStatus: DUE
+                  workId: '5001'
+                  checklist:
+                    - key: inspect
+                      label: Kiểm tra định kỳ
+                      required: true
+                      measurementRequired: false
+                  asset: null
+                  currentWork:
+                    id: '5001'
+                    workCode: WORK-EXAMPLE
+                    status: UNASSIGNED
+                    dueDate: '2026-12-24'
+                    createdAt: '2026-12-24T00:00:00.000Z'
+                    cancelledAt: null
+                    cancelReason: null
+                  cancelledWorks:
+                    data: []
+                    pagination:
+                      page: 1
+                      limit: 20
+                      total: 0
+                      totalPages: 0
+        '400':
+          description: VALIDATION_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '404':
+          description: MAINTENANCE_NOT_FOUND
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                MAINTENANCE_NOT_FOUND:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: MAINTENANCE_NOT_FOUND
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+  /api/maintenance/assets:
+    get:
+      tags:
+        - Maintenance
+      operationId: maintenanceListAssets
+      summary: Tình trạng lịch bảo trì của tài sản
+      description: >-
+        Cần maintenance.read; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; GET không nhận body. Entity IDs/version là strings; coordinates INT. Không bảo đảm mọi database outage trả
+        503 (hot pool có thể 500 hoặc transport failure). Xem MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.read
+      x-allowed-query-parameters:
+        - page
+        - limit
+        - assetId
+        - q
+        - departmentId
+        - locationId
+        - categoryId
+        - dueStatus
+        - include
+      parameters:
+        - in: query
+          name: page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+          description: Canonical decimal query string, không leading zero/khoảng trắng.
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          description: Canonical decimal query string.
+        - in: query
+          name: assetId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: q
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            pattern: ^\s*\S(?:[\s\S]{0,98}\S)?\s*(?![\s\S])
+            description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+            x-trimmed-min-length: 1
+            x-trimmed-max-length: 100
+          description: 'Plans/periods: tên/mã kế hoạch hoặc mã kỳ; assets: mã/tên tài sản trong giao asset.read/scope.'
+        - in: query
+          name: departmentId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: locationId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: categoryId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: dueStatus
+          required: false
+          schema:
+            type: string
+            enum:
+              - NOT_DUE
+              - UPCOMING
+              - DUE
+              - OVERDUE
+              - COMPLETED
+              - NOT_APPLICABLE
+              - NO_PLAN
+          description: ''
+        - in: query
+          name: include
+          required: false
+          schema:
+            type: string
+            const: asset
+          description: Chỉ trả projection id/assetCode/assetName khi đủ asset.read và giao scope; không đủ trả asset:null.
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceAssetListResponse'
+              example:
+                success: true
+                data:
+                  - assetId: '2001'
+                    planId: '1001'
+                    planStatus: ACTIVE
+                    nextDueDate: '2026-12-24'
+                    nextFutureDueDate: '2026-12-25'
+                    dueStatus: DUE
+                    hasOutstandingObligations: true
+                    asset: null
+                pagination:
+                  page: 1
+                  limit: 20
+                  total: 1
+                  totalPages: 1
+        '400':
+          description: VALIDATION_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
+  /api/maintenance/progress:
+    get:
+      tags:
+        - Maintenance
+      operationId: maintenanceGetProgress
+      summary: Tiến độ toàn bộ tập dữ liệu phù hợp
+      description: >-
+        Cần maintenance.progress.read; kiểm tra grant chain/Role Ceiling và Data Scope hiện hành trước
+        lookup/count/page/aggregate/history. Không ADMIN bypass; role name không tự cấp quyền. Query unknown hoặc trùng bị
+        400; GET không nhận body. Entity IDs/version là strings; coordinates INT. Không bảo đảm mọi database outage trả
+        503 (hot pool có thể 500 hoặc transport failure). Xem MAINTENANCE-API-INTEGRATION.md.
+      security:
+        - SupabaseBearer: []
+      x-required-permission: maintenance.progress.read
+      x-allowed-query-parameters:
+        - assetId
+        - q
+        - departmentId
+        - locationId
+        - categoryId
+        - planId
+        - from
+        - to
+      parameters:
+        - in: query
+          name: assetId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: q
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            pattern: ^\s*\S(?:[\s\S]{0,98}\S)?\s*(?![\s\S])
+            description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+            x-trimmed-min-length: 1
+            x-trimmed-max-length: 100
+          description: 'Plans/periods: tên/mã kế hoạch hoặc mã kỳ; assets: mã/tên tài sản trong giao asset.read/scope.'
+        - in: query
+          name: departmentId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: locationId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: categoryId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: planId
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationId'
+          description: ''
+        - in: query
+          name: from
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+            description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+          description: 'Phải đi cùng from/to; inclusive 1..366 ngày. Bỏ cả hai: D−30..D+30, D theo DB UTC+7, clamp calendar bounds.'
+        - in: query
+          name: to
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+            description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+          description: 'Phải đi cùng from/to; inclusive 1..366 ngày. Bỏ cả hai: D−30..D+30, D theo DB UTC+7, clamp calendar bounds.'
+      responses:
+        '200':
+          description: Thành công.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceProgressResponse'
+              example:
+                success: true
+                message: Thao tác thành công
+                data:
+                  queryWindow:
+                    from: '2026-12-24'
+                    to: '2026-12-24'
+                  total: 1
+                  planned: 1
+                  completed: 0
+                  notApplicable: 0
+                  completionRate: 0
+                  statusCounts:
+                    NOT_DUE: 0
+                    UPCOMING: 0
+                    DUE: 1
+                    OVERDUE: 0
+                    COMPLETED: 0
+                    NOT_APPLICABLE: 0
+        '400':
+          description: VALIDATION_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: VALIDATION_ERROR
+                      field: null
+                      details: null
+        '401':
+          description: AUTH_REQUIRED / AUTH_INVALID_TOKEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+            WWW-Authenticate:
+              $ref: '#/components/headers/NotificationBearerChallenge'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                AUTH_REQUIRED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_REQUIRED
+                      field: null
+                      details: null
+                AUTH_INVALID_TOKEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_INVALID_TOKEN
+                      field: null
+                      details: null
+        '403':
+          description: FORBIDDEN
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                FORBIDDEN:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: FORBIDDEN
+                      field: null
+                      details: null
+        '500':
+          description: INTERNAL_SERVER_ERROR
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                INTERNAL_SERVER_ERROR:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: INTERNAL_SERVER_ERROR
+                      field: null
+                      details: null
+        '503':
+          description: DATABASE_UNAVAILABLE / AUTH_NOT_CONFIGURED / AUTH_PROVIDER_UNAVAILABLE / AUTHORIZATION_NOT_CONFIGURED
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NotificationCacheControl'
+            Vary:
+              $ref: '#/components/headers/NotificationVary'
+            Pragma:
+              $ref: '#/components/headers/NotificationPragma'
+            X-Content-Type-Options:
+              $ref: '#/components/headers/NotificationNosniff'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceError'
+              examples:
+                DATABASE_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: DATABASE_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTH_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_NOT_CONFIGURED
+                      field: null
+                      details: null
+                AUTH_PROVIDER_UNAVAILABLE:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTH_PROVIDER_UNAVAILABLE
+                      field: null
+                      details: null
+                AUTHORIZATION_NOT_CONFIGURED:
+                  value:
+                    success: false
+                    message: Thông báo an toàn từ Backend
+                    error:
+                      code: AUTHORIZATION_NOT_CONFIGURED
+                      field: null
+                      details: null
 components:
   securitySchemes:
     SupabaseBearer:
@@ -5149,6 +8750,1247 @@ components:
         type: string
         const: Bearer
   schemas:
+    MaintenanceChecklistItem:
+      type: object
+      additionalProperties: false
+      required:
+        - key
+        - label
+        - required
+        - measurementRequired
+      properties:
+        key:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9_-]{0,63}(?![\s\S])
+        label:
+          type: string
+          minLength: 1
+          pattern: ^\s*\S(?:[\s\S]{0,498}\S)?\s*(?![\s\S])
+          description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+          x-trimmed-min-length: 1
+          x-trimmed-max-length: 500
+        required:
+          type: boolean
+        measurementRequired:
+          type: boolean
+    MaintenanceCreatePlan:
+      type: object
+      additionalProperties: false
+      required:
+        - assetId
+        - name
+        - anchorDate
+        - intervalValue
+        - intervalUnit
+        - checklist
+      properties:
+        assetId:
+          $ref: '#/components/schemas/NotificationId'
+        name:
+          type: string
+          minLength: 1
+          pattern: ^\s*\S(?:[\s\S]{0,198}\S)?\s*(?![\s\S])
+          description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+          x-trimmed-min-length: 1
+          x-trimmed-max-length: 200
+        anchorDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        intervalValue:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        intervalUnit:
+          type: string
+          enum:
+            - DAY
+            - WEEK
+            - MONTH
+            - YEAR
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceChecklistItem'
+          minItems: 1
+          maxItems: 100
+          x-unique-by: key
+          description: Key duy nhất trong mỗi checklist; thứ tự được giữ nguyên.
+    MaintenanceLifecycleCommand:
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+        - expectedVersion
+        - expectedRevisionNo
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          pattern: ^\s*\S(?:[\s\S]{0,1998}\S)?\s*(?![\s\S])
+          description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+          x-trimmed-min-length: 1
+          x-trimmed-max-length: 2000
+        expectedVersion:
+          $ref: '#/components/schemas/NotificationId'
+        expectedRevisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    MaintenanceUpdatePlan:
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+        - expectedVersion
+        - expectedRevisionNo
+      properties:
+        name:
+          type: string
+          minLength: 1
+          pattern: ^\s*\S(?:[\s\S]{0,198}\S)?\s*(?![\s\S])
+          description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+          x-trimmed-min-length: 1
+          x-trimmed-max-length: 200
+        anchorDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        intervalValue:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        intervalUnit:
+          type: string
+          enum:
+            - DAY
+            - WEEK
+            - MONTH
+            - YEAR
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceChecklistItem'
+          minItems: 1
+          maxItems: 100
+          x-unique-by: key
+          description: Key duy nhất trong mỗi checklist; thứ tự được giữ nguyên.
+        reason:
+          type: string
+          minLength: 1
+          pattern: ^\s*\S(?:[\s\S]{0,1998}\S)?\s*(?![\s\S])
+          description: Trim đầu/cuối trước khi kiểm tra độ dài; không nhận chuỗi chỉ có khoảng trắng.
+          x-trimmed-min-length: 1
+          x-trimmed-max-length: 2000
+        expectedVersion:
+          $ref: '#/components/schemas/NotificationId'
+        expectedRevisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      anyOf:
+        - required:
+            - name
+        - required:
+            - anchorDate
+        - required:
+            - intervalValue
+        - required:
+            - intervalUnit
+        - required:
+            - checklist
+    MaintenanceAssetProjection:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - assetCode
+        - assetName
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        assetCode:
+          type: string
+        assetName:
+          type: string
+    MaintenancePlanMutation:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - assetId
+        - planCode
+        - name
+        - status
+        - version
+        - revisionNo
+        - anchorDate
+        - intervalValue
+        - intervalUnit
+        - checklist
+        - createdBy
+        - updatedBy
+        - createdAt
+        - updatedAt
+        - endedAt
+        - endReason
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        assetId:
+          $ref: '#/components/schemas/NotificationId'
+        planCode:
+          type: string
+        name:
+          type: string
+        status:
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ENDED
+          type: string
+        version:
+          $ref: '#/components/schemas/NotificationId'
+        revisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        anchorDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        intervalValue:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        intervalUnit:
+          type: string
+          enum:
+            - DAY
+            - WEEK
+            - MONTH
+            - YEAR
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceChecklistItem'
+          minItems: 1
+          maxItems: 100
+          x-unique-by: key
+          description: Key duy nhất trong mỗi checklist; thứ tự được giữ nguyên.
+        createdBy:
+          $ref: '#/components/schemas/NotificationId'
+        updatedBy:
+          $ref: '#/components/schemas/NotificationId'
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        endedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: Z$
+            - type: 'null'
+        endReason:
+          anyOf:
+            - type: string
+            - type: 'null'
+    MaintenancePlan:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - assetId
+        - planCode
+        - name
+        - status
+        - version
+        - revisionNo
+        - anchorDate
+        - intervalValue
+        - intervalUnit
+        - checklist
+        - createdBy
+        - updatedBy
+        - createdAt
+        - updatedAt
+        - endedAt
+        - endReason
+        - nextDueDate
+        - dueStatus
+        - nextFutureDueDate
+        - hasOutstandingObligations
+        - asset
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        assetId:
+          $ref: '#/components/schemas/NotificationId'
+        planCode:
+          type: string
+        name:
+          type: string
+        status:
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ENDED
+          type: string
+        version:
+          $ref: '#/components/schemas/NotificationId'
+        revisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        anchorDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        intervalValue:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        intervalUnit:
+          type: string
+          enum:
+            - DAY
+            - WEEK
+            - MONTH
+            - YEAR
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceChecklistItem'
+          minItems: 1
+          maxItems: 100
+          x-unique-by: key
+          description: Key duy nhất trong mỗi checklist; thứ tự được giữ nguyên.
+        createdBy:
+          $ref: '#/components/schemas/NotificationId'
+        updatedBy:
+          $ref: '#/components/schemas/NotificationId'
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        endedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: Z$
+            - type: 'null'
+        endReason:
+          anyOf:
+            - type: string
+            - type: 'null'
+        nextDueDate:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+              description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+            - type: 'null'
+        dueStatus:
+          anyOf:
+            - type: string
+              enum:
+                - NOT_DUE
+                - UPCOMING
+                - DUE
+                - OVERDUE
+                - COMPLETED
+                - NOT_APPLICABLE
+            - type: 'null'
+        nextFutureDueDate:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+              description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+            - type: 'null'
+        hasOutstandingObligations:
+          type: boolean
+        asset:
+          anyOf:
+            - $ref: '#/components/schemas/MaintenanceAssetProjection'
+            - type: 'null'
+    MaintenanceRevision:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - revisionNo
+        - anchorDate
+        - intervalUnit
+        - intervalValue
+        - effectiveFrom
+        - effectiveSequenceNo
+        - firstOccurrenceIndex
+        - checklist
+        - reason
+        - createdBy
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        revisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        anchorDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        intervalUnit:
+          type: string
+          enum:
+            - DAY
+            - WEEK
+            - MONTH
+            - YEAR
+        intervalValue:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        effectiveFrom:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        effectiveSequenceNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        firstOccurrenceIndex:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceChecklistItem'
+          minItems: 1
+          maxItems: 100
+          x-unique-by: key
+          description: Key duy nhất trong mỗi checklist; thứ tự được giữ nguyên.
+        reason:
+          type: string
+        createdBy:
+          $ref: '#/components/schemas/NotificationId'
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+    MaintenancePause:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - pausedAt
+        - pausedBy
+        - reason
+        - resumedAt
+        - resumedBy
+        - effectiveTo
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        pausedAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        pausedBy:
+          $ref: '#/components/schemas/NotificationId'
+        reason:
+          type: string
+        resumedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: Z$
+            - type: 'null'
+        resumedBy:
+          anyOf:
+            - $ref: '#/components/schemas/NotificationId'
+            - type: 'null'
+        effectiveTo:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: Z$
+            - type: 'null'
+    MaintenanceAudit:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - entityType
+        - entityId
+        - action
+        - actorId
+        - beforeData
+        - afterData
+        - reason
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        entityType:
+          type: string
+          enum:
+            - PLAN
+            - REVISION
+            - PERIOD
+            - WORK
+            - PAUSE
+        entityId:
+          $ref: '#/components/schemas/NotificationId'
+        action:
+          type: string
+        actorId:
+          anyOf:
+            - $ref: '#/components/schemas/NotificationId'
+            - type: 'null'
+        beforeData:
+          anyOf:
+            - type: object
+            - type: 'null'
+        afterData:
+          anyOf:
+            - type: object
+            - type: 'null'
+        reason:
+          anyOf:
+            - type: string
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+    MaintenanceLogicalIdentity:
+      type: object
+      additionalProperties: false
+      required:
+        - planId
+        - revisionNo
+        - sequenceNo
+        - occurrenceIndex
+      properties:
+        planId:
+          $ref: '#/components/schemas/NotificationId'
+        revisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        sequenceNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        occurrenceIndex:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    MaintenancePeriod:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - periodCode
+        - planId
+        - assetId
+        - revisionNo
+        - sequenceNo
+        - occurrenceIndex
+        - logicalIdentity
+        - isProjected
+        - dueDate
+        - status
+        - dueStatus
+        - workId
+        - checklist
+        - asset
+      properties:
+        id:
+          anyOf:
+            - $ref: '#/components/schemas/NotificationId'
+            - type: 'null'
+        periodCode:
+          anyOf:
+            - type: string
+            - type: 'null'
+        planId:
+          $ref: '#/components/schemas/NotificationId'
+        assetId:
+          $ref: '#/components/schemas/NotificationId'
+        revisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        sequenceNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        occurrenceIndex:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        logicalIdentity:
+          $ref: '#/components/schemas/MaintenanceLogicalIdentity'
+        isProjected:
+          type: boolean
+        dueDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        status:
+          type: string
+          enum:
+            - OPEN
+            - COMPLETED
+            - NOT_APPLICABLE
+        dueStatus:
+          type: string
+          enum:
+            - NOT_DUE
+            - UPCOMING
+            - DUE
+            - OVERDUE
+            - COMPLETED
+            - NOT_APPLICABLE
+        workId:
+          anyOf:
+            - $ref: '#/components/schemas/NotificationId'
+            - type: 'null'
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceChecklistItem'
+          minItems: 1
+          maxItems: 100
+          x-unique-by: key
+          description: Key duy nhất trong mỗi checklist; thứ tự được giữ nguyên.
+        asset:
+          anyOf:
+            - $ref: '#/components/schemas/MaintenanceAssetProjection'
+            - type: 'null'
+      allOf:
+        - if:
+            properties:
+              isProjected:
+                const: true
+          then:
+            properties:
+              id:
+                type: 'null'
+              periodCode:
+                type: 'null'
+              workId:
+                type: 'null'
+          else:
+            properties:
+              id:
+                $ref: '#/components/schemas/NotificationId'
+              periodCode:
+                type: string
+    MaintenanceWorkSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - workCode
+        - status
+        - dueDate
+        - createdAt
+        - cancelledAt
+        - cancelReason
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        workCode:
+          type: string
+        status:
+          type: string
+          enum:
+            - UNASSIGNED
+            - ASSIGNED
+            - IN_PROGRESS
+            - COMPLETED
+            - CANCELLED
+        dueDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        cancelledAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: Z$
+            - type: 'null'
+        cancelReason:
+          anyOf:
+            - type: string
+            - type: 'null'
+    MaintenanceQueryWindow:
+      type: object
+      additionalProperties: false
+      required:
+        - from
+        - to
+      properties:
+        from:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        to:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+    MaintenanceAssetSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - assetId
+        - planId
+        - planStatus
+        - nextDueDate
+        - nextFutureDueDate
+        - dueStatus
+        - hasOutstandingObligations
+        - asset
+      properties:
+        assetId:
+          $ref: '#/components/schemas/NotificationId'
+        planId:
+          anyOf:
+            - $ref: '#/components/schemas/NotificationId'
+            - type: 'null'
+        planStatus:
+          type: string
+          enum:
+            - ACTIVE
+            - PAUSED
+            - NO_PLAN
+        nextDueDate:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+              description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+            - type: 'null'
+        nextFutureDueDate:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+              description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+            - type: 'null'
+        dueStatus:
+          anyOf:
+            - type: string
+              enum:
+                - NOT_DUE
+                - UPCOMING
+                - DUE
+                - OVERDUE
+                - COMPLETED
+                - NOT_APPLICABLE
+                - NO_PLAN
+            - type: 'null'
+        hasOutstandingObligations:
+          type: boolean
+        asset:
+          anyOf:
+            - $ref: '#/components/schemas/MaintenanceAssetProjection'
+            - type: 'null'
+    MaintenanceProgress:
+      type: object
+      additionalProperties: false
+      required:
+        - queryWindow
+        - total
+        - planned
+        - completed
+        - notApplicable
+        - completionRate
+        - statusCounts
+      properties:
+        queryWindow:
+          $ref: '#/components/schemas/MaintenanceQueryWindow'
+        total:
+          type: integer
+          minimum: 0
+        planned:
+          type: integer
+          minimum: 0
+        completed:
+          type: integer
+          minimum: 0
+        notApplicable:
+          type: integer
+          minimum: 0
+        completionRate:
+          type: number
+          minimum: 0
+          maximum: 100
+        statusCounts:
+          type: object
+          additionalProperties: false
+          required:
+            - NOT_DUE
+            - UPCOMING
+            - DUE
+            - OVERDUE
+            - COMPLETED
+            - NOT_APPLICABLE
+          properties:
+            NOT_DUE:
+              type: integer
+              minimum: 0
+            UPCOMING:
+              type: integer
+              minimum: 0
+            DUE:
+              type: integer
+              minimum: 0
+            OVERDUE:
+              type: integer
+              minimum: 0
+            COMPLETED:
+              type: integer
+              minimum: 0
+            NOT_APPLICABLE:
+              type: integer
+              minimum: 0
+    MaintenanceError:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - error
+      properties:
+        success:
+          const: false
+          type: boolean
+        message:
+          type: string
+        error:
+          type: object
+          additionalProperties: false
+          required:
+            - code
+            - field
+            - details
+          properties:
+            code:
+              type: string
+            field:
+              anyOf:
+                - type: string
+                - type: 'null'
+            details: {}
+    MaintenancePlanDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - assetId
+        - planCode
+        - name
+        - status
+        - version
+        - revisionNo
+        - anchorDate
+        - intervalValue
+        - intervalUnit
+        - checklist
+        - createdBy
+        - updatedBy
+        - createdAt
+        - updatedAt
+        - endedAt
+        - endReason
+        - nextDueDate
+        - dueStatus
+        - nextFutureDueDate
+        - hasOutstandingObligations
+        - asset
+        - revisions
+        - pauses
+        - audit
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        assetId:
+          $ref: '#/components/schemas/NotificationId'
+        planCode:
+          type: string
+        name:
+          type: string
+        status:
+          enum:
+            - ACTIVE
+            - PAUSED
+            - ENDED
+          type: string
+        version:
+          $ref: '#/components/schemas/NotificationId'
+        revisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        anchorDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        intervalValue:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        intervalUnit:
+          type: string
+          enum:
+            - DAY
+            - WEEK
+            - MONTH
+            - YEAR
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceChecklistItem'
+          minItems: 1
+          maxItems: 100
+          x-unique-by: key
+          description: Key duy nhất trong mỗi checklist; thứ tự được giữ nguyên.
+        createdBy:
+          $ref: '#/components/schemas/NotificationId'
+        updatedBy:
+          $ref: '#/components/schemas/NotificationId'
+        createdAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: Z$
+        endedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: Z$
+            - type: 'null'
+        endReason:
+          anyOf:
+            - type: string
+            - type: 'null'
+        nextDueDate:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+              description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+            - type: 'null'
+        dueStatus:
+          anyOf:
+            - type: string
+              enum:
+                - NOT_DUE
+                - UPCOMING
+                - DUE
+                - OVERDUE
+                - COMPLETED
+                - NOT_APPLICABLE
+            - type: 'null'
+        nextFutureDueDate:
+          anyOf:
+            - type: string
+              format: date
+              pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+              description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+            - type: 'null'
+        hasOutstandingObligations:
+          type: boolean
+        asset:
+          anyOf:
+            - $ref: '#/components/schemas/MaintenanceAssetProjection'
+            - type: 'null'
+        revisions:
+          type: object
+          additionalProperties: false
+          required:
+            - data
+            - pagination
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MaintenanceRevision'
+            pagination:
+              $ref: '#/components/schemas/NotificationPagination'
+        pauses:
+          type: object
+          additionalProperties: false
+          required:
+            - data
+            - pagination
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MaintenancePause'
+            pagination:
+              $ref: '#/components/schemas/NotificationPagination'
+        audit:
+          type: object
+          additionalProperties: false
+          required:
+            - data
+            - pagination
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MaintenanceAudit'
+            pagination:
+              $ref: '#/components/schemas/NotificationPagination'
+    MaintenancePeriodDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - periodCode
+        - planId
+        - assetId
+        - revisionNo
+        - sequenceNo
+        - occurrenceIndex
+        - logicalIdentity
+        - isProjected
+        - dueDate
+        - status
+        - dueStatus
+        - workId
+        - checklist
+        - asset
+        - currentWork
+        - cancelledWorks
+      properties:
+        id:
+          $ref: '#/components/schemas/NotificationId'
+        periodCode:
+          type: string
+        planId:
+          $ref: '#/components/schemas/NotificationId'
+        assetId:
+          $ref: '#/components/schemas/NotificationId'
+        revisionNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        sequenceNo:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        occurrenceIndex:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        logicalIdentity:
+          $ref: '#/components/schemas/MaintenanceLogicalIdentity'
+        isProjected:
+          const: false
+          type: boolean
+        dueDate:
+          type: string
+          format: date
+          pattern: ^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\s\S])
+          description: Ngày Gregorian hợp lệ 0001–9999; Backend kiểm tra cả cuối tháng/năm nhuận.
+        status:
+          type: string
+          enum:
+            - OPEN
+            - COMPLETED
+            - NOT_APPLICABLE
+        dueStatus:
+          type: string
+          enum:
+            - NOT_DUE
+            - UPCOMING
+            - DUE
+            - OVERDUE
+            - COMPLETED
+            - NOT_APPLICABLE
+        workId:
+          anyOf:
+            - $ref: '#/components/schemas/NotificationId'
+            - type: 'null'
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceChecklistItem'
+          minItems: 1
+          maxItems: 100
+          x-unique-by: key
+          description: Key duy nhất trong mỗi checklist; thứ tự được giữ nguyên.
+        asset:
+          anyOf:
+            - $ref: '#/components/schemas/MaintenanceAssetProjection'
+            - type: 'null'
+        currentWork:
+          anyOf:
+            - $ref: '#/components/schemas/MaintenanceWorkSummary'
+            - type: 'null'
+        cancelledWorks:
+          type: object
+          additionalProperties: false
+          required:
+            - data
+            - pagination
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/MaintenanceWorkSummary'
+            pagination:
+              $ref: '#/components/schemas/NotificationPagination'
+    MaintenanceMutationResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MaintenancePlanMutation'
+    MaintenancePlanDetailResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MaintenancePlanDetail'
+    MaintenancePeriodDetailResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MaintenancePeriodDetail'
+    MaintenanceProgressResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+      properties:
+        success:
+          type: boolean
+          const: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MaintenanceProgress'
+    MaintenancePlanListResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - data
+        - pagination
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenancePlan'
+        pagination:
+          $ref: '#/components/schemas/NotificationPagination'
+    MaintenanceAssetListResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - data
+        - pagination
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceAssetSummary'
+        pagination:
+          $ref: '#/components/schemas/NotificationPagination'
+    MaintenancePeriodListResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - success
+        - data
+        - pagination
+        - queryWindow
+      properties:
+        success:
+          type: boolean
+          const: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenancePeriod'
+        pagination:
+          $ref: '#/components/schemas/NotificationPagination'
+        queryWindow:
+          $ref: '#/components/schemas/MaintenanceQueryWindow'
     NotificationId:
       type: string
       pattern: ^(?:[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\s\S])

@@ -1,0 +1,23 @@
+{
+  "existing": [
+    "src/modules/maintenance/maintenance-generation.service.ts",
+    "src/modules/maintenance/maintenance-audit.repository.ts",
+    "docs/reports/MAINTENANCE-DECISION-LOG.md"
+  ],
+  "added": [
+    "src/modules/maintenance/maintenance-lifecycle.types.ts",
+    "src/modules/maintenance/maintenance-lifecycle.repository.ts",
+    "src/modules/maintenance/maintenance-lifecycle.service.ts",
+    "tests/maintenance/lifecycle-mvp.unit.test.mjs",
+    "tests/maintenance/lifecycle-mvp.postgres.test.mjs",
+    "tests/maintenance/lifecycle-mvp-runner.mjs",
+    "docs/reports/MAINTENANCE-MVP-01-LIFECYCLE.md",
+    "docs/reports/evidence/MAINTENANCE-MVP-01/exact-manifest.json",
+    "docs/reports/evidence/MAINTENANCE-MVP-01/preservation.json",
+    "docs/reports/evidence/MAINTENANCE-MVP-01/tests.tap",
+    "docs/reports/evidence/MAINTENANCE-MVP-01/verification.json"
+  ],
+  "approval": "User MVP STEP01 Synchronous MVP; three suggested new modules and minimal directly related generation/audit integration. Decision Log append records explicit user-confirmed BA delivery deferral; historical prefix retained.",
+  "noSchemaMigrationProfileContractChanges": true,
+  "planRepositoryEditNeeded": false
+}

@@ -1,6 +1,6 @@
 # Kiểm thử Postman
 
-Bảy collection dùng chung **một environment**: `postman/IPS-Shared.postman_environment.json` (file local được tạo từ template). Các request tự đăng nhập từ tài khoản local, dùng lại token còn hạn và giữ nguyên kiểm tra quyền/đầu vào/trạng thái nghiệp vụ.
+Tám collection dùng chung **một environment**: `postman/IPS-Shared.postman_environment.json` (file local được tạo từ template). Các request tự đăng nhập từ tài khoản local, dùng lại token còn hạn và giữ nguyên kiểm tra quyền/đầu vào/trạng thái nghiệp vụ.
 
 File dùng thực ở trên được Git bỏ qua vì có thể chứa thông tin đăng nhập local. [IPS-Shared.template.json](IPS-Shared.template.json) là mẫu nguồn không có tài khoản/mật khẩu; kiểm thử tự động và công cụ đồng bộ chỉ đọc mẫu này. Sau khi clone mới, nếu chưa có environment dùng thực, sao chép mẫu thành `postman/IPS-Shared.postman_environment.json`; không ghi đè file đã cấu hình.
 
@@ -85,3 +85,9 @@ node --test tests/postman/shared-environment.test.mjs tests/allocation/postman.t
 Script được nhúng sẵn nên import collection là chạy được, không cần thư viện dùng chung qua cloud hoặc eval. `--check` chỉ kiểm tra, không ghi file. Các kiểm thử cục bộ mô phỏng đăng nhập/phiên và không dùng tài khoản thật. Chạy E2E thật cần dữ liệu và môi trường được phép; không coi kiểm thử script là bằng chứng đã ghi Supabase.
 
 API Postman được dùng: [pm.sendRequest](https://learning.postman.com/latest-v-12/docs/tests-and-scripts/write-scripts/postman-sandbox-reference/pm-send-request), [pm.execution.skipRequest](https://learning.postman.com/docs/tests-and-scripts/write-scripts/postman-sandbox-reference/pm-execution/). Cần runtime hỗ trợ bỏ qua request trước gửi.
+
+## Kế hoạch và chu kỳ bảo trì
+
+[Collection Maintenance](Maintenance-API.postman_collection.json): **24 requests / 11 operations**. Dùng cùng [shared template](IPS-Shared.template.json), không tạo thêm environment độc lập và không sửa environment local đã có. [Hướng dẫn FE/Postman/Scheduler](../docs/api/MAINTENANCE-API-INTEGRATION.md) có prerequisites, thứ tự chạy, fixture End riêng, negative actors, biến cần điền và giới hạn. Shared auto-login/cache/write guards được giữ nguyên. Chỉ bật write guards sau khi xác nhận Backend nối DB stage12 cô lập; localhost không chứng minh điều này. Mutation ghi dữ liệu thật trong DB test. Không chạy toàn bộ collection trên Supabase.
+
+Tái lập kiểm chứng tài liệu và Newman bằng `node tests/maintenance/documentation-mvp-runner.mjs`. Runner tái sử dụng fixture stage12, tạo token test chỉ trong bộ nhớ, chạy collection rồi cleanup. Không dùng credentials/environment local; không export Newman environment hoặc raw headers/tokens. Báo cáo MVP05 và raw evidence được giữ tại workspace/OneDrive, ngoài bộ file trên Git; không suy kết quả structure validation thành HTTP/Newman E2E PASS.

@@ -1,0 +1,3101 @@
+{
+  "info": {
+    "name": "Kế hoạch và chu kỳ bảo trì",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "**Môi trường dùng chung:** import IPS-Shared.postman_environment.json và điền authEmail/authPassword ở giá trị local. Tự đăng nhập trước request, dùng lại token còn hạn; tài khoản khác dùng cặp email/mật khẩu tương ứng. Xem postman/README.md. Không nhập token thủ công nếu đã điền tài khoản. Mặc định chặn ghi nghiệp vụ; chỉ bật trên DB localhost cô lập đã xác nhận. Các ca noauth/token sai giữ nguyên.\n\n11 operations, 24 requests. Thứ tự toàn bộ collection chỉ dành cho fixture stage12 cô lập: create → reads/update → pause/resume → End fixture riêng → reads → negatives. Import shared template, điền tài khoản local hoặc token local. Không tự seed/provision. Đọc docs/api/MAINTENANCE-API-INTEGRATION.md. End thành công cần endPlanId riêng không còn nghĩa vụ; debtPlanId phải còn due/overdue debt."
+  },
+  "item": [
+    {
+      "name": "Maintenance Plans",
+      "item": [
+        {
+          "name": "01 Tạo — chỉ DB cô lập",
+          "item": [
+            {
+              "name": "MAINT-01: POST | Tạo kế hoạch",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans"
+                  ]
+                },
+                "description": "HTTP 201. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"name\": \"Kế hoạch kiểm thử bảo trì\",\n  \"intervalUnit\": \"DAY\",\n  \"intervalValue\": 1,\n  \"anchorDate\": \"{{anchorDate}}\",\n  \"checklist\": [\n    {\n      \"key\": \"inspect\",\n      \"label\": \"Kiểm tra định kỳ\",\n      \"required\": true,\n      \"measurementRequired\": false\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Xác thực/write guard dùng shared collection script."
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = pm.response.json();",
+                      "pm.test('[HTTP] Đúng status 201', function () { pm.response.to.have.status(201); });",
+                      "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                      "pm.test('[Dữ liệu] BIGINT strings và revision INT', function () { pm.expect(j.data.id).to.match(/^[1-9][0-9]*$/); pm.expect(j.data.version).to.match(/^[1-9][0-9]*$/); pm.expect(Number.isInteger(j.data.revisionNo)).to.equal(true); });",
+                      "if (j.success === true && pm.response.code < 300) {",
+                      "    pm.environment.set('planId', j.data.id);",
+                      "    pm.environment.set('expectedVersion', j.data.version);",
+                      "    pm.environment.set('expectedRevisionNo', String(j.data.revisionNo));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "Ví dụ HTTP 201 — dữ liệu giả lập",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/maintenance/plans",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "maintenance",
+                        "plans"
+                      ]
+                    },
+                    "description": "HTTP 201. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"name\": \"Kế hoạch kiểm thử bảo trì\",\n  \"intervalUnit\": \"DAY\",\n  \"intervalValue\": 1,\n  \"anchorDate\": \"{{anchorDate}}\",\n  \"checklist\": [\n    {\n      \"key\": \"inspect\",\n      \"label\": \"Kiểm tra định kỳ\",\n      \"required\": true,\n      \"measurementRequired\": false\n    }\n  ]\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "OK",
+                  "code": 201,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "Cache-Control",
+                      "value": "private, no-store"
+                    }
+                  ],
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Tạo kế hoạch thành công.\",\n  \"data\": {\n    \"id\": \"1001\",\n    \"assetId\": \"2001\",\n    \"planCode\": \"MP-EXAMPLE\",\n    \"name\": \"Kế hoạch bảo trì\",\n    \"status\": \"ACTIVE\",\n    \"version\": \"1\",\n    \"revisionNo\": 1,\n    \"anchorDate\": \"2026-12-23\",\n    \"intervalValue\": 1,\n    \"intervalUnit\": \"DAY\",\n    \"checklist\": [\n      {\n        \"key\": \"inspect\",\n        \"label\": \"Kiểm tra định kỳ\",\n        \"required\": true,\n        \"measurementRequired\": false\n      }\n    ],\n    \"createdBy\": \"3001\",\n    \"updatedBy\": \"3001\",\n    \"createdAt\": \"2026-12-24T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-24T00:00:00.000Z\",\n    \"endedAt\": null,\n    \"endReason\": null\n  }\n}"
+                }
+              ]
+            }
+          ],
+          "description": ""
+        },
+        {
+          "name": "02 Đọc",
+          "item": [
+            {
+              "name": "MAINT-02: GET | Danh sách kế hoạch",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans?assetId={{assetId}}&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans"
+                  ],
+                  "query": [
+                    {
+                      "key": "assetId",
+                      "value": "{{assetId}}"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Xác thực/write guard dùng shared collection script."
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = pm.response.json();",
+                      "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                      "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                      "pm.test('[Dữ liệu] Phân trang đúng envelope', function () { pm.expect(j.data).to.be.an('array'); ['page', 'limit', 'total', 'totalPages'].forEach(k => pm.expect(j.pagination[k]).to.be.a('number')); pm.expect(j.data.length).to.be.at.most(j.pagination.limit); pm.expect(j.pagination.totalPages).to.equal(Math.ceil(j.pagination.total / j.pagination.limit)); });"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/maintenance/plans?assetId={{assetId}}&page=1&limit=20",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "maintenance",
+                        "plans"
+                      ],
+                      "query": [
+                        {
+                          "key": "assetId",
+                          "value": "{{assetId}}"
+                        },
+                        {
+                          "key": "page",
+                          "value": "1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "20"
+                        }
+                      ]
+                    },
+                    "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "Cache-Control",
+                      "value": "private, no-store"
+                    }
+                  ],
+                  "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"1001\",\n      \"assetId\": \"2001\",\n      \"planCode\": \"MP-EXAMPLE\",\n      \"name\": \"Kế hoạch bảo trì\",\n      \"status\": \"ACTIVE\",\n      \"version\": \"1\",\n      \"revisionNo\": 1,\n      \"anchorDate\": \"2026-12-23\",\n      \"intervalValue\": 1,\n      \"intervalUnit\": \"DAY\",\n      \"checklist\": [\n        {\n          \"key\": \"inspect\",\n          \"label\": \"Kiểm tra định kỳ\",\n          \"required\": true,\n          \"measurementRequired\": false\n        }\n      ],\n      \"createdBy\": \"3001\",\n      \"updatedBy\": \"3001\",\n      \"createdAt\": \"2026-12-24T00:00:00.000Z\",\n      \"updatedAt\": \"2026-12-24T00:00:00.000Z\",\n      \"endedAt\": null,\n      \"endReason\": null,\n      \"nextDueDate\": \"2026-12-24\",\n      \"dueStatus\": \"DUE\",\n      \"nextFutureDueDate\": \"2026-12-25\",\n      \"hasOutstandingObligations\": true,\n      \"asset\": null\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+                }
+              ]
+            },
+            {
+              "name": "MAINT-03: GET | Chi tiết và lịch sử độc lập",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}?revisionPage=1&revisionLimit=20&pausePage=1&pauseLimit=20&auditPage=1&auditLimit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{planId}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "revisionPage",
+                      "value": "1"
+                    },
+                    {
+                      "key": "revisionLimit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "pausePage",
+                      "value": "1"
+                    },
+                    {
+                      "key": "pauseLimit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "auditPage",
+                      "value": "1"
+                    },
+                    {
+                      "key": "auditLimit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Xác thực/write guard dùng shared collection script."
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = pm.response.json();",
+                      "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                      "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                      "['revisions', 'pauses', 'audit'].forEach(k => pm.test('[Dữ liệu] Lịch sử ' + k, function () { pm.expect(j.data[k].data).to.be.an('array'); pm.expect(j.data[k].pagination).to.have.property('totalPages'); }));",
+                      "pm.test('[Dữ liệu] BIGINT strings và revision INT', function () { pm.expect(j.data.id).to.match(/^[1-9][0-9]*$/); pm.expect(j.data.version).to.match(/^[1-9][0-9]*$/); pm.expect(Number.isInteger(j.data.revisionNo)).to.equal(true); });",
+                      "if (j.success === true && pm.response.code < 300) {",
+                      "    pm.environment.set('planId', j.data.id);",
+                      "    pm.environment.set('expectedVersion', j.data.version);",
+                      "    pm.environment.set('expectedRevisionNo', String(j.data.revisionNo));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}?revisionPage=1&revisionLimit=20&pausePage=1&pauseLimit=20&auditPage=1&auditLimit=20",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "maintenance",
+                        "plans",
+                        "{{planId}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "revisionPage",
+                          "value": "1"
+                        },
+                        {
+                          "key": "revisionLimit",
+                          "value": "20"
+                        },
+                        {
+                          "key": "pausePage",
+                          "value": "1"
+                        },
+                        {
+                          "key": "pauseLimit",
+                          "value": "20"
+                        },
+                        {
+                          "key": "auditPage",
+                          "value": "1"
+                        },
+                        {
+                          "key": "auditLimit",
+                          "value": "20"
+                        }
+                      ]
+                    },
+                    "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "Cache-Control",
+                      "value": "private, no-store"
+                    }
+                  ],
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Thao tác thành công\",\n  \"data\": {\n    \"id\": \"1001\",\n    \"assetId\": \"2001\",\n    \"planCode\": \"MP-EXAMPLE\",\n    \"name\": \"Kế hoạch bảo trì\",\n    \"status\": \"ACTIVE\",\n    \"version\": \"1\",\n    \"revisionNo\": 1,\n    \"anchorDate\": \"2026-12-23\",\n    \"intervalValue\": 1,\n    \"intervalUnit\": \"DAY\",\n    \"checklist\": [\n      {\n        \"key\": \"inspect\",\n        \"label\": \"Kiểm tra định kỳ\",\n        \"required\": true,\n        \"measurementRequired\": false\n      }\n    ],\n    \"createdBy\": \"3001\",\n    \"updatedBy\": \"3001\",\n    \"createdAt\": \"2026-12-24T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-24T00:00:00.000Z\",\n    \"endedAt\": null,\n    \"endReason\": null,\n    \"nextDueDate\": \"2026-12-24\",\n    \"dueStatus\": \"DUE\",\n    \"nextFutureDueDate\": \"2026-12-25\",\n    \"hasOutstandingObligations\": true,\n    \"asset\": null,\n    \"revisions\": {\n      \"data\": [\n        {\n          \"id\": \"6001\",\n          \"revisionNo\": 1,\n          \"anchorDate\": \"2026-12-23\",\n          \"intervalUnit\": \"DAY\",\n          \"intervalValue\": 1,\n          \"effectiveFrom\": \"2026-12-23\",\n          \"effectiveSequenceNo\": 1,\n          \"firstOccurrenceIndex\": 1,\n          \"checklist\": [\n            {\n              \"key\": \"inspect\",\n              \"label\": \"Kiểm tra định kỳ\",\n              \"required\": true,\n              \"measurementRequired\": false\n            }\n          ],\n          \"reason\": \"Initial plan\",\n          \"createdBy\": \"3001\",\n          \"createdAt\": \"2026-12-24T00:00:00.000Z\"\n        }\n      ],\n      \"pagination\": {\n        \"page\": 1,\n        \"limit\": 20,\n        \"total\": 1,\n        \"totalPages\": 1\n      }\n    },\n    \"pauses\": {\n      \"data\": [],\n      \"pagination\": {\n        \"page\": 1,\n        \"limit\": 20,\n        \"total\": 0,\n        \"totalPages\": 0\n      }\n    },\n    \"audit\": {\n      \"data\": [\n        {\n          \"id\": \"7001\",\n          \"entityType\": \"PLAN\",\n          \"entityId\": \"1001\",\n          \"action\": \"CREATE_PLAN\",\n          \"actorId\": \"3001\",\n          \"beforeData\": null,\n          \"afterData\": {\n            \"name\": \"Kế hoạch bảo trì\"\n          },\n          \"reason\": null,\n          \"createdAt\": \"2026-12-24T00:00:00.000Z\"\n        }\n      ],\n      \"pagination\": {\n        \"page\": 1,\n        \"limit\": 20,\n        \"total\": 1,\n        \"totalPages\": 1\n      }\n    }\n  }\n}"
+                }
+              ]
+            }
+          ],
+          "description": ""
+        },
+        {
+          "name": "03 Điều chỉnh — chỉ DB cô lập",
+          "item": [
+            {
+              "name": "MAINT-04: PATCH | Điều chỉnh tên",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{planId}}"
+                  ]
+                },
+                "description": "HTTP 200. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Kiểm thử trên DB cô lập\",\n  \"expectedVersion\": \"{{expectedVersion}}\",\n  \"expectedRevisionNo\": {{expectedRevisionNo}},\n  \"name\": \"Kế hoạch đã điều chỉnh\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// Xác thực/write guard dùng shared collection script."
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const j = pm.response.json();",
+                      "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                      "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                      "pm.test('[Dữ liệu] BIGINT strings và revision INT', function () { pm.expect(j.data.id).to.match(/^[1-9][0-9]*$/); pm.expect(j.data.version).to.match(/^[1-9][0-9]*$/); pm.expect(Number.isInteger(j.data.revisionNo)).to.equal(true); });",
+                      "if (j.success === true && pm.response.code < 300) {",
+                      "    pm.environment.set('planId', j.data.id);",
+                      "    pm.environment.set('expectedVersion', j.data.version);",
+                      "    pm.environment.set('expectedRevisionNo', String(j.data.revisionNo));",
+                      "}"
+                    ]
+                  }
+                }
+              ],
+              "response": [
+                {
+                  "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+                  "originalRequest": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "maintenance",
+                        "plans",
+                        "{{planId}}"
+                      ]
+                    },
+                    "description": "HTTP 200. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"reason\": \"Kiểm thử trên DB cô lập\",\n  \"expectedVersion\": \"{{expectedVersion}}\",\n  \"expectedRevisionNo\": {{expectedRevisionNo}},\n  \"name\": \"Kế hoạch đã điều chỉnh\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    },
+                    {
+                      "key": "Cache-Control",
+                      "value": "private, no-store"
+                    }
+                  ],
+                  "body": "{\n  \"success\": true,\n  \"message\": \"Thao tác thành công\",\n  \"data\": {\n    \"id\": \"1001\",\n    \"assetId\": \"2001\",\n    \"planCode\": \"MP-EXAMPLE\",\n    \"name\": \"Kế hoạch đã điều chỉnh\",\n    \"status\": \"ACTIVE\",\n    \"version\": \"2\",\n    \"revisionNo\": 1,\n    \"anchorDate\": \"2026-12-23\",\n    \"intervalValue\": 1,\n    \"intervalUnit\": \"DAY\",\n    \"checklist\": [\n      {\n        \"key\": \"inspect\",\n        \"label\": \"Kiểm tra định kỳ\",\n        \"required\": true,\n        \"measurementRequired\": false\n      }\n    ],\n    \"createdBy\": \"3001\",\n    \"updatedBy\": \"3001\",\n    \"createdAt\": \"2026-12-24T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-24T00:05:00.000Z\",\n    \"endedAt\": null,\n    \"endReason\": null\n  }\n}"
+                }
+              ]
+            }
+          ],
+          "description": ""
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "Lifecycle — chỉ DB cô lập",
+      "item": [
+        {
+          "name": "MAINT-05: POST | Tạm dừng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}/pause",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans",
+                "{{planId}}",
+                "pause"
+              ]
+            },
+            "description": "HTTP 200. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Kiểm thử trên DB cô lập\",\n  \"expectedVersion\": \"{{expectedVersion}}\",\n  \"expectedRevisionNo\": {{expectedRevisionNo}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                  "pm.test('[Dữ liệu] BIGINT strings và revision INT', function () { pm.expect(j.data.id).to.match(/^[1-9][0-9]*$/); pm.expect(j.data.version).to.match(/^[1-9][0-9]*$/); pm.expect(Number.isInteger(j.data.revisionNo)).to.equal(true); });",
+                  "if (j.success === true && pm.response.code < 300) {",
+                  "    pm.environment.set('planId', j.data.id);",
+                  "    pm.environment.set('expectedVersion', j.data.version);",
+                  "    pm.environment.set('expectedRevisionNo', String(j.data.revisionNo));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}/pause",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{planId}}",
+                    "pause"
+                  ]
+                },
+                "description": "HTTP 200. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Kiểm thử trên DB cô lập\",\n  \"expectedVersion\": \"{{expectedVersion}}\",\n  \"expectedRevisionNo\": {{expectedRevisionNo}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Thao tác thành công\",\n  \"data\": {\n    \"id\": \"1001\",\n    \"assetId\": \"2001\",\n    \"planCode\": \"MP-EXAMPLE\",\n    \"name\": \"Kế hoạch bảo trì\",\n    \"status\": \"PAUSED\",\n    \"version\": \"2\",\n    \"revisionNo\": 1,\n    \"anchorDate\": \"2026-12-23\",\n    \"intervalValue\": 1,\n    \"intervalUnit\": \"DAY\",\n    \"checklist\": [\n      {\n        \"key\": \"inspect\",\n        \"label\": \"Kiểm tra định kỳ\",\n        \"required\": true,\n        \"measurementRequired\": false\n      }\n    ],\n    \"createdBy\": \"3001\",\n    \"updatedBy\": \"3001\",\n    \"createdAt\": \"2026-12-24T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-24T00:00:00.000Z\",\n    \"endedAt\": null,\n    \"endReason\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-06: POST | Tiếp tục đồng bộ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans",
+                "{{planId}}",
+                "resume"
+              ]
+            },
+            "description": "HTTP 200. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Kiểm thử trên DB cô lập\",\n  \"expectedVersion\": \"{{expectedVersion}}\",\n  \"expectedRevisionNo\": {{expectedRevisionNo}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                  "pm.test('[Dữ liệu] BIGINT strings và revision INT', function () { pm.expect(j.data.id).to.match(/^[1-9][0-9]*$/); pm.expect(j.data.version).to.match(/^[1-9][0-9]*$/); pm.expect(Number.isInteger(j.data.revisionNo)).to.equal(true); });",
+                  "if (j.success === true && pm.response.code < 300) {",
+                  "    pm.environment.set('planId', j.data.id);",
+                  "    pm.environment.set('expectedVersion', j.data.version);",
+                  "    pm.environment.set('expectedRevisionNo', String(j.data.revisionNo));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}/resume",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{planId}}",
+                    "resume"
+                  ]
+                },
+                "description": "HTTP 200. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Kiểm thử trên DB cô lập\",\n  \"expectedVersion\": \"{{expectedVersion}}\",\n  \"expectedRevisionNo\": {{expectedRevisionNo}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Thao tác thành công\",\n  \"data\": {\n    \"id\": \"1001\",\n    \"assetId\": \"2001\",\n    \"planCode\": \"MP-EXAMPLE\",\n    \"name\": \"Kế hoạch bảo trì\",\n    \"status\": \"ACTIVE\",\n    \"version\": \"2\",\n    \"revisionNo\": 1,\n    \"anchorDate\": \"2026-12-23\",\n    \"intervalValue\": 1,\n    \"intervalUnit\": \"DAY\",\n    \"checklist\": [\n      {\n        \"key\": \"inspect\",\n        \"label\": \"Kiểm tra định kỳ\",\n        \"required\": true,\n        \"measurementRequired\": false\n      }\n    ],\n    \"createdBy\": \"3001\",\n    \"updatedBy\": \"3001\",\n    \"createdAt\": \"2026-12-24T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-24T00:00:00.000Z\",\n    \"endedAt\": null,\n    \"endReason\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-07: POST | Kết thúc fixture đủ điều kiện riêng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans/{{endPlanId}}/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans",
+                "{{endPlanId}}",
+                "end"
+              ]
+            },
+            "description": "HTTP 200. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Kết thúc fixture không còn nghĩa vụ\",\n  \"expectedVersion\": \"{{endExpectedVersion}}\",\n  \"expectedRevisionNo\": {{endExpectedRevisionNo}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                  "pm.test('[Dữ liệu] Đã ENDED', function () { pm.expect(j.data.status).to.equal('ENDED'); pm.expect(j.data.version).to.be.a('string'); });",
+                  "if (j.success === true) {",
+                  "    pm.environment.set('endExpectedVersion', j.data.version);",
+                  "    pm.environment.set('endExpectedRevisionNo', String(j.data.revisionNo));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{endPlanId}}/end",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{endPlanId}}",
+                    "end"
+                  ]
+                },
+                "description": "HTTP 200. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Kết thúc fixture không còn nghĩa vụ\",\n  \"expectedVersion\": \"{{endExpectedVersion}}\",\n  \"expectedRevisionNo\": {{endExpectedRevisionNo}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Thao tác thành công\",\n  \"data\": {\n    \"id\": \"1001\",\n    \"assetId\": \"2001\",\n    \"planCode\": \"MP-EXAMPLE\",\n    \"name\": \"Kế hoạch bảo trì\",\n    \"status\": \"ENDED\",\n    \"version\": \"2\",\n    \"revisionNo\": 1,\n    \"anchorDate\": \"2026-12-23\",\n    \"intervalValue\": 1,\n    \"intervalUnit\": \"DAY\",\n    \"checklist\": [\n      {\n        \"key\": \"inspect\",\n        \"label\": \"Kiểm tra định kỳ\",\n        \"required\": true,\n        \"measurementRequired\": false\n      }\n    ],\n    \"createdBy\": \"3001\",\n    \"updatedBy\": \"3001\",\n    \"createdAt\": \"2026-12-24T00:00:00.000Z\",\n    \"updatedAt\": \"2026-12-24T00:00:00.000Z\",\n    \"endedAt\": \"2026-12-24T00:00:00.000Z\",\n    \"endReason\": \"Thao tác theo kế hoạch\"\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "Maintenance Periods",
+      "item": [
+        {
+          "name": "MAINT-08: GET | Danh sách kỳ thực/dự kiến",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/periods?planId={{planId}}&from={{fromDate}}&to={{toDate}}&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "periods"
+              ],
+              "query": [
+                {
+                  "key": "planId",
+                  "value": "{{planId}}"
+                },
+                {
+                  "key": "from",
+                  "value": "{{fromDate}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{toDate}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                  "pm.test('[Dữ liệu] Phân trang đúng envelope', function () { pm.expect(j.data).to.be.an('array'); ['page', 'limit', 'total', 'totalPages'].forEach(k => pm.expect(j.pagination[k]).to.be.a('number')); pm.expect(j.data.length).to.be.at.most(j.pagination.limit); pm.expect(j.pagination.totalPages).to.equal(Math.ceil(j.pagination.total / j.pagination.limit)); });",
+                  "pm.test('[Dữ liệu] Query window và projected identity', function () {",
+                  "    pm.expect(j.queryWindow).to.have.keys('from', 'to');",
+                  "    j.data.forEach(p => {",
+                  "        pm.expect(p.logicalIdentity.planId).to.be.a('string');",
+                  "        ['revisionNo', 'sequenceNo', 'occurrenceIndex'].forEach(k => pm.expect(Number.isInteger(p[k])).to.equal(true));",
+                  "        if (p.isProjected) {",
+                  "            pm.expect(p.id).to.equal(null);",
+                  "            pm.expect(p.periodCode).to.equal(null);",
+                  "            pm.expect(p.workId).to.equal(null);",
+                  "        }",
+                  "        else {",
+                  "            pm.expect(p.id).to.match(/^[1-9][0-9]*$/);",
+                  "        }",
+                  "    });",
+                  "});",
+                  "const persisted = j.data.find(p => p.id !== null);",
+                  "if (persisted)",
+                  "    pm.environment.set('periodId', persisted.id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/periods?planId={{planId}}&from={{fromDate}}&to={{toDate}}&limit=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "periods"
+                  ],
+                  "query": [
+                    {
+                      "key": "planId",
+                      "value": "{{planId}}"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{fromDate}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{toDate}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"4001\",\n      \"periodCode\": \"PER-EXAMPLE\",\n      \"planId\": \"1001\",\n      \"assetId\": \"2001\",\n      \"revisionNo\": 1,\n      \"sequenceNo\": 1,\n      \"occurrenceIndex\": 1,\n      \"logicalIdentity\": {\n        \"planId\": \"1001\",\n        \"revisionNo\": 1,\n        \"sequenceNo\": 1,\n        \"occurrenceIndex\": 1\n      },\n      \"isProjected\": false,\n      \"dueDate\": \"2026-12-24\",\n      \"status\": \"OPEN\",\n      \"dueStatus\": \"DUE\",\n      \"workId\": \"5001\",\n      \"checklist\": [\n        {\n          \"key\": \"inspect\",\n          \"label\": \"Kiểm tra định kỳ\",\n          \"required\": true,\n          \"measurementRequired\": false\n        }\n      ],\n      \"asset\": null\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  },\n  \"queryWindow\": {\n    \"from\": \"2026-12-24\",\n    \"to\": \"2026-12-24\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-09: GET | Chi tiết kỳ có persisted ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/periods/{{periodId}}?workPage=1&workLimit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "periods",
+                "{{periodId}}"
+              ],
+              "query": [
+                {
+                  "key": "workPage",
+                  "value": "1"
+                },
+                {
+                  "key": "workLimit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                  "pm.test('[Dữ liệu] Kỳ thực và lịch sử hủy', function () { pm.expect(j.data.isProjected).to.equal(false); pm.expect(j.data.id).to.be.a('string'); pm.expect(j.data.cancelledWorks.data).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/periods/{{periodId}}?workPage=1&workLimit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "periods",
+                    "{{periodId}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "workPage",
+                      "value": "1"
+                    },
+                    {
+                      "key": "workLimit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Thao tác thành công\",\n  \"data\": {\n    \"id\": \"4001\",\n    \"periodCode\": \"PER-EXAMPLE\",\n    \"planId\": \"1001\",\n    \"assetId\": \"2001\",\n    \"revisionNo\": 1,\n    \"sequenceNo\": 1,\n    \"occurrenceIndex\": 1,\n    \"logicalIdentity\": {\n      \"planId\": \"1001\",\n      \"revisionNo\": 1,\n      \"sequenceNo\": 1,\n      \"occurrenceIndex\": 1\n    },\n    \"isProjected\": false,\n    \"dueDate\": \"2026-12-24\",\n    \"status\": \"OPEN\",\n    \"dueStatus\": \"DUE\",\n    \"workId\": \"5001\",\n    \"checklist\": [\n      {\n        \"key\": \"inspect\",\n        \"label\": \"Kiểm tra định kỳ\",\n        \"required\": true,\n        \"measurementRequired\": false\n      }\n    ],\n    \"asset\": null,\n    \"currentWork\": {\n      \"id\": \"5001\",\n      \"workCode\": \"WORK-EXAMPLE\",\n      \"status\": \"UNASSIGNED\",\n      \"dueDate\": \"2026-12-24\",\n      \"createdAt\": \"2026-12-24T00:00:00.000Z\",\n      \"cancelledAt\": null,\n      \"cancelReason\": null\n    },\n    \"cancelledWorks\": {\n      \"data\": [],\n      \"pagination\": {\n        \"page\": 1,\n        \"limit\": 20,\n        \"total\": 0,\n        \"totalPages\": 0\n      }\n    }\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "Asset Maintenance",
+      "item": [
+        {
+          "name": "MAINT-10: GET | Lịch bảo trì tài sản",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/assets?assetId={{assetId}}&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "assets"
+              ],
+              "query": [
+                {
+                  "key": "assetId",
+                  "value": "{{assetId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                  "pm.test('[Dữ liệu] Phân trang đúng envelope', function () { pm.expect(j.data).to.be.an('array'); ['page', 'limit', 'total', 'totalPages'].forEach(k => pm.expect(j.pagination[k]).to.be.a('number')); pm.expect(j.data.length).to.be.at.most(j.pagination.limit); pm.expect(j.pagination.totalPages).to.equal(Math.ceil(j.pagination.total / j.pagination.limit)); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/assets?assetId={{assetId}}&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "assets"
+                  ],
+                  "query": [
+                    {
+                      "key": "assetId",
+                      "value": "{{assetId}}"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"assetId\": \"2001\",\n      \"planId\": \"1001\",\n      \"planStatus\": \"ACTIVE\",\n      \"nextDueDate\": \"2026-12-24\",\n      \"nextFutureDueDate\": \"2026-12-25\",\n      \"dueStatus\": \"DUE\",\n      \"hasOutstandingObligations\": true,\n      \"asset\": null\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "Maintenance Progress",
+      "item": [
+        {
+          "name": "MAINT-11: GET | Tiến độ toàn bộ filter/window",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/progress?planId={{planId}}&from={{fromDate}}&to={{toDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "progress"
+              ],
+              "query": [
+                {
+                  "key": "planId",
+                  "value": "{{planId}}"
+                },
+                {
+                  "key": "from",
+                  "value": "{{fromDate}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{toDate}}"
+                }
+              ]
+            },
+            "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(true); });",
+                  "pm.test('[Dữ liệu] Progress invariants', function () { const p = j.data; pm.expect(p.total).to.equal(Object.values(p.statusCounts).reduce((a, b) => a + b, 0)); pm.expect(p.planned).to.equal(p.total - p.notApplicable); pm.expect(p.completed).to.equal(p.statusCounts.COMPLETED); pm.expect(p.completionRate).to.equal(p.planned ? Math.round(p.completed / p.planned * 10000) / 100 : 0); pm.expect(p.queryWindow).to.have.keys('from', 'to'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 200 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/progress?planId={{planId}}&from={{fromDate}}&to={{toDate}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "progress"
+                  ],
+                  "query": [
+                    {
+                      "key": "planId",
+                      "value": "{{planId}}"
+                    },
+                    {
+                      "key": "from",
+                      "value": "{{fromDate}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{toDate}}"
+                    }
+                  ]
+                },
+                "description": "HTTP 200. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Thao tác thành công\",\n  \"data\": {\n    \"queryWindow\": {\n      \"from\": \"2026-12-24\",\n      \"to\": \"2026-12-24\"\n    },\n    \"total\": 1,\n    \"planned\": 1,\n    \"completed\": 0,\n    \"notApplicable\": 0,\n    \"completionRate\": 0,\n    \"statusCounts\": {\n      \"NOT_DUE\": 0,\n      \"UPCOMING\": 0,\n      \"DUE\": 1,\n      \"OVERDUE\": 0,\n      \"COMPLETED\": 0,\n      \"NOT_APPLICABLE\": 0\n    }\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "Negative Tests — Đọc",
+      "item": [
+        {
+          "name": "MAINT-12: GET | Thiếu Bearer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans"
+              ]
+            },
+            "description": "HTTP 401 / AUTH_REQUIRED. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('AUTH_REQUIRED'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 401 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans"
+                  ]
+                },
+                "description": "HTTP 401 / AUTH_REQUIRED. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS.",
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Error",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"AUTH_REQUIRED\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-13: GET | Token sai có chủ đích",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans"
+              ]
+            },
+            "description": "HTTP 401 / AUTH_INVALID_TOKEN. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "invalid.jwt.signature",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('AUTH_INVALID_TOKEN'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 401 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans"
+                  ]
+                },
+                "description": "HTTP 401 / AUTH_INVALID_TOKEN. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "invalid.jwt.signature",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Error",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"AUTH_INVALID_TOKEN\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-14: GET | Thiếu maintenance.read",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans"
+              ]
+            },
+            "description": "HTTP 403 / FORBIDDEN. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 403', function () { pm.response.to.have.status(403); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('FORBIDDEN'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 403 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans"
+                  ]
+                },
+                "description": "HTTP 403 / FORBIDDEN. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Error",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-15: GET | ID ngoài scope của tài khoản khác",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans",
+                "{{planId}}"
+              ]
+            },
+            "description": "HTTP 404 / MAINTENANCE_NOT_FOUND. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 404', function () { pm.response.to.have.status(404); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('MAINTENANCE_NOT_FOUND'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 404 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{planId}}"
+                  ]
+                },
+                "description": "HTTP 404 / MAINTENANCE_NOT_FOUND. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{otherUserToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Error",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"MAINTENANCE_NOT_FOUND\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-16: GET | BIGINT không canonical",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans/01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans",
+                "01"
+              ]
+            },
+            "description": "HTTP 400 / VALIDATION_ERROR. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 400 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/01",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "01"
+                  ]
+                },
+                "description": "HTTP 400 / VALIDATION_ERROR. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "status": "Error",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-17: GET | Ngày không tồn tại",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/periods?from=2027-02-30&to=2027-03-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "periods"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2027-02-30"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-03-01"
+                }
+              ]
+            },
+            "description": "HTTP 400 / VALIDATION_ERROR. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 400 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/periods?from=2027-02-30&to=2027-03-01",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "periods"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2027-02-30"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2027-03-01"
+                    }
+                  ]
+                },
+                "description": "HTTP 400 / VALIDATION_ERROR. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "status": "Error",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-18: GET | Pagination sai",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "HTTP 400 / VALIDATION_ERROR. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 400 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans?page=0",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": "HTTP 400 / VALIDATION_ERROR. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "status": "Error",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-19: GET | Window quá366 ngày",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/progress?from=2026-01-01&to=2027-12-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "progress"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-12-31"
+                }
+              ]
+            },
+            "description": "HTTP 400 / VALIDATION_ERROR. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 400 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/progress?from=2026-01-01&to=2027-12-31",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "progress"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2026-01-01"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2027-12-31"
+                    }
+                  ]
+                },
+                "description": "HTTP 400 / VALIDATION_ERROR. Đọc dữ liệu trong phạm vi tài khoản. Không có fixture thì SKIP không tính PASS."
+              },
+              "status": "Error",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "description": ""
+    },
+    {
+      "name": "Negative Tests — Ghi chỉ DB cô lập",
+      "item": [
+        {
+          "name": "MAINT-20: POST | Một asset đã có open plan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans"
+              ]
+            },
+            "description": "HTTP 409 / ACTIVE_PLAN_EXISTS. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"name\": \"Kế hoạch kiểm thử bảo trì\",\n  \"intervalUnit\": \"DAY\",\n  \"intervalValue\": 1,\n  \"anchorDate\": \"{{anchorDate}}\",\n  \"checklist\": [\n    {\n      \"key\": \"inspect\",\n      \"label\": \"Kiểm tra định kỳ\",\n      \"required\": true,\n      \"measurementRequired\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('ACTIVE_PLAN_EXISTS'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 409 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans"
+                  ]
+                },
+                "description": "HTTP 409 / ACTIVE_PLAN_EXISTS. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"name\": \"Kế hoạch kiểm thử bảo trì\",\n  \"intervalUnit\": \"DAY\",\n  \"intervalValue\": 1,\n  \"anchorDate\": \"{{anchorDate}}\",\n  \"checklist\": [\n    {\n      \"key\": \"inspect\",\n      \"label\": \"Kiểm tra định kỳ\",\n      \"required\": true,\n      \"measurementRequired\": false\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"ACTIVE_PLAN_EXISTS\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-21: PATCH | Stale version",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans",
+                "{{planId}}"
+              ]
+            },
+            "description": "HTTP 409 / REVISION_CONFLICT. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Kiểm thử trên DB cô lập\",\n  \"expectedVersion\": \"9223372036854775807\",\n  \"expectedRevisionNo\": {{expectedRevisionNo}},\n  \"name\": \"Stale không được lưu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('REVISION_CONFLICT'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 409 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{planId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{planId}}"
+                  ]
+                },
+                "description": "HTTP 409 / REVISION_CONFLICT. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Kiểm thử trên DB cô lập\",\n  \"expectedVersion\": \"9223372036854775807\",\n  \"expectedRevisionNo\": {{expectedRevisionNo}},\n  \"name\": \"Stale không được lưu\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"REVISION_CONFLICT\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-22: POST | Không Resume ENDED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans/{{endPlanId}}/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans",
+                "{{endPlanId}}",
+                "resume"
+              ]
+            },
+            "description": "HTTP 409 / INVALID_STATE. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Không reopen\",\n  \"expectedVersion\": \"{{endExpectedVersion}}\",\n  \"expectedRevisionNo\": {{endExpectedRevisionNo}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('INVALID_STATE'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 409 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{endPlanId}}/resume",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{endPlanId}}",
+                    "resume"
+                  ]
+                },
+                "description": "HTTP 409 / INVALID_STATE. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Không reopen\",\n  \"expectedVersion\": \"{{endExpectedVersion}}\",\n  \"expectedRevisionNo\": {{endExpectedRevisionNo}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"INVALID_STATE\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-23: POST | End bị chặn do debt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans/{{debtPlanId}}/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans",
+                "{{debtPlanId}}",
+                "end"
+              ]
+            },
+            "description": "HTTP 409 / INVALID_STATE. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Không bỏ qua nghĩa vụ\",\n  \"expectedVersion\": \"{{debtExpectedVersion}}\",\n  \"expectedRevisionNo\": {{debtExpectedRevisionNo}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('INVALID_STATE'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 409 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans/{{debtPlanId}}/end",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans",
+                    "{{debtPlanId}}",
+                    "end"
+                  ]
+                },
+                "description": "HTTP 409 / INVALID_STATE. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"Không bỏ qua nghĩa vụ\",\n  \"expectedVersion\": \"{{debtExpectedVersion}}\",\n  \"expectedRevisionNo\": {{debtExpectedRevisionNo}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"INVALID_STATE\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "MAINT-24: POST | Unknown field",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/plans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "plans"
+              ]
+            },
+            "description": "HTTP 400 / VALIDATION_ERROR. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"name\": \"Kế hoạch kiểm thử bảo trì\",\n  \"intervalUnit\": \"DAY\",\n  \"intervalValue\": 1,\n  \"anchorDate\": \"{{anchorDate}}\",\n  \"checklist\": [\n    {\n      \"key\": \"inspect\",\n      \"label\": \"Kiểm tra định kỳ\",\n      \"required\": true,\n      \"measurementRequired\": false\n    }\n  ],\n  \"unexpected\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Xác thực/write guard dùng shared collection script."
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const j = pm.response.json();",
+                  "pm.test('[HTTP] Đúng status 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('[Dữ liệu] Đúng success envelope', function () { pm.expect(j.success).to.equal(false); pm.expect(j.error.code).to.equal('VALIDATION_ERROR'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Ví dụ HTTP 400 — dữ liệu giả lập",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/maintenance/plans",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "maintenance",
+                    "plans"
+                  ]
+                },
+                "description": "HTTP 400 / VALIDATION_ERROR. Chỉ chạy với Backend/DB stage12 cô lập đã xác nhận; ghi dữ liệu thật trong DB test. Không có fixture thì SKIP không tính PASS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"assetId\": \"{{assetId}}\",\n  \"name\": \"Kế hoạch kiểm thử bảo trì\",\n  \"intervalUnit\": \"DAY\",\n  \"intervalValue\": 1,\n  \"anchorDate\": \"{{anchorDate}}\",\n  \"checklist\": [\n    {\n      \"key\": \"inspect\",\n      \"label\": \"Kiểm tra định kỳ\",\n      \"required\": true,\n      \"measurementRequired\": false\n    }\n  ],\n  \"unexpected\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-store"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Thông báo an toàn từ Backend\",\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"field\": null,\n    \"details\": null\n  }\n}"
+            }
+          ]
+        }
+      ],
+      "description": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }, { \"id\": \"notificationExpired\", \"email\": \"notificationExpiredEmail\", \"password\": \"notificationExpiredPassword\", \"tokens\": [\"notificationExpiredToken\"] }, { \"id\": \"notificationInactive\", \"email\": \"notificationInactiveEmail\", \"password\": \"notificationInactivePassword\", \"tokens\": [\"notificationInactiveToken\"] }, { \"id\": \"notificationUnmapped\", \"email\": \"notificationUnmappedEmail\", \"password\": \"notificationUnmappedPassword\", \"tokens\": [\"notificationUnmappedToken\"] }];",
+          "    const env = key => pm.environment.get(key);",
+          "    const variable = key => pm.variables.get(key);",
+          "    const empty = value => value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value));",
+          "    const rawJwt = value => typeof value === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(value);",
+          "    function skip(reason) {",
+          "        console.warn('[BỎ QUA] ' + reason);",
+          "        if (typeof pm.execution?.skipRequest !== 'function')",
+          "            throw new Error('Cần Postman hỗ trợ pm.execution.skipRequest.');",
+          "        pm.execution.skipRequest();",
+          "    }",
+          "    // Works in Postman/Newman sandboxes that do not expose the browser URL global.",
+          "    function origin(value) {",
+          "        const match = String(value || '').match(/^(https?):\\/\\/(\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?\\/?$/i);",
+          "        if (!match || (match[3] && (Number(match[3]) < 1 || Number(match[3]) > 65535)))",
+          "            throw new Error('Invalid origin');",
+          "        const protocol = match[1].toLowerCase() + ':';",
+          "        const hostname = match[2].toLowerCase();",
+          "        const port = match[3] && !((protocol === 'http:' && Number(match[3]) === 80) || (protocol === 'https:' && Number(match[3]) === 443)) ? ':' + Number(match[3]) : '';",
+          "        return { origin: protocol + '//' + hostname + port, protocol, hostname };",
+          "    }",
+          "    const method = pm.request.method.toUpperCase();",
+          "    pm.variables.unset('ipsAuthProfileId');",
+          "    pm.variables.unset('ipsAuthRequestContext');",
+          "    pm.variables.unset('ipsBaseOrigin');",
+          "    pm.variables.unset('ipsRequestPath');",
+          "    const rawUrl = pm.request.url.toString();",
+          "    const authSession = /^(?:\\{\\{baseUrl\\}\\}|https?:\\/\\/[^/?#]+)\\/api\\/auth\\/(login|refresh|logout)(?:\\?|$)/.test(rawUrl);",
+          "    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) && !authSession) {",
+          "        let isolated = false;",
+          "        try {",
+          "            const base = origin(variable('baseUrl'));",
+          "            const target = origin(variable('isolatedTestBaseUrl'));",
+          "            isolated = base.origin === target.origin && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);",
+          "        }",
+          "        catch {",
+          "            isolated = false;",
+          "        }",
+          "        if (variable('allowWriteTests') !== 'true' || variable('databaseIsolatedConfirmed') !== 'true' ||",
+          "            variable('testTarget') !== 'isolated-test' || !isolated) {",
+          "            return skip('Thao tác ghi chỉ chạy khi đủ ba cờ xác nhận và đúng máy chủ localhost dùng DB cô lập.');",
+          "        }",
+          "    }",
+          "    let base;",
+          "    let endpoint;",
+          "    try {",
+          "        base = origin(variable('baseUrl'));",
+          "        if (!(base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))))",
+          "            throw new Error('Invalid origin');",
+          "        const requestUrl = rawUrl.replace(/^\\{\\{baseUrl\\}\\}/, base.origin);",
+          "        const match = requestUrl.match(/^(https?:\\/\\/(?:\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::[0-9]{1,5})?)(\\/[^#]*)?$/i);",
+          "        if (!match || requestUrl.includes('\\\\') || origin(match[1]).origin !== base.origin)",
+          "            throw new Error('Wrong origin');",
+          "        endpoint = (match[2] || '/').split('?')[0];",
+          "        pm.variables.set('ipsBaseOrigin', base.origin);",
+          "        pm.variables.set('ipsRequestPath', endpoint);",
+          "    }",
+          "    catch {",
+          "        return skip('baseUrl phải là gốc URL HTTPS hoặc localhost và yêu cầu phải cùng máy chủ.');",
+          "    }",
+          "    const code = variable('assetCode');",
+          "    if (code)",
+          "        pm.variables.set('lowercaseAssetCode', String(code).toLowerCase());",
+          "    const runId = variable('testRunId');",
+          "    if (empty(runId) || runId === '{{$timestamp}}')",
+          "        pm.variables.set('testRunId', pm.variables.replaceIn('{{$timestamp}}'));",
+          "    const required = [...rawUrl.matchAll(/\\{\\{(\\w+)\\}\\}/g)].map(match => match[1]);",
+          "    const missing = required.filter(key => empty(variable(key)));",
+          "    if (missing.length)",
+          "        return skip('Thiếu biến dữ liệu: ' + [...new Set(missing)].join(', ') + '.');",
+          "    if (endpoint === '/api/auth/login') {",
+          "        if (empty(env('authEmail')) || empty(env('authPassword')))",
+          "            return skip('Điền authEmail và authPassword trong giá trị local của environment.');",
+          "        const previous = env('accessTokenAuthContext');",
+          "        for (const item of profiles) {",
+          "            const key = item.tokens[0];",
+          "            if (item.id === 'default' || (previous && env(key + 'AuthContext') === previous)) {",
+          "                for (const token of item.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "        pm.variables.set('ipsAuthRequestContext', base.origin + '\\n' + String(env('authEmail')).trim());",
+          "        pm.request.body.update(JSON.stringify({ email: String(env('authEmail')).trim(), password: String(env('authPassword')) }));",
+          "        return;",
+          "    }",
+          "    if (endpoint === '/api/auth/refresh') {",
+          "        if (empty(env('refreshToken')))",
+          "            return skip('Chưa có refreshToken; đăng nhập trước khi làm mới phiên.');",
+          "        pm.request.body.update(JSON.stringify({ refreshToken: env('refreshToken') }));",
+          "        return;",
+          "    }",
+          "    const auth = pm.request.auth;",
+          "    if (auth?.type === 'noauth')",
+          "        return;",
+          "    let tokenRef = '{{accessToken}}';",
+          "    if (auth?.type === 'bearer') {",
+          "        const entries = auth.bearer;",
+          "        tokenRef = Array.isArray(entries) ? entries.find(entry => entry.key === 'token')?.value : entries?.get?.('token');",
+          "        if (!tokenRef)",
+          "            tokenRef = auth.parameters?.().get?.('token');",
+          "    }",
+          "    const match = String(tokenRef ?? '').match(/^\\{\\{(\\w+)\\}\\}$/);",
+          "    // Literal tokens are intentional invalid-token cases. Never replace them with a login.",
+          "    if (!match)",
+          "        return;",
+          "    const tokenKey = match[1];",
+          "    const profile = profiles.find(item => item.tokens.includes(tokenKey));",
+          "    if (!profile)",
+          "        return skip('Chưa khai báo cấu hình tài khoản cho ' + tokenKey + '.');",
+          "    pm.variables.set('ipsAuthProfileId', profile.id);",
+          "    const contextKey = item => item.tokens[0] + 'AuthContext';",
+          "    const expiryKey = item => item.tokens[0] + 'ExpiresAt';",
+          "    function clear(item) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.unset(key);",
+          "            pm.variables.unset(key);",
+          "        }",
+          "        pm.environment.unset(contextKey(item));",
+          "        pm.environment.unset(expiryKey(item));",
+          "        if (item.id === 'default')",
+          "            pm.environment.unset('refreshToken');",
+          "    }",
+          "    function use(item, token, context, expiresAt) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.set(key, token);",
+          "            pm.variables.set(key, token);",
+          "        }",
+          "        pm.environment.set(contextKey(item), context);",
+          "        pm.environment.set(expiryKey(item), String(expiresAt));",
+          "    }",
+          "    let email = env(profile.email);",
+          "    let password = env(profile.password);",
+          "    if (profile.defaultCredentials && empty(email) && empty(password)) {",
+          "        email = env('authEmail');",
+          "        password = env('authPassword');",
+          "    }",
+          "    const existing = env(tokenKey) || profile.tokens.map(env).find(value => !empty(value));",
+          "    const previousContext = env(contextKey(profile));",
+          "    if (endpoint === '/api/auth/logout' || variable('autoLogin') === 'false' || (empty(email) && empty(password))) {",
+          "        if (!rawJwt(existing))",
+          "            return skip('Thiếu JWT thô hợp lệ cho ' + tokenKey + '; điền tài khoản local tương ứng.');",
+          "        if (previousContext && !String(previousContext).startsWith(base.origin + '\\n')) {",
+          "            clear(profile);",
+          "            return skip('Máy chủ đã đổi; cần đăng nhập lại tài khoản tương ứng.');",
+          "        }",
+          "        if (!previousContext || previousContext === base.origin + '\\n[manual]')",
+          "            pm.environment.set(contextKey(profile), base.origin + '\\n[manual:' + profile.id + ']');",
+          "        for (const key of profile.tokens)",
+          "            pm.variables.set(key, existing);",
+          "        return;",
+          "    }",
+          "    if (empty(email) || empty(password)) {",
+          "        clear(profile);",
+          "        return skip('Điền đủ ' + profile.email + ' và ' + profile.password + '; không thay bằng tài khoản khác.');",
+          "    }",
+          "    const context = base.origin + '\\n' + String(email).trim();",
+          "    const now = Math.floor(Date.now() / 1000);",
+          "    const cached = profiles.find(item => env(contextKey(item)) === context && Number(env(expiryKey(item))) > now + 30 && rawJwt(env(item.tokens[0])));",
+          "    if (cached) {",
+          "        use(profile, env(cached.tokens[0]), context, env(expiryKey(cached)));",
+          "        return;",
+          "    }",
+          "    clear(profile);",
+          "    // pm.sendRequest callbacks complete before request-level pre-request scripts run.",
+          "    pm.sendRequest({",
+          "        url: base.origin + '/api/auth/login', method: 'POST',",
+          "        header: { 'Content-Type': 'application/json', Accept: 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: String(email).trim(), password: String(password) }) }",
+          "    }, (error, response) => {",
+          "        let body;",
+          "        try {",
+          "            body = response?.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || now + Number(session?.expiresIn);",
+          "        if (error || response?.code !== 200 || body?.success !== true || session?.tokenType !== 'Bearer' ||",
+          "            !rawJwt(session?.accessToken) || typeof session?.refreshToken !== 'string' || !session.refreshToken ||",
+          "            typeof session?.user?.id !== 'string' || !Number.isFinite(expiresAt) || expiresAt <= now + 30) {",
+          "            clear(profile);",
+          "            return skip('Không lấy được phiên hợp lệ cho ' + profile.id + '. Kiểm tra tài khoản local và cấu hình máy chủ.');",
+          "        }",
+          "        use(profile, session.accessToken, context, expiresAt);",
+          "        if (profile.id === 'default')",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "    });",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }, { \"id\": \"notificationExpired\", \"email\": \"notificationExpiredEmail\", \"password\": \"notificationExpiredPassword\", \"tokens\": [\"notificationExpiredToken\"] }, { \"id\": \"notificationInactive\", \"email\": \"notificationInactiveEmail\", \"password\": \"notificationInactivePassword\", \"tokens\": [\"notificationInactiveToken\"] }, { \"id\": \"notificationUnmapped\", \"email\": \"notificationUnmappedEmail\", \"password\": \"notificationUnmappedPassword\", \"tokens\": [\"notificationUnmappedToken\"] }];",
+          "    const contentType = pm.response.headers.get('Content-Type') || '';",
+          "    if (/\\bapplication\\/json\\b/i.test(contentType)) {",
+          "        pm.test('[Chung] Phản hồi JSON hợp lệ', () => {",
+          "            pm.expect(pm.response.json()).to.be.an('object');",
+          "        });",
+          "    }",
+          "    const endpoint = pm.variables.get('ipsRequestPath');",
+          "    if (pm.response.code === 401) {",
+          "        const selected = profiles.find(item => item.id === pm.variables.get('ipsAuthProfileId'));",
+          "        const context = selected && pm.environment.get(selected.tokens[0] + 'AuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (selected && (profile.id === selected.id || (context && pm.environment.get(key + 'AuthContext') === context))) {",
+          "                for (const token of profile.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                if (profile.id === 'default')",
+          "                    pm.environment.unset('refreshToken');",
+          "            }",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/login' || endpoint === '/api/auth/refresh') {",
+          "        let body;",
+          "        try {",
+          "            body = pm.response.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || Math.floor(Date.now() / 1000) + Number(session?.expiresIn);",
+          "        const valid = pm.response.code === 200 && body?.success === true && session?.tokenType === 'Bearer' &&",
+          "            typeof session?.accessToken === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(session.accessToken) &&",
+          "            typeof session?.refreshToken === 'string' && session.refreshToken && typeof session?.user?.id === 'string' &&",
+          "            Number.isFinite(expiresAt) && expiresAt > Math.floor(Date.now() / 1000) + 30;",
+          "        if (pm.response.code === 200)",
+          "            pm.test('[Bảo mật] Phiên đăng nhập hợp lệ', () => pm.expect(Boolean(valid)).to.equal(true));",
+          "        if (valid) {",
+          "            pm.environment.set('accessToken', session.accessToken);",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "            pm.environment.set('accessTokenExpiresAt', String(expiresAt));",
+          "            const context = endpoint === '/api/auth/refresh'",
+          "                ? pm.environment.get('accessTokenAuthContext')",
+          "                : pm.variables.get('ipsAuthRequestContext');",
+          "            pm.environment.set('accessTokenAuthContext', context || pm.variables.get('ipsBaseOrigin') + '\\n[manual]');",
+          "        }",
+          "        else {",
+          "            const context = pm.environment.get('accessTokenAuthContext');",
+          "            for (const profile of profiles) {",
+          "                const key = profile.tokens[0];",
+          "                if (context && pm.environment.get(key + 'AuthContext') === context) {",
+          "                    for (const token of profile.tokens)",
+          "                        pm.environment.unset(token);",
+          "                    pm.environment.unset(key + 'AuthContext');",
+          "                    pm.environment.unset(key + 'ExpiresAt');",
+          "                }",
+          "            }",
+          "            for (const key of ['accessToken', 'refreshToken', 'accessTokenExpiresAt', 'accessTokenAuthContext'])",
+          "                pm.environment.unset(key);",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/logout' && pm.response.code === 200) {",
+          "        const context = pm.environment.get('accessTokenAuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (profile.id === 'default' || (context && pm.environment.get(key + 'AuthContext') === context)) {",
+          "                for (const token of profile.tokens)",
+          "                    pm.environment.unset(token);",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "    }",
+          "})();"
+        ]
+      }
+    }
+  ]
+}
