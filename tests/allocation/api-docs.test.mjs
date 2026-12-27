@@ -47,10 +47,10 @@ test('Docs HTML loads spec-driven navigation and versioned UI assets without a p
   assert.match(html, /\/api-docs\.js\?v=[a-f0-9]{16}/);
   assert.match(html, /\/api-docs\.css\?v=[a-f0-9]{16}/);
   const catalog = docs.operations(spec);
-  // Preserve the existing58 operations and extend navigation with11 Maintenance operations.
+  // Preserve the existing58 operations and expose24 implemented Maintenance route operations.
   assert.equal(catalog.filter(op => op.tag !== 'Maintenance').length, 58);
-  assert.equal(catalog.filter(op => op.tag === 'Maintenance').length, 11);
-  assert.equal(catalog.length, 69);
+  assert.equal(catalog.filter(op => op.tag === 'Maintenance').length, 28);
+  assert.equal(catalog.length, 86);
   assert.equal(docs.groups(spec, catalog).length, 17);
   assert.deepEqual(spec.paths['/api/assets/eligible-for-allocation'].get['x-required-permissions'], ['asset.allocation.create']);
   assert.equal(spec.paths['/api/assets/eligible-for-allocation'].get['x-implementation-status'], 'IMPLEMENTED');

@@ -1227,6 +1227,78 @@
       "value": "",
       "type": "default",
       "enabled": true
+    },
+    {
+      "key": "wrRunKey",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrObservedAt",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrInspectionId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrWorkId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrWorkVersion",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrAssigneeId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrExecutionWorkId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrResultId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrExecutionWorkVersion",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrCancelledWorkId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrCancelledWorkVersion",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "wrReplacementPeriodId",
+      "value": "",
+      "type": "default",
+      "enabled": true
     }
   ],
   "_postman_variable_scope": "environment"

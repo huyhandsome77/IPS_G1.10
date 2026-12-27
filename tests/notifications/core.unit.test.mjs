@@ -12,7 +12,7 @@ const schema = require('../../src/modules/notifications/notification.schema.ts')
 const events = require('../../src/modules/notifications/notification.events.ts');
 const { notificationTemplate } = require('../../src/modules/notifications/notification.templates.ts');
 const { mapNotification } = require('../../src/modules/notifications/notification.mapper.ts');
-const { NOTIFICATION_EVENT_TYPES } = require('../../src/modules/notifications/notification.types.ts');
+const { APPROVED_NOTIFICATION_EVENTS, MAINTENANCE_NOTIFICATION_EVENTS, NOTIFICATION_EVENT_TYPES } = require('../../src/modules/notifications/notification.types.ts');
 const { fixture } = require('../allocation/fixture.cjs');
 const now = new Date('2026-12-19T08:00:00.000Z');
 const pending = { eventType: 'ALLOCATION_HANDOVER_PENDING', referenceType: 'ALLOCATION', headerId: 501n, actorId: 40n };
@@ -71,11 +71,17 @@ test('Event keys are deterministic, exact V1 and reject event/reference mismatch
   assert.throws(() => events.buildNotificationEventKey({ ...input, headerId: 25 }));
   assert.throws(() => schema.NotificationEmissionContextSchema.parse({ ...pending, recipientId: 123n }));
 });
-test('Exactly nine schema events and nine N-10 approved emissions retain immutable definitions and reject unknown events', () => {
-  assert.equal(NOTIFICATION_EVENT_TYPES.length, 9); assert.equal(events.PENDING_NOTIFICATION_EVENTS.length, 0);
-  for (const event of NOTIFICATION_EVENT_TYPES) {
+test('The nine N-10 events retain their emitters; Maintenance events use a separate emission path', () => {
+  assert.equal(APPROVED_NOTIFICATION_EVENTS.length, 9); assert.equal(events.PENDING_NOTIFICATION_EVENTS.length, 0);
+  assert.equal(MAINTENANCE_NOTIFICATION_EVENTS.length, 6);
+  assert.deepEqual(NOTIFICATION_EVENT_TYPES, [...APPROVED_NOTIFICATION_EVENTS, ...MAINTENANCE_NOTIFICATION_EVENTS]);
+  for (const event of APPROVED_NOTIFICATION_EVENTS) {
     assert.equal(events.approvedEventDefinition(event).approval, 'BUSINESS_APPROVED');
     assert.equal(typeof notificationTemplate(event).title, 'string');
+  }
+  for (const eventType of MAINTENANCE_NOTIFICATION_EVENTS) {
+    assert.throws(() => events.approvedEventDefinition(eventType), { code: 'NOTIFICATION_EVENT_NOT_APPROVED' });
+    assert.throws(() => schema.NotificationEmissionContextSchema.parse({ ...pending, eventType }));
   }
   for (const event of ['UNKNOWN', 'TRANSFER_RECONCILED', '__proto__']) {
     assert.throws(() => events.approvedEventDefinition(event), { code: 'NOTIFICATION_EVENT_NOT_APPROVED' });
