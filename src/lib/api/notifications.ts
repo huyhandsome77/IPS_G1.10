@@ -6,6 +6,10 @@
  */
 
 import { authorizedFetch, clearStoredAuthSession } from "@/lib/api/auth";
+import {
+  fetchMaintenancePeriods,
+  type MaintenancePeriodDto,
+} from "@/lib/api/maintenance";
 
 export type NotificationEventType =
   | "ALLOCATION_HANDOVER_PENDING"
@@ -16,12 +20,36 @@ export type NotificationEventType =
   | "TRANSFER_NOT_RECEIVED"
   | "RECOVERY_HANDOVER_PENDING"
   | "RECOVERY_RECEIVED"
-  | "RECOVERY_NOT_RECEIVED";
+  | "RECOVERY_NOT_RECEIVED"
+  | "MAINTENANCE_WORK_ASSIGNED"
+  | "MAINTENANCE_WORK_REASSIGNED"
+  | "MAINTENANCE_RESULT_FOLLOW_UP"
+  | "MAINTENANCE_WORK_COMPLETED"
+  | "MAINTENANCE_RESULT_DEFECT_FOUND"
+  | "MAINTENANCE_INSPECTION_DEFECT_FOUND";
 
 export type NotificationReferenceType =
   | "ALLOCATION"
   | "TRANSFER"
-  | "RECOVERY";
+  | "RECOVERY"
+  | "MAINTENANCE_WORK"
+  | "MAINTENANCE_RESULT"
+  | "MAINTENANCE_INSPECTION";
+
+export type MaintenanceDeadlineSeverity = "OVERDUE" | "DUE" | "UPCOMING";
+
+export interface MaintenanceDeadlineAlertItem {
+  key: string;
+  eventCode: "NT-BT-01" | "NT-BT-02" | "NT-BT-03";
+  severity: MaintenanceDeadlineSeverity;
+  title: string;
+  message: string;
+  dueDate: string;
+  href: string;
+  periodCode: string | null;
+  assetLabel: string;
+  isProjected: boolean;
+}
 
 export type NotificationReadStatus = "ALL" | "READ" | "UNREAD";
 
@@ -265,10 +293,45 @@ export function resolveNotificationHref(
     return null;
   }
 
+  if (item.referenceType === "MAINTENANCE_WORK") {
+    if (
+      item.eventType === "MAINTENANCE_WORK_ASSIGNED" ||
+      item.eventType === "MAINTENANCE_WORK_REASSIGNED" ||
+      item.eventType === "MAINTENANCE_WORK_COMPLETED"
+    ) {
+      return `/maintenance/works/${encodedId}`;
+    }
+    return null;
+  }
+
+  if (item.referenceType === "MAINTENANCE_RESULT") {
+    if (
+      item.eventType === "MAINTENANCE_RESULT_FOLLOW_UP" ||
+      item.eventType === "MAINTENANCE_RESULT_DEFECT_FOUND"
+    ) {
+      return `/maintenance/results/${encodedId}`;
+    }
+    return null;
+  }
+
+  if (item.referenceType === "MAINTENANCE_INSPECTION") {
+    if (item.eventType === "MAINTENANCE_INSPECTION_DEFECT_FOUND") {
+      return `/maintenance/inspections/${encodedId}`;
+    }
+    return null;
+  }
+
   return null;
 }
 
-export type NotificationIconKind = "handover" | "transfer" | "recovery" | "info";
+export type NotificationIconKind =
+  | "handover"
+  | "transfer"
+  | "recovery"
+  | "maintenance_work"
+  | "maintenance_alert"
+  | "maintenance_completed"
+  | "info";
 
 export function getNotificationIconKind(
   eventType: string
@@ -276,7 +339,122 @@ export function getNotificationIconKind(
   if (eventType.startsWith("ALLOCATION_")) return "handover";
   if (eventType.startsWith("TRANSFER_")) return "transfer";
   if (eventType.startsWith("RECOVERY_")) return "recovery";
+  if (eventType === "MAINTENANCE_WORK_COMPLETED") return "maintenance_completed";
+  if (
+    eventType === "MAINTENANCE_RESULT_FOLLOW_UP" ||
+    eventType === "MAINTENANCE_RESULT_DEFECT_FOUND" ||
+    eventType === "MAINTENANCE_INSPECTION_DEFECT_FOUND"
+  ) {
+    return "maintenance_alert";
+  }
+  if (eventType.startsWith("MAINTENANCE_")) return "maintenance_work";
   return "info";
+}
+
+function mapPeriodToDeadlineAlert(
+  period: MaintenancePeriodDto
+): MaintenanceDeadlineAlertItem | null {
+  if (
+    period.dueStatus !== "OVERDUE" &&
+    period.dueStatus !== "DUE" &&
+    period.dueStatus !== "UPCOMING"
+  ) {
+    return null;
+  }
+
+  const assetLabel = period.asset
+    ? `${period.asset.assetCode} - ${period.asset.assetName}`
+    : `Tài sản #${period.assetId}`;
+
+  const [y, m, d] = period.dueDate.split("-");
+  const formattedDue = y && m && d ? `${d}/${m}/${y}` : period.dueDate;
+
+  const eventCode =
+    period.dueStatus === "OVERDUE"
+      ? "NT-BT-03"
+      : period.dueStatus === "DUE"
+        ? "NT-BT-02"
+        : "NT-BT-01";
+
+  const title =
+    period.dueStatus === "OVERDUE"
+      ? "Quá hạn bảo trì"
+      : period.dueStatus === "DUE"
+        ? "Đến hạn bảo trì hôm nay"
+        : "Sắp đến hạn bảo trì";
+
+  const message = `${assetLabel} · Hạn kỳ #${period.sequenceNo}: ${formattedDue}${
+    period.periodCode ? ` (${period.periodCode})` : " (Kỳ dự kiến)"
+  }`;
+
+  const href =
+    !period.isProjected && period.id
+      ? `/maintenance/periods/${encodeURIComponent(period.id)}`
+      : `/maintenance/plans/${encodeURIComponent(period.planId)}`;
+
+  const key = period.id
+    ? `period:${period.id}:${period.dueStatus}`
+    : `proj:${period.logicalIdentity.planId}:${period.logicalIdentity.revisionNo}:${period.logicalIdentity.sequenceNo}:${period.dueStatus}`;
+
+  return {
+    key,
+    eventCode,
+    severity: period.dueStatus,
+    title,
+    message,
+    dueDate: period.dueDate,
+    href,
+    periodCode: period.periodCode,
+    assetLabel,
+    isProjected: period.isProjected,
+  };
+}
+
+/**
+ * Kết nối dữ liệu kỳ hạn từ Backend (GET /api/maintenance/periods) cho
+ * 3 nhóm cảnh báo NT-BT-01 (Sắp hạn), NT-BT-02 (Đến hạn), NT-BT-03 (Quá hạn),
+ * tự động chống trùng theo kỳ và sắp theo mức độ ưu tiên (Quá hạn -> Đến hạn -> Sắp hạn).
+ */
+export async function fetchMaintenanceDeadlineAlerts(
+  options: {
+    includeAsset?: boolean;
+    limitPerStatus?: number;
+    signal?: AbortSignal;
+  } = {}
+): Promise<MaintenanceDeadlineAlertItem[]> {
+  const limit = Math.min(20, Math.max(1, options.limitPerStatus ?? 5));
+  const include = options.includeAsset ? "asset" : undefined;
+
+  const [overdueRes, dueRes, upcomingRes] = await Promise.all([
+    fetchMaintenancePeriods(
+      { page: 1, limit, dueStatus: "OVERDUE", include },
+      options.signal
+    ),
+    fetchMaintenancePeriods(
+      { page: 1, limit, dueStatus: "DUE", include },
+      options.signal
+    ),
+    fetchMaintenancePeriods(
+      { page: 1, limit, dueStatus: "UPCOMING", include },
+      options.signal
+    ),
+  ]);
+
+  const seen = new Set<string>();
+  const alerts: MaintenanceDeadlineAlertItem[] = [];
+
+  for (const period of [
+    ...overdueRes.data,
+    ...dueRes.data,
+    ...upcomingRes.data,
+  ]) {
+    const mapped = mapPeriodToDeadlineAlert(period);
+    if (!mapped || seen.has(mapped.key)) continue;
+    seen.add(mapped.key);
+    alerts.push(mapped);
+  }
+
+  return alerts;
 }
 
 export function formatNotificationDateTime(dateString: string): string {

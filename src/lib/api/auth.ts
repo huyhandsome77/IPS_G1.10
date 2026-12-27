@@ -400,6 +400,18 @@ export function isRouteAllowed(
   ) {
     return permissions.includes("maintenance.plan.manage");
   }
+  if (pathname === "/maintenance/works/new") {
+    return hasAnyPermission(
+      ["maintenance.inspection.create", "maintenance.work.create"],
+      permissions
+    );
+  }
+  if (
+    pathname.startsWith("/maintenance/works/") &&
+    pathname.endsWith("/results/new")
+  ) {
+    return permissions.includes("maintenance.result.create");
+  }
   if (
     pathname === "/maintenance/plans" ||
     pathname.startsWith("/maintenance/plans/") ||
@@ -417,9 +429,12 @@ export function isRouteAllowed(
         "maintenance.read",
         "maintenance.plan.manage",
         "maintenance.progress.read",
+        "maintenance.work.read",
         "maintenance.inspection.create",
         "maintenance.work.create",
         "maintenance.work.assign",
+        "maintenance.work.cancel",
+        "maintenance.work.replace",
         "maintenance.work.execute",
         "maintenance.result.create",
       ],

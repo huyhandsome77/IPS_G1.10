@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeftRight,
+  CalendarClock,
   CheckCheck,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -14,11 +18,18 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Wrench,
 } from "lucide-react";
 
 import AssetLayout from "@/components/assets/AssetLayout";
 import {
+  getStoredAuthSession,
+  subscribeAuthSession,
+  type AuthSession,
+} from "@/lib/api/auth";
+import {
   emitNotificationsChanged,
+  fetchMaintenanceDeadlineAlerts,
   fetchNotifications,
   fetchUnreadNotificationCount,
   formatNotificationDateTime,
@@ -27,12 +38,14 @@ import {
   markNotificationReadApi,
   resolveNotificationHref,
   subscribeNotificationsChanged,
+  type MaintenanceDeadlineAlertItem,
   type NotificationDto,
   type NotificationPagination,
   type NotificationReadStatus,
 } from "@/lib/api/notifications";
 
 const PAGE_SIZE = 8;
+const getServerAuth = (): AuthSession | null => null;
 
 function NotificationIcon({ eventType }: { eventType: string }) {
   const props = { size: 20, strokeWidth: 1.8 };
@@ -45,13 +58,34 @@ function NotificationIcon({ eventType }: { eventType: string }) {
       return <ArrowLeftRight {...props} />;
     case "recovery":
       return <RotateCcw {...props} />;
+    case "maintenance_work":
+      return <Wrench {...props} />;
+    case "maintenance_alert":
+      return <AlertTriangle {...props} />;
+    case "maintenance_completed":
+      return <CheckCircle2 {...props} />;
     default:
       return <Info {...props} />;
   }
 }
 
+function getNotificationIconTone(eventType: string): string {
+  const kind = getNotificationIconKind(eventType);
+  if (kind === "maintenance_alert") return "bg-amber-100 text-amber-700";
+  if (kind === "maintenance_completed") return "bg-emerald-100 text-emerald-700";
+  return "bg-[#DBEAFE] text-[#2563EB]";
+}
+
 function NotificationsContent() {
   const router = useRouter();
+  const session = useSyncExternalStore(
+    subscribeAuthSession,
+    getStoredAuthSession,
+    getServerAuth
+  );
+  const perms = Array.isArray(session?.permissions) ? session.permissions : [];
+  const canReadMaintenance = perms.includes("maintenance.read");
+  const canReadAsset = perms.includes("asset.read");
 
   const [statusFilter, setStatusFilter] =
     useState<NotificationReadStatus>("ALL");
@@ -59,6 +93,9 @@ function NotificationsContent() {
   const [search, setSearch] = useState("");
 
   const [items, setItems] = useState<NotificationDto[]>([]);
+  const [deadlineAlerts, setDeadlineAlerts] = useState<
+    MaintenanceDeadlineAlertItem[]
+  >([]);
   const [pagination, setPagination] = useState<NotificationPagination>({
     page: 1,
     limit: PAGE_SIZE,
@@ -107,13 +144,21 @@ function NotificationsContent() {
                 signal: controller.signal,
               });
 
-        const [listRes, unread, allRes] = await Promise.all([
+        const [listRes, unread, allRes, alerts] = await Promise.all([
           listPromise,
           unreadPromise,
           totalAllPromise,
+          canReadMaintenance
+            ? fetchMaintenanceDeadlineAlerts({
+                includeAsset: canReadAsset,
+                limitPerStatus: 10,
+                signal: controller.signal,
+              }).catch(() => [])
+            : Promise.resolve([]),
         ]);
 
         if (!active) return;
+        setDeadlineAlerts(alerts);
 
         // Nếu đang ở trang vượt quá totalPages (vd: vừa đánh dấu đọc mục cuối trang UNREAD)
         if (
@@ -157,7 +202,7 @@ function NotificationsContent() {
       active = false;
       controller.abort();
     };
-  }, [page, statusFilter, refreshTick]);
+  }, [page, statusFilter, refreshTick, canReadMaintenance, canReadAsset]);
 
   // Lọc cục bộ trên trang hiện tại khi người dùng gõ từ khóa
   const visibleNotifications = useMemo(() => {
@@ -249,8 +294,8 @@ function NotificationsContent() {
           <h1 className="text-[28px] font-bold text-[#0F172A]">Thông báo</h1>
 
           <p className="mt-1 text-sm text-[#64748B]">
-            Theo dõi các thông báo nghiệp vụ phân bổ, bàn giao, điều chuyển và
-            thu hồi tài sản dành cho tài khoản của bạn.
+            Theo dõi các thông báo nghiệp vụ phân bổ, bàn giao, điều chuyển,
+            thu hồi và bảo trì thiết bị dành cho tài khoản của bạn.
           </p>
         </div>
 
@@ -276,6 +321,54 @@ function NotificationsContent() {
         >
           {actionError}
         </div>
+      )}
+
+      {deadlineAlerts.length > 0 && (
+        <section className="overflow-hidden rounded-xl border border-amber-200 bg-amber-50/50">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 px-5 py-3.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+              <CalendarClock size={18} />
+              Cảnh báo kỳ hạn bảo trì ({deadlineAlerts.length}) — Sắp hạn / Đến hạn / Quá hạn
+            </div>
+            <Link
+              href="/maintenance/periods"
+              className="text-xs font-semibold text-blue-600 hover:underline"
+            >
+              Mở màn hình kỳ hạn →
+            </Link>
+          </div>
+
+          <div className="divide-y divide-amber-100">
+            {deadlineAlerts.map((alert) => (
+              <button
+                key={alert.key}
+                type="button"
+                onClick={() => router.push(alert.href)}
+                className="flex w-full items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-amber-100/60"
+              >
+                <span
+                  className={`mt-0.5 inline-flex shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                    alert.severity === "OVERDUE"
+                      ? "bg-rose-100 text-rose-700"
+                      : alert.severity === "DUE"
+                        ? "bg-orange-100 text-orange-700"
+                        : "bg-amber-100 text-amber-800"
+                  }`}
+                >
+                  {alert.eventCode}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-slate-900">
+                    {alert.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-600">
+                    {alert.message}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
@@ -388,7 +481,11 @@ function NotificationsContent() {
                     isRead ? "bg-white" : "bg-[#EFF6FF]/70"
                   }`}
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#DBEAFE] text-[#2563EB]">
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${getNotificationIconTone(
+                      item.eventType
+                    )}`}
+                  >
                     <NotificationIcon eventType={item.eventType} />
                   </span>
 

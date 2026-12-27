@@ -120,9 +120,12 @@ const groups: MenuGroup[] = [
           "maintenance.read",
           "maintenance.plan.manage",
           "maintenance.progress.read",
+          "maintenance.work.read",
           "maintenance.inspection.create",
           "maintenance.work.create",
           "maintenance.work.assign",
+          "maintenance.work.cancel",
+          "maintenance.work.replace",
           "maintenance.work.execute",
           "maintenance.result.create",
         ],
@@ -471,7 +474,11 @@ function AssetLayoutContent({
                       ? "Ghi nhận kết quả bảo trì"
                       : pathname.startsWith("/maintenance/works/")
                         ? "Chi tiết công việc bảo trì"
-                        : "Quản lý bảo trì";
+                        : pathname.startsWith("/maintenance/results/")
+                          ? "Chi tiết kết quả bảo trì"
+                          : pathname.startsWith("/maintenance/inspections/")
+                            ? "Chi tiết kiểm tra tình trạng"
+                            : "Quản lý bảo trì";
 
   const pageName =
     pathname === "/permissions"

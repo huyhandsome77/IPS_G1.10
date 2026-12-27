@@ -243,7 +243,17 @@ function PeriodDetailScreen() {
 
             {period.currentWork ? (
               <div className="mt-3 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
-                <ReadField label="Mã công việc" value={period.currentWork.workCode} />
+                <ReadField
+                  label="Mã công việc"
+                  value={
+                    <Link
+                      href={`/maintenance/works/${encodeURIComponent(period.currentWork.id)}`}
+                      className="text-blue-600 hover:underline"
+                    >
+                      {period.currentWork.workCode}
+                    </Link>
+                  }
+                />
                 <ReadField
                   label="Trạng thái"
                   value={renderWorkStatusBadge(period.currentWork.status)}

@@ -25,7 +25,7 @@ import {
 
 import { fetchAssetDetailById } from "@/lib/api/assets";
 import {
-  formatMaintenanceApiError,
+  formatWorkResultError,
   type MaintenanceAssetDueStatus,
   type MaintenanceAssetProjectionDto,
 } from "@/lib/api/maintenance";
@@ -438,7 +438,7 @@ export function LoadingPanel({
 }
 
 export function errorText(error: unknown) {
-  return formatMaintenanceApiError(error);
+  return formatWorkResultError(error);
 }
 
 export function formatMaintenanceDateTime(value?: string | null): string {

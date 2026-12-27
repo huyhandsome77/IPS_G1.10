@@ -2,6 +2,7 @@
 
 import {
   Suspense,
+  useEffect,
   useRef,
   useState,
   type FormEvent,
@@ -9,401 +10,285 @@ import {
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
 
 import AssetLayout from "@/components/assets/AssetLayout";
 import DateTimePicker from "@/components/DateTimePicker";
 
+import { fetchAssetsList } from "@/lib/api/assets";
 import {
-  formatMaintenanceDate,
+  createConditionWorkApi,
+  createMaintenanceInspectionApi,
+  fetchMaintenanceAssets,
+  generateMaintenanceRequestKey,
+  toApiChecklist,
+  type MaintenanceInspectionFinding,
+} from "@/lib/api/maintenance";
+import { emitNotificationsChanged } from "@/lib/api/notifications";
+
+import {
   type MaintenanceChecklistItem,
 } from "@/components/maintenance/demoData";
 
-import {
-  maintenanceToday,
-  maintenanceCatalogAssets,
-  findMaintenanceAsset,
-  createConditionWork,
-  recordMaintenanceInspection,
-  validateChecklist,
-  type InspectionFinding,
-} from "@/components/maintenance/maintenanceCatalog";
-
-import {
-  maintenancePreviewEnabled,
-} from "@/components/maintenance/previewStore";
+import { maintenanceToday } from "@/components/maintenance/maintenanceCatalog";
 
 import {
   card,
+  input,
   primary,
   secondary,
   useAccess,
   Header,
-  PreviewPanel,
+  Field,
   ReadField,
-  AssetInformation,
+  RealAssetSelect,
+  RealAssetInformation,
   ErrorMessage,
   SuccessMessage,
   errorText,
+  type RealAssetOption,
 } from "@/components/maintenance/MaintenanceCommon";
 
-import {
-  ChecklistEditor,
-} from "@/components/maintenance/ChecklistEditor";
+import { ChecklistEditor } from "@/components/maintenance/ChecklistEditor";
 
-type FieldErrors = {
-  assetId?: string;
-  observedAt?: string;
-  observation?: string;
-  finding?: string;
-  dueDate?: string;
-  checklist?: string;
-};
+type FieldErrors = Partial<
+  Record<
+    "assetId" | "observedAt" | "observation" | "finding" | "dueDate" | "reason" | "checklist",
+    string
+  >
+>;
 
-const baseInput =
-  "w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition-colors disabled:bg-slate-100";
-
-function getInputClass(error?: string) {
-  return `${baseInput} ${
-    error
-      ? "border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-      : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-  }`;
-}
-
-function RequiredMark() {
-  return (
-    <span className="ml-1 text-red-500">
-      *
-    </span>
-  );
-}
-
-function FieldError({
-  id,
-  message,
-}: {
-  id: string;
-  message?: string;
-}) {
-  if (!message) {
-    return null;
-  }
-
-  return (
-    <p
-      id={id}
-      role="alert"
-      className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-red-600"
-    >
-      <AlertCircle
-        size={14}
-        className="mt-0.5 shrink-0"
-      />
-
-      <span>{message}</span>
-    </p>
-  );
-}
-
-function localDateTime() {
-  const parts = new Intl.DateTimeFormat(
-    "en-GB",
-    {
-      timeZone: "Asia/Ho_Chi_Minh",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }
-  ).formatToParts(new Date());
+function getVietnamDateTimeInput() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
 
   const get = (type: string) =>
-    parts.find(
-      (part) => part.type === type
-    )?.value || "";
+    parts.find((part) => part.type === type)?.value || "00";
 
-  return `${get("year")}-${get("month")}-${get(
-    "day"
-  )}T${get("hour")}:${get("minute")}`;
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
-function ConditionWorkScreen() {
-  const router = useRouter();
+function getFieldClass(hasError: boolean) {
+  return hasError
+    ? `${input} !border-red-500 focus:!border-red-500 focus:!ring-red-100`
+    : input;
+}
 
+function CreateConditionWorkScreen() {
+  const router = useRouter();
   const access = useAccess();
 
-  const formRef =
-    useRef<HTMLFormElement>(null);
+  const canCreateInspection = access.hasPermission("maintenance.inspection.create");
+  const canCreateWork = access.hasPermission("maintenance.work.create");
+  const canReadMaintenance = access.hasPermission("maintenance.read");
+  const canReadAsset = access.hasPermission("asset.read");
+  const canReadWorks = access.hasPermission("maintenance.work.read");
 
-  const submittingRef = useRef(false);
+  const [assetId, setAssetId] = useState("");
+  const [observedAt, setObservedAt] = useState(getVietnamDateTimeInput);
+  const [observation, setObservation] = useState("");
+  const [finding, setFinding] = useState<MaintenanceInspectionFinding>("MAINTENANCE_NEEDED");
+  const [dueDate, setDueDate] = useState(maintenanceToday);
+  const [reason, setReason] = useState("");
+  const [checklist, setChecklist] = useState<MaintenanceChecklistItem[]>([]);
 
-  const [assetId, setAssetId] =
-    useState("");
-
-  const [observedAt, setObservedAt] =
-    useState(localDateTime);
-
-  const [observation, setObservation] =
-    useState("");
-
-  const [finding, setFinding] =
-    useState<InspectionFinding>(
-      "MAINTENANCE_NEEDED"
-    );
-
-  const [dueDate, setDueDate] =
-    useState(maintenanceToday);
-
-  const [checklist, setChecklist] =
-    useState<MaintenanceChecklistItem[]>([]);
-
-  const [
-    hasAttemptedSubmit,
-    setHasAttemptedSubmit,
-  ] = useState(false);
-
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [createdInspectionId, setCreatedInspectionId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
   const [submitNowMs, setSubmitNowMs] = useState<number | null>(null);
 
-  const [error, setError] =
-    useState("");
+  // Giữ khóa idempotency ổn định cho cùng payload khi retry lỗi mạng
+  const inspectionKeyRef = useRef<string>(generateMaintenanceRequestKey("insp"));
+  const workKeyRef = useRef<string>(generateMaintenanceRequestKey("cwork"));
 
-  const [success, setSuccess] =
-    useState("");
+  const shouldLoadAssets =
+    access.isAuthenticated && canCreateInspection && (canReadMaintenance || canReadAsset);
+  const assetsKey = `${canReadMaintenance}:${canReadAsset}`;
+  const [assetsState, setAssetsState] = useState<{
+    key: string;
+    options: RealAssetOption[];
+    error: string;
+  }>({ key: "", options: [], error: "" });
 
-  const [saving, setSaving] =
-    useState(false);
+  const loadingAssets = shouldLoadAssets && assetsState.key !== assetsKey;
+  const assetOptions = assetsState.key === assetsKey ? assetsState.options : [];
+  const assetsLoadError = assetsState.key === assetsKey ? assetsState.error : "";
 
-  const [saved, setSaved] =
-    useState(false);
+  useEffect(() => {
+    if (!shouldLoadAssets) return;
 
-  const needsMaintenance =
-    finding === "MAINTENANCE_NEEDED";
+    const controller = new AbortController();
+    let active = true;
 
+    async function loadAssets() {
+      try {
+        if (canReadAsset) {
+          const assets = await fetchAssetsList();
+          if (!active) return;
+          setAssetsState({
+            key: assetsKey,
+            options: assets
+              .filter((asset) => asset.lifecycle_status !== "RETIRED")
+              .map((asset) => ({
+                id: asset.id,
+                code: asset.asset_code,
+                name: asset.asset_name,
+              })),
+            error: "",
+          });
+        } else if (canReadMaintenance) {
+          const res = await fetchMaintenanceAssets(
+            { page: 1, limit: 100 },
+            controller.signal
+          );
+          if (!active) return;
+          setAssetsState({
+            key: assetsKey,
+            options: res.data.map((row) => ({
+              id: row.assetId,
+              code: row.asset?.assetCode || `TS-${row.assetId}`,
+              name: row.asset?.assetName || `Tài sản #${row.assetId}`,
+            })),
+            error: "",
+          });
+        }
+      } catch (caughtError) {
+        if (!active || controller.signal.aborted) return;
+        setAssetsState({
+          key: assetsKey,
+          options: [],
+          error: errorText(caughtError),
+        });
+      }
+    }
+
+    void loadAssets();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [shouldLoadAssets, assetsKey, canReadAsset, canReadMaintenance]);
+
+  const needsMaintenance = finding === "MAINTENANCE_NEEDED";
   const allowed =
-    access.can("maintenance.inspection.create") &&
-    (
-      !needsMaintenance ||
-      access.can("maintenance.work.create")
-    );
+    canCreateInspection && (!needsMaintenance || canCreateWork);
 
-  const disabled =
-    saved || saving;
+  function resetKeysOnEdit() {
+    inspectionKeyRef.current = generateMaintenanceRequestKey("insp");
+    workKeyRef.current = generateMaintenanceRequestKey("cwork");
+    setError("");
+    setSuccess("");
+    setCreatedInspectionId(null);
+  }
 
   function validate(referenceNowMs: number | null): FieldErrors {
     const errors: FieldErrors = {};
 
     if (!assetId) {
-      errors.assetId =
-        "Vui lòng chọn tài sản cần kiểm tra.";
-    } else if (!findMaintenanceAsset(assetId)) {
-      errors.assetId =
-        "Tài sản được chọn không hợp lệ.";
+      errors.assetId = "Vui lòng chọn tài sản cần kiểm tra.";
     }
 
     if (!observedAt) {
-      errors.observedAt =
-        "Vui lòng chọn thời điểm kiểm tra.";
+      errors.observedAt = "Vui lòng chọn thời điểm kiểm tra.";
     } else {
-      const inspectionTime = new Date(
-        `${observedAt}+07:00`
-      );
-
-      const time = inspectionTime.getTime();
-
+      const time = Date.parse(`${observedAt}:00+07:00`);
       if (!Number.isFinite(time)) {
-        errors.observedAt =
-          "Thời điểm kiểm tra không hợp lệ.";
-      } else if (
-        referenceNowMs !== null &&
-        time > referenceNowMs
-      ) {
-        errors.observedAt =
-          "Thời điểm kiểm tra không được nằm trong tương lai.";
+        errors.observedAt = "Thời điểm kiểm tra không hợp lệ.";
+      } else if (referenceNowMs !== null && time > referenceNowMs) {
+        errors.observedAt = "Thời điểm kiểm tra không được nằm trong tương lai.";
       }
     }
 
     if (!observation.trim()) {
-      errors.observation =
-        "Vui lòng nhập nội dung kiểm tra.";
-    }
-
-    if (
-      finding !== "MAINTENANCE_NEEDED" &&
-      finding !== "REPAIR_NEEDED" &&
-      finding !== "NO_ACTION"
-    ) {
-      errors.finding =
-        "Vui lòng chọn kết luận kiểm tra hợp lệ.";
+      errors.observation = "Vui lòng nhập nội dung quan sát / kiểm tra.";
     }
 
     if (needsMaintenance) {
       if (!dueDate) {
-        errors.dueDate =
-          "Vui lòng chọn hạn hoàn thành.";
-      } else {
-        const date = new Date(
-          `${dueDate}T00:00:00+07:00`
-        );
-
-        if (!Number.isFinite(date.getTime())) {
-          errors.dueDate =
-            "Hạn hoàn thành không hợp lệ.";
-        } else if (dueDate < maintenanceToday()) {
-          errors.dueDate =
-            "Hạn hoàn thành không được trước ngày hiện tại.";
-        }
+        errors.dueDate = "Vui lòng chọn hạn hoàn thành công việc.";
       }
-
+      if (!reason.trim()) {
+        errors.reason = "Vui lòng nhập lý do tạo công việc phát sinh.";
+      }
       if (checklist.length === 0) {
-        errors.checklist =
-          "Vui lòng thêm ít nhất một hạng mục bảo trì.";
-      } else {
-        try {
-          validateChecklist(checklist);
-        } catch (error) {
-          errors.checklist = errorText(error);
-        }
+        errors.checklist = "Vui lòng thêm ít nhất một hạng mục bảo trì.";
+      } else if (checklist.some((item) => !item.name.trim())) {
+        errors.checklist = "Nội dung hạng mục bảo trì không được để trống.";
       }
     }
 
     return errors;
   }
 
-  const fieldErrors =
-    hasAttemptedSubmit && !saved
-      ? validate(submitNowMs)
-      : {};
+  const fieldErrors = hasAttemptedSubmit ? validate(submitNowMs) : {};
 
-  const fieldErrorCount =
-    Object.keys(fieldErrors).length;
-
-  function focusFirstError() {
-    requestAnimationFrame(() => {
-      const firstInvalid =
-        formRef.current?.querySelector<HTMLElement>(
-          '[aria-invalid="true"]'
-        );
-
-      if (!firstInvalid) {
-        return;
-      }
-
-      firstInvalid.scrollIntoView({
-        behavior: window.matchMedia(
-          "(prefers-reduced-motion: reduce)"
-        ).matches
-          ? "auto"
-          : "smooth",
-        block: "center",
-        inline: "nearest",
-      });
-
-      firstInvalid.focus({
-        preventScroll: true,
-      });
-    });
-  }
-
-  async function submit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!allowed || saving) return;
 
-    if (
-      !allowed ||
-      saving ||
-      saved ||
-      submittingRef.current
-    ) {
-      return;
-    }
-
-    setError("");
-    setSuccess("");
     const nowMs = Date.now();
     setSubmitNowMs(nowMs);
     setHasAttemptedSubmit(true);
+    setError("");
+    setSuccess("");
 
-    const validationErrors = validate(nowMs);
-
-    if (
-      Object.keys(validationErrors).length > 0
-    ) {
-      focusFirstError();
-
-      return;
-    }
-
-    submittingRef.current = true;
+    const errors = validate(nowMs);
+    if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
-
-    let completed = false;
-
     try {
-      const inspection = {
+      const observedIso = `${observedAt.length === 16 ? `${observedAt}:00` : observedAt}+07:00`;
+
+      const inspection = await createMaintenanceInspectionApi({
         assetId,
-
-        observedAt: new Date(
-          `${observedAt}+07:00`
-        ).toISOString(),
-
+        observedAt: observedIso,
         observation: observation.trim(),
-
         finding,
-      };
+        requestKey: inspectionKeyRef.current,
+      });
 
-      if (needsMaintenance) {
-        const work = await createConditionWork(
-          {
-            inspection,
+      if (finding === "MAINTENANCE_NEEDED") {
+        const work = await createConditionWorkApi({
+          inspectionId: inspection.id,
+          dueDate,
+          checklist: toApiChecklist(checklist),
+          reason: reason.trim(),
+          requestKey: workKeyRef.current,
+        });
 
-            dueDate,
+        if (canReadWorks) {
+          router.replace(`/maintenance/works/${encodeURIComponent(work.id)}`);
+        } else {
+          setCreatedInspectionId(inspection.id);
+          setSuccess(
+            `Đã ghi nhận kiểm tra #${inspection.id} và tạo công việc phát sinh ${work.workCode}.`
+          );
+        }
+        return;
+      }
 
-            checklist: checklist.map((item) => ({
-              ...item,
-
-              name: item.name.trim(),
-            })),
-          },
-          access.actor
-        );
-
-        completed = true;
-
-        setSaved(true);
-
-        router.push(
-          `/maintenance/works/${encodeURIComponent(
-            work.id
-          )}`
+      if (finding === "REPAIR_NEEDED") {
+        emitNotificationsChanged();
+        setCreatedInspectionId(inspection.id);
+        setSuccess(
+          "Đã ghi nhận phát hiện hư hỏng (chờ tiếp nhận sửa chữa FR-07). Không tự tạo công việc bảo trì."
         );
       } else {
-        await recordMaintenanceInspection(
-          inspection,
-          access.actor
-        );
-
-        completed = true;
-
-        setSaved(true);
-
-        setSuccess(
-          finding === "REPAIR_NEEDED"
-            ? "Đã lưu phát hiện cần sửa chữa. Chưa tạo phiếu sửa chữa vì chưa tích hợp FR-07."
-            : "Đã ghi nhận kết quả kiểm tra. Không phát sinh công việc bảo trì."
-        );
+        setCreatedInspectionId(inspection.id);
+        setSuccess("Đã ghi nhận kết quả kiểm tra tình trạng (không cần xử lý thêm).");
       }
-    } catch (error) {
-      setError(errorText(error));
+    } catch (caughtError) {
+      setError(errorText(caughtError));
     } finally {
-      if (!completed) {
-        submittingRef.current = false;
-      }
-
       setSaving(false);
     }
   }
@@ -411,360 +296,234 @@ function ConditionWorkScreen() {
   return (
     <div className="space-y-5 pb-8">
       <Header
-        title="Tạo công việc bảo trì phát sinh"
-        description="Ghi nhận tình trạng thiết bị và tạo công việc bảo trì từ nhu cầu thực tế"
+        title="Kiểm tra tình trạng & Tạo việc phát sinh"
+        description="Ghi nhận quan sát thực tế tại hiện trường (POST /inspections) và tạo công việc bảo trì phát sinh (POST /works)"
         back="/maintenance"
       />
 
-      <PreviewPanel access={access} />
+      {!allowed && (
+        <ErrorMessage
+          message={
+            !canCreateInspection
+              ? "Tài khoản hiện tại không có quyền maintenance.inspection.create."
+              : "Tài khoản cần có thêm quyền maintenance.work.create để tạo công việc bảo trì phát sinh."
+          }
+        />
+      )}
 
-      <form
-        ref={formRef}
-        onSubmit={submit}
-        className="space-y-5"
-        noValidate
-      >
-        <section className={`${card} space-y-5`}>
-          <h2 className="font-semibold text-slate-900">
-            Thông tin tài sản và kiểm tra
-          </h2>
+      {assetsLoadError && (
+        <ErrorMessage message={`Không thể tải danh sách tài sản: ${assetsLoadError}`} />
+      )}
 
-          <div className="grid gap-5 md:grid-cols-2">
-            <div>
-              <label
-                htmlFor="asset-id"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                Tài sản cần kiểm tra
-                <RequiredMark />
-              </label>
+      <SuccessMessage message={success} />
 
-              <select
-                id="asset-id"
-                className={getInputClass(
-                  fieldErrors.assetId
-                )}
+      {createdInspectionId && canReadWorks && (
+        <div>
+          <Link
+            href={`/maintenance/inspections/${encodeURIComponent(createdInspectionId)}`}
+            className={secondary}
+          >
+            Xem chi tiết bản ghi kiểm tra #{createdInspectionId}
+          </Link>
+        </div>
+      )}
+
+      <form noValidate onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+          <section className={`${card} space-y-5`}>
+            <h2 className="font-semibold text-slate-900">
+              1. Thông tin kiểm tra tình trạng
+            </h2>
+
+            <Field label="Tài sản kiểm tra" required>
+              <RealAssetSelect
                 value={assetId}
-                required
-                disabled={disabled}
-                aria-invalid={Boolean(
-                  fieldErrors.assetId
-                )}
-                aria-describedby={
-                  fieldErrors.assetId
-                    ? "asset-id-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setAssetId(event.target.value);
+                options={assetOptions}
+                loading={loadingAssets}
+                disabled={!canCreateInspection || saving}
+                onChange={(val) => {
+                  setAssetId(val);
+                  resetKeysOnEdit();
+                }}
+              />
+              {fieldErrors.assetId && (
+                <p role="alert" className="text-xs font-medium text-red-600">
+                  {fieldErrors.assetId}
+                </p>
+              )}
+            </Field>
 
-                  setError("");
+            {assetId && (
+              <RealAssetInformation
+                assetId={assetId}
+                canReadAsset={canReadAsset}
+              />
+            )}
+
+            <Field label="Thời điểm quan sát (UTC+7)" required>
+              <DateTimePicker
+                id="inspection-observed-at"
+                value={observedAt}
+                onChange={(val) => {
+                  setObservedAt(val);
+                  resetKeysOnEdit();
+                }}
+                disabled={!canCreateInspection || saving}
+                error={fieldErrors.observedAt}
+              />
+            </Field>
+
+            <Field label="Nội dung quan sát thực tế" required>
+              <textarea
+                rows={4}
+                maxLength={10000}
+                className={getFieldClass(Boolean(fieldErrors.observation))}
+                value={observation}
+                disabled={!canCreateInspection || saving}
+                placeholder="Mô tả dấu hiệu, hiện tượng quan sát được..."
+                onChange={(event) => {
+                  setObservation(event.target.value);
+                  resetKeysOnEdit();
+                }}
+              />
+              {fieldErrors.observation && (
+                <p role="alert" className="text-xs font-medium text-red-600">
+                  {fieldErrors.observation}
+                </p>
+              )}
+            </Field>
+
+            <Field label="Kết luận kiểm tra" required>
+              <select
+                className={input}
+                value={finding}
+                disabled={!canCreateInspection || saving}
+                onChange={(event) => {
+                  setFinding(event.target.value as MaintenanceInspectionFinding);
+                  resetKeysOnEdit();
                 }}
               >
-                <option value="">
-                  Chọn tài sản...
+                <option value="MAINTENANCE_NEEDED">
+                  Cần bảo dưỡng / tạo công việc bảo trì phát sinh (MAINTENANCE_NEEDED)
                 </option>
-
-                {maintenancePreviewEnabled &&
-                  maintenanceCatalogAssets.map((asset) => (
-                    <option
-                      key={asset.id}
-                      value={asset.id}
-                    >
-                      {asset.code} - {asset.name}
-                    </option>
-                  ))}
+                <option value="REPAIR_NEEDED">
+                  Phát hiện hư hỏng — chuyển quy trình sửa chữa FR-07 (REPAIR_NEEDED)
+                </option>
+                <option value="NO_ACTION">
+                  Bình thường — chỉ lưu lịch sử kiểm tra (NO_ACTION)
+                </option>
               </select>
+            </Field>
 
-              <FieldError
-                id="asset-id-error"
-                message={fieldErrors.assetId}
-              />
-            </div>
+            <ReadField label="Người ghi nhận" value={access.actor} />
+          </section>
 
-            <ReadField
-              label="Ngày tạo"
-              value={formatMaintenanceDate(
-                maintenanceToday()
-              )}
-            />
+          {needsMaintenance ? (
+            <div className="space-y-5">
+              <section className={`${card} space-y-4`}>
+                <h2 className="font-semibold text-slate-900">
+                  2. Thông tin công việc bảo trì phát sinh
+                </h2>
 
-            <ReadField
-              label="Người tạo"
-              value={access.actor}
-            />
-
-            <div>
-              <label
-                htmlFor="observed-at"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                Thời điểm kiểm tra
-                <RequiredMark />
-              </label>
-
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
+                <Field label="Hạn hoàn thành công việc" required>
                   <DateTimePicker
-                    id="observed-at"
-                    value={observedAt}
-                    disabled={disabled}
-                    error={fieldErrors.observedAt}
-                    dateOnly={false}
-                    clearable={false}
-                    onChange={(value) => {
-                      setObservedAt(value);
+                    id="condition-work-due-date"
+                    value={dueDate}
+                    onChange={(val) => {
+                      setDueDate(val);
+                      resetKeysOnEdit();
+                    }}
+                    disabled={!allowed || saving}
+                    error={fieldErrors.dueDate}
+                    dateOnly
+                    clearable
+                  />
+                </Field>
 
-                      setError("");
+                <Field label="Lý do tạo công việc phát sinh" required>
+                  <textarea
+                    rows={3}
+                    maxLength={2000}
+                    className={getFieldClass(Boolean(fieldErrors.reason))}
+                    value={reason}
+                    disabled={!allowed || saving}
+                    placeholder="VD: Vệ sinh ống kính camera bị mờ do bụi..."
+                    onChange={(event) => {
+                      setReason(event.target.value);
+                      resetKeysOnEdit();
                     }}
                   />
-                </div>
+                  {fieldErrors.reason && (
+                    <p role="alert" className="text-xs font-medium text-red-600">
+                      {fieldErrors.reason}
+                    </p>
+                  )}
+                </Field>
+              </section>
 
-                <button
-                  type="button"
-                  className={`${secondary} h-10 shrink-0`}
-                  disabled={disabled}
-                  onClick={() => {
-                    setObservedAt(
-                      localDateTime()
-                    );
-
-                    setError("");
-                  }}
-                >
-                  Hiện tại
-                </button>
-              </div>
-
-              <p
-                id="observed-at-hint"
-                className="mt-1.5 text-xs text-slate-500"
-              >
-                Giờ Việt Nam (UTC+7)
-              </p>
-            </div>
-          </div>
-
-          <AssetInformation assetId={assetId} />
-
-          <div>
-            <label
-              htmlFor="observation"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
-              Nội dung kiểm tra
-              <RequiredMark />
-            </label>
-
-            <textarea
-              id="observation"
-              className={`${getInputClass(
-                fieldErrors.observation
-              )} resize-y`}
-              rows={4}
-              required
-              disabled={disabled}
-              value={observation}
-              aria-invalid={Boolean(
-                fieldErrors.observation
-              )}
-              aria-describedby={
-                fieldErrors.observation
-                  ? "observation-error"
-                  : undefined
-              }
-              onChange={(event) => {
-                setObservation(event.target.value);
-
-                setError("");
-              }}
-              placeholder="Mô tả tình trạng thiết bị, lý do cần bảo trì..."
-            />
-
-            <FieldError
-              id="observation-error"
-              message={fieldErrors.observation}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="inspection-finding"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
-              Kết luận kiểm tra
-              <RequiredMark />
-            </label>
-
-            <select
-              id="inspection-finding"
-              className={getInputClass(
-                fieldErrors.finding
-              )}
-              value={finding}
-              required
-              disabled={disabled}
-              aria-invalid={Boolean(
-                fieldErrors.finding
-              )}
-              aria-describedby={
-                fieldErrors.finding
-                  ? "inspection-finding-error"
-                  : undefined
-              }
-              onChange={(event) => {
-                setFinding(
-                  event.target.value as InspectionFinding
-                );
-
-                setError("");
-              }}
-            >
-              <option value="MAINTENANCE_NEEDED">
-                Cần bảo trì
-              </option>
-
-              <option value="REPAIR_NEEDED">
-                Phát hiện hư hỏng, cần sửa chữa
-              </option>
-
-              <option value="NO_ACTION">
-                Không cần xử lý
-              </option>
-            </select>
-
-            <FieldError
-              id="inspection-finding-error"
-              message={fieldErrors.finding}
-            />
-          </div>
-
-          {needsMaintenance && (
-            <div className="grid gap-5 md:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="due-date"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Hạn hoàn thành
-                  <RequiredMark />
-                </label>
-
-                <DateTimePicker
-                  id="due-date"
-                  value={dueDate}
-                  disabled={disabled}
-                  error={fieldErrors.dueDate}
-                  dateOnly
-                  clearable={false}
-                  minDate={maintenanceToday()}
-                  onChange={(value) => {
-                    setDueDate(value);
-
-                    setError("");
+              <div className="space-y-1">
+                <ChecklistEditor
+                  items={checklist}
+                  disabled={!allowed || saving}
+                  onChange={(items) => {
+                    setChecklist(items);
+                    resetKeysOnEdit();
                   }}
                 />
+                {fieldErrors.checklist && (
+                  <p role="alert" className="text-xs font-medium text-red-600">
+                    {fieldErrors.checklist}
+                  </p>
+                )}
               </div>
-
-              <ReadField
-                label="Trạng thái sau khi tạo"
-                value="Chưa phân công"
-              />
             </div>
+          ) : (
+            <section className={`${card} space-y-3`}>
+              <h2 className="font-semibold text-slate-900">
+                {finding === "REPAIR_NEEDED"
+                  ? "Chuyển phát hiện sang sửa chữa (FR-07)"
+                  : "Chỉ lưu bản ghi kiểm tra"}
+              </h2>
+              <p className="text-sm leading-6 text-slate-600">
+                {finding === "REPAIR_NEEDED"
+                  ? "Hệ thống sẽ lưu phát hiện hư hỏng với trạng thái chờ tiếp nhận sửa chữa (repairHandoffStatus = UNAVAILABLE), phát thông báo NT-BT-08 khi bật cấu hình, và không tự tạo công việc bảo trì."
+                  : "Hệ thống sẽ chỉ lưu bản ghi kiểm tra tình trạng mà không tạo công việc bảo trì phát sinh."}
+              </p>
+            </section>
           )}
-
-          {finding === "REPAIR_NEEDED" && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              Phát hiện hư hỏng được ghi nhận để chuyển
-              xử lý sửa chữa, không tạo công việc bảo trì.
-            </div>
-          )}
-
-          {finding === "NO_ACTION" && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-              Chỉ lưu kết quả kiểm tra tình trạng thiết bị.
-              Không phát sinh công việc bảo trì.
-            </div>
-          )}
-        </section>
-
-        {needsMaintenance && (
-          <ChecklistEditor
-            items={checklist}
-            onChange={(items) => {
-              setChecklist(items);
-
-              setError("");
-            }}
-            disabled={disabled}
-            validationError={fieldErrors.checklist}
-          />
-        )}
+        </div>
 
         <ErrorMessage message={error} />
 
-        <SuccessMessage message={success} />
+        <div className="flex justify-end gap-3">
+          <Link href="/maintenance" className={secondary}>
+            Hủy
+          </Link>
 
-        {!allowed && (
-          <p className="text-right text-sm text-slate-500">
-            Không có quyền thực hiện hoặc chưa kết nối API.
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div aria-live="polite">
-            {fieldErrorCount > 0 && !saved && (
-              <p className="flex items-start gap-2 text-sm text-red-600">
-                <AlertCircle
-                  size={16}
-                  className="mt-0.5 shrink-0"
-                />
-
-                Vui lòng kiểm tra{" "}
-                {fieldErrorCount} mục chưa hợp lệ.
-              </p>
-            )}
-          </div>
-
-          <div className="ml-auto flex flex-wrap justify-end gap-3">
-            <Link
-              href="/maintenance"
-              className={secondary}
-            >
-              {saved ? "Về danh sách" : "Hủy"}
-            </Link>
-
-            {!saved && (
-              <button
-                type="submit"
-                className={primary}
-                disabled={!allowed || saving}
-              >
-                {saving
-                  ? "Đang lưu..."
-                  : needsMaintenance
-                    ? "Tạo công việc"
-                    : "Lưu kết quả kiểm tra"}
-              </button>
-            )}
-          </div>
+          <button type="submit" className={primary} disabled={!allowed || saving}>
+            {saving
+              ? "Đang lưu..."
+              : needsMaintenance
+                ? "Lưu kiểm tra & Tạo công việc"
+                : "Lưu bản ghi kiểm tra"}
+          </button>
         </div>
       </form>
     </div>
   );
 }
 
-export default function CreateMaintenanceWorkPage() {
+export default function NewConditionWorkPage() {
   return (
     <Suspense
       fallback={
         <div className="p-6 text-center text-sm text-slate-500">
-          Đang tải biểu mẫu...
+          Đang tải biểu mẫu kiểm tra tình trạng...
         </div>
       }
     >
       <AssetLayout>
-        <ConditionWorkScreen />
+        <CreateConditionWorkScreen />
       </AssetLayout>
     </Suspense>
   );
