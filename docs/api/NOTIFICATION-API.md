@@ -4,6 +4,8 @@ Backend contract N-08; bốn REST API triển khai STEP 04, ba ALLOCATION events
 
 Bàn giao STEP 08: [event/authorization matrix](NOTIFICATION-EVENT-AUTHORIZATION-MATRIX.md), [deployment runbook](NOTIFICATION-DEPLOYMENT.md), [test coverage và giới hạn](NOTIFICATION-TEST-COVERAGE.md), [final review](../reports/SPRINT-5-NOTIFICATION-FINAL-REVIEW.md). Local Backend được đề xuất **NOTIFICATION_BACKEND_COMPLETE_READY_FOR_HANDOVER**; FE integration và production deployment chưa được nghiệm thu, SEC-03/DEP-01/DB-03 vẫn BLOCKED.
 
+Stage 14 hỗ trợ NT-BT-04–07. Stage 15 thêm NT-BT-08 giai đoạn ghi nhận phát hiện, dùng `MAINTENANCE_RESULT` hoặc `MAINTENANCE_INSPECTION`. Chỉ NVQLTS có quyền đọc và đúng phạm vi nhận được thông báo sau khi nguồn commit. Mở thông báo qua API đích để kiểm tra quyền hiện tại. Giai đoạn thông báo tiếp nhận đang chờ ACK của FR-07. Inbox tiếp tục dùng cùng DTO, với vocabulary event/reference mở rộng và writer opt-in local. [Ma trận và cách kiểm thử Maintenance](MAINTENANCE-WORK-RESULT-API.md#7-notification-cho-work-và-result).
+
 ## Xác thực và cách ly
 
 Gửi `Authorization: Bearer <access_token>` cho cả bốn endpoint. Dùng resolver hiện hành: official SDK xác minh token/expiry, kiểm tra tài khoản provider/ban và ánh xạ `users.authUserId`, yêu cầu tài khoản nội bộ active. Không dùng userId/recipientId/query/body/header tùy biến để chọn inbox. ADMIN chỉ xem/sửa inbox của mình, không business permission Notification mới.
@@ -141,7 +143,7 @@ Vary có thể có thêm các token của Next; merge thay vì overwrite. HTTP 4
 | TRANSFER_HANDOVER_PENDING / RECEIVED / NOT_RECEIVED | TRANSFER | BUSINESS_APPROVED / IMPLEMENTED / VERIFIED_LOCALLY: deliver DRAFT → PENDING/null; receipt → COMPLETED/RECEIVED hoặc PENDING/NOT_RECEIVED |
 | RECOVERY_HANDOVER_PENDING / RECEIVED / NOT_RECEIVED | RECOVERY | BUSINESS_APPROVED / IMPLEMENTED / VERIFIED_LOCALLY: deliver DRAFT → PENDING/null; receipt → COMPLETED/RECEIVED hoặc PENDING/NOT_RECEIVED |
 
-Schema hỗ trợ chín giá trị đầy đủ có prefix trong OpenAPI/Core. Không suy từ danh mục schema rằng emission đã được tích hợp. Runtime security profile mới chỉ được duyệt/kiểm chứng local; SEC-03, DEP-01, DB-03 vẫn BLOCKED, không chứng nhận shared deployment.
+Schema hỗ trợ chín event Allocation/Transfer/Recovery và sáu event Maintenance được liệt kê trong OpenAPI. NT-BT-08 hiện phát ở giai đoạn ghi nhận hư hỏng trên stage 15 local. Runtime security profile được kiểm chứng local. SEC-03, DEP-01 và DB-03 vẫn BLOCKED.
 
 ### Tích hợp phân bổ và bàn giao
 

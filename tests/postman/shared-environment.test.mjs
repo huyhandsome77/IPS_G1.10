@@ -51,8 +51,8 @@ function harness(input = {}, options = {}) {
 }
 const bearer = key => ({ type: 'bearer', bearer: [{ key: 'token', value: '{{' + key + '}}' }] });
 
-test('all eight collections share generated scripts and one blank-secret environment, retaining 151 existing plus35 Notification plus24 Maintenance requests', () => {
-    assert.equal(files.length, 8);
+test('All nine collections share generated scripts and one blank-secret environment, including 26 Work/Result requests', () => {
+    assert.equal(files.length, 9);
     assert.ok(readdirSync(new URL('../../postman/', import.meta.url)).filter(name => name.endsWith('.postman_environment.json')).every(name => name === 'IPS-Shared.postman_environment.json'));
     assert.equal(new Set(environment.values.map(value => value.key)).size, environment.values.length);
     for (const value of environment.values.filter(value => /token|password|email/i.test(value.key))) assert.equal(value.value, '', value.key);
@@ -74,8 +74,8 @@ test('all eight collections share generated scripts and one blank-secret environ
             for (const event of item.event) new Script(event.script.exec.join('\n'));
         }
     }
-    // Preserve all seven existing request inventories; extend with Maintenance.
-    assert.deepEqual(counts.sort((a, b) => a - b), [5, 23, 24, 25, 28, 30, 35, 40]);
+    // Preserve all eight existing request inventories; extend with Work/Result.
+    assert.deepEqual(counts.sort((a, b) => a - b), [5, 23, 24, 25, 26, 28, 30, 35, 40]);
     execFileSync(process.execPath, ['scripts/sync-postman.mjs', '--check']);
 });
 

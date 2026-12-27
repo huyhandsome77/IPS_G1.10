@@ -1,6 +1,6 @@
 # Tích hợp kế hoạch và chu kỳ bảo trì
 
-**Backend contract: DOCUMENTED / READY_FOR_FE_REVIEW. D-A03/E-I01: FE_ACK_PENDING.** Tài liệu dành cho Đạt/Trí và người kiểm thử. Phạm vi gồm kế hoạch, chu kỳ/kỳ hạn, Pause/Resume/End, generation định kỳ và dữ liệu tiến độ; chưa có phân công/thực hiện/kết quả công việc, inspection/CONDITION, FR-07 hoặc thông báo bảo trì.
+**Backend contract Plan/Cycle: DOCUMENTED / READY_FOR_FE_REVIEW. D-A03/E-I01: FE_ACK_PENDING.** Phạm vi tài liệu gồm 11 operations kế hoạch, chu kỳ/kỳ hạn, Pause/Resume/End, generation và tiến độ. Work/Inspection/Result có 17 operations. Stage 15 local hỗ trợ lưu riêng `REPAIR_REQUIRED`. Thực thi kỹ thuật và chuyển sửa chữa chờ FR-07. [API công việc và kết quả bảo trì](MAINTENANCE-WORK-RESULT-API.md).
 
 Nguồn wire contract là implementation MVP03, đã integration verification MVP04; [OpenAPI chung](openapi.yaml) và [Postman Maintenance](../../postman/Maintenance-API.postman_collection.json) chứa đầy đủ schemas và response examples. Xem trực tiếp tại `/api/docs` → **Kế hoạch và chu kỳ bảo trì**; tải `/api/docs?format=yaml`. Ví dụ dùng IDs giả lập, không phải dữ liệu đã tồn tại. Không có API Scheduler hoặc Durable Resume pending/status/cancel.
 

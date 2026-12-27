@@ -1,0 +1,27 @@
+{
+  "version": "ips-maintenance-work-result-runtime/1.0.0",
+  "stage": 13,
+  "status": "LOCAL_CANDIDATE_NOT_APPROVED_FOR_SHARED_DEPLOYMENT",
+  "sharedDeploymentApproved": false,
+  "inherits": "ips-maintenance-resume-runtime/1.0.0",
+  "owner": "ips_migration_owner_v1",
+  "runtime": "ips_app_runtime_v1",
+  "trustBoundary": "Server-only RLS. Backend enforces current user, scope and assignee. No per-user DB isolation claim.",
+  "appendOnlyTables": ["maintenance_results", "maintenance_result_resolutions"],
+  "changedTables": {
+    "maintenance_inspections": {"readAdded": true, "insertAdded": true},
+    "maintenance_works": {
+      "insertPolicy": "source IN ('PERIODIC','CONDITION') AND status='UNASSIGNED'",
+      "updateColumns": ["assigned_to", "assigned_by", "assigned_at", "started_at", "completed_at", "lock_version"],
+      "using": "status IN ('UNASSIGNED','ASSIGNED','IN_PROGRESS')",
+      "withCheck": "status IN ('UNASSIGNED','ASSIGNED','IN_PROGRESS','COMPLETED','CANCELLED')"
+    },
+    "maintenance_periods": {
+      "updateColumns": ["completed_at"],
+      "using": "status='OPEN'",
+      "withCheck": "status IN ('OPEN','NOT_APPLICABLE','COMPLETED')"
+    }
+  },
+  "denied": ["DELETE", "TRUNCATE", "DDL", "GRANT OPTION", "result UPDATE", "resolution UPDATE", "RBAC write", "owner membership", "BYPASSRLS"],
+  "repairDependency": "No repair status source or handoff is implemented by this foundation. Execution/PASSED remains fail closed in future services."
+}

@@ -17,6 +17,7 @@ const titles = {
     'Backend-Authorization': ['RBAC', 'Kiểm thử phân quyền'],
     'Notification-API': ['NOTIF', 'Thông báo cá nhân'],
     'Maintenance-API': ['MAINT', 'Kế hoạch và chu kỳ bảo trì'],
+    'Maintenance-Work-Result-API': ['MWR', 'Công việc và kết quả bảo trì'],
 };
 function format(source) {
     const parsed = ts.createSourceFile('postman.js', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);

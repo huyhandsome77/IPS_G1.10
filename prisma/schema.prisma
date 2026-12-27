@@ -110,6 +110,7 @@ model User {
   maintenanceAssigned     MaintenanceWork[]         @relation("MaintenanceWorkAssigner")
   maintenanceCancellations MaintenanceWork[]        @relation("MaintenanceWorkCanceller")
   maintenanceWorksCreated MaintenanceWork[]         @relation("MaintenanceWorkCreator")
+  maintenanceResultsPerformed MaintenanceResult[] @relation("MaintenanceResultPerformer")
   maintenanceAuditActions MaintenanceAuditLog[]     @relation("MaintenanceAuditActor")
   resumeOperationsInitiated MaintenanceResumeOperation[] @relation("MaintenanceResumeInitiator")
   resumeOperationsCancelled MaintenanceResumeOperation[] @relation("MaintenanceResumeCanceller")
@@ -630,6 +631,8 @@ model MaintenanceInspection {
   finding      String   @db.VarChar(30)
   createdBy    BigInt   @map("created_by")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  requestKey   String?  @map("request_key") @db.VarChar(128)
+  requestHash  String?  @map("request_hash") @db.VarChar(64)
   asset    Asset @relation("MaintenanceInspectionAsset", fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   creator  User @relation("MaintenanceInspectionCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
   works    MaintenanceWork[]
@@ -659,6 +662,9 @@ model MaintenanceWork {
   createdBy    BigInt?  @map("created_by")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  lockVersion  BigInt   @default(1) @map("lock_version")
+  creationRequestKey  String? @map("creation_request_key") @db.VarChar(128)
+  creationRequestHash String? @map("creation_request_hash") @db.VarChar(64)
   asset      Asset @relation("MaintenanceWorkAsset", fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   period     MaintenancePeriod? @relation(fields: [periodId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict)
   inspection MaintenanceInspection? @relation(fields: [inspectionId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict)
@@ -666,11 +672,58 @@ model MaintenanceWork {
   assigner   User? @relation("MaintenanceWorkAssigner", fields: [assignedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
   canceller  User? @relation("MaintenanceWorkCanceller", fields: [cancelledBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
   creator    User? @relation("MaintenanceWorkCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  results    MaintenanceResult[]
   @@index([assignedTo, status, dueDate])
   @@index([assetId, status])
   @@index([periodId])
   @@index([inspectionId])
   @@map("maintenance_works")
+}
+
+// Append-only runtime access. Partial uniqueness, RLS and CHECKs are SQL-only.
+model MaintenanceResult {
+  id                BigInt @id @default(autoincrement())
+  workId            BigInt @map("work_id")
+  resultCode        String @unique(map: "maintenance_results_result_code_key") @map("result_code") @db.VarChar(50)
+  performedBy       BigInt @map("performed_by")
+  performedAt       DateTime @map("performed_at") @db.Timestamptz(6)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  content           String @db.Text
+  items             Json @db.JsonB
+  checklistSnapshot Json @map("checklist_snapshot") @db.JsonB
+  outcome           String @db.VarChar(24)
+  conditionAfter    String @map("condition_after") @db.VarChar(20)
+  conditionEvidence String? @map("condition_evidence") @db.Text
+  outstanding       String? @db.Text
+  defectDescription String? @map("defect_description") @db.Text
+  requestKey        String @map("request_key") @db.VarChar(128)
+  requestHash       String @map("request_hash") @db.VarChar(64)
+  work              MaintenanceWork @relation(fields: [workId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  performer         User @relation("MaintenanceResultPerformer", fields: [performedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolutions       MaintenanceResultResolution[] @relation("MaintenanceResolutionSource")
+  resolves          MaintenanceResultResolution[] @relation("MaintenanceResolutionResult")
+  @@unique([id, workId], map: "maintenance_result_work_id_key")
+  @@unique([workId, requestKey], map: "maintenance_result_request_key")
+  @@index([workId, performedAt(sort: Desc), id(sort: Desc)], map: "maintenance_result_history")
+  @@index([performedBy], map: "maintenance_result_performer")
+  @@map("maintenance_results")
+}
+
+model MaintenanceResultResolution {
+  id                BigInt @id @default(autoincrement())
+  workId            BigInt @map("work_id")
+  sourceResultId    BigInt @map("source_result_id")
+  resolvingResultId BigInt @map("resolving_result_id")
+  disposition       String @db.VarChar(10)
+  evidence          String @db.Text
+  remaining         String? @db.Text
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  source            MaintenanceResult @relation("MaintenanceResolutionSource", fields: [sourceResultId, workId], references: [id, workId], onDelete: Restrict, onUpdate: Restrict, map: "maintenance_resolution_source_fkey")
+  resolving         MaintenanceResult @relation("MaintenanceResolutionResult", fields: [resolvingResultId, workId], references: [id, workId], onDelete: Restrict, onUpdate: Restrict, map: "maintenance_resolution_resolving_fkey")
+  @@unique([sourceResultId, resolvingResultId], map: "maintenance_resolution_pair_key")
+  @@index([sourceResultId, id], map: "maintenance_resolution_history")
+  @@index([resolvingResultId], map: "maintenance_resolution_result")
+  @@map("maintenance_result_resolutions")
 }
 
 model MaintenanceAuditLog {

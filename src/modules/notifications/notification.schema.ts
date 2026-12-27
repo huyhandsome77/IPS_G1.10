@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NOTIFICATION_EVENT_TYPES, NOTIFICATION_REFERENCE_TYPES, NOTIFICATION_READ_STATUSES } from "./notification.types";
+import { APPROVED_NOTIFICATION_EVENTS, NOTIFICATION_EVENT_TYPES, NOTIFICATION_REFERENCE_TYPES, NOTIFICATION_READ_STATUSES } from "./notification.types";
 
 export const MAX_NOTIFICATION_ID = BigInt("9223372036854775807");
 const canonicalId = /^[1-9]\d{0,18}$/;
@@ -28,5 +28,10 @@ const referenceFields = {
 };
 const compatible = (value: { eventType: string; referenceType: string }) => value.eventType.startsWith(value.referenceType + "_");
 export const NotificationEventReferenceSchema = z.object(referenceFields).strict().refine(compatible, "Event/reference mismatch");
-export const NotificationEmissionContextSchema = z.object({ ...referenceFields, actorId: InternalNotificationIdSchema })
+export const NotificationEmissionContextSchema = z.object({
+  ...referenceFields,
+  eventType: z.enum(APPROVED_NOTIFICATION_EVENTS),
+  referenceType: z.enum(["ALLOCATION", "TRANSFER", "RECOVERY"]),
+  actorId: InternalNotificationIdSchema,
+})
   .strict().refine(compatible, "Event/reference mismatch");

@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "sourceSpecification": "docs/reports/PERMISSION-MATRIX-FR01-FR03.md",
   "sourceSupplements": ["docs/api/ASSET-QR-AUTHORIZATION.md"],
   "semantics": {
@@ -45,7 +45,11 @@
         "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.movement.reconcile": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "maintenance.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
-        "maintenance.progress.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+        "maintenance.progress.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.work.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.work.assign": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.work.cancel": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.work.replace": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "NVKT": {
@@ -67,7 +71,13 @@
         "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "maintenance.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "maintenance.progress.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
-        "maintenance.plan.manage": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+        "maintenance.plan.manage": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.work.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.inspection.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.work.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.work.execute": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.result.create": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.condition.update": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "NPT": {
@@ -87,7 +97,8 @@
         "asset.transfer.receive": ["SELF"],
         "asset.recovery.read": ["SELF"],
         "asset.movement.history.read": ["SELF"],
-        "maintenance.read": ["SELF"]
+        "maintenance.read": ["SELF"],
+        "maintenance.work.read": ["SELF"]
       }
     },
     "NQL": {
@@ -108,7 +119,8 @@
         "asset.recovery.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "asset.movement.history.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
         "maintenance.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
-        "maintenance.progress.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
+        "maintenance.progress.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"],
+        "maintenance.work.read": ["ALL", "DEPARTMENT_TREE", "DEPARTMENT", "LOCATION_TREE", "LOCATION", "SELF"]
       }
     },
     "ADMIN": {
@@ -308,6 +320,51 @@
       "status": "ENABLED",
       "module": "FR-06",
       "description": "Theo d?i ti?n ?? b?o tr? trong ph?m vi ???c c?p."
+    },
+    "maintenance.work.read": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Xem công việc, kiểm tra và kết quả theo Data Scope và Work visibility; NVKT chỉ Work được giao hoặc CONDITION do mình tạo."
+    },
+    "maintenance.inspection.create": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Ghi nhận kiểm tra tình trạng tài sản trong phạm vi."
+    },
+    "maintenance.work.create": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Chủ động tạo CONDITION Work từ Inspection hợp lệ, có chống trùng."
+    },
+    "maintenance.work.assign": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Phân công và đổi người trước khi bắt đầu; kiểm tra eligibility của NVKT."
+    },
+    "maintenance.work.cancel": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Hủy Work chưa bắt đầu có lý do; không xóa nghĩa vụ của kỳ."
+    },
+    "maintenance.work.replace": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Chủ động tạo Work PERIODIC thay thế trên kỳ OPEN sau hủy."
+    },
+    "maintenance.work.execute": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Bắt đầu và tiếp tục Work đúng assignee, Data Scope và điều kiện sửa chữa."
+    },
+    "maintenance.result.create": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Ghi kết quả bất biến cho Work được giao; hoàn thành nguyên tử khi đủ điều kiện."
+    },
+    "maintenance.condition.update": {
+      "status": "ENABLED",
+      "module": "FR-06",
+      "description": "Cập nhật riêng tình trạng kỹ thuật có bằng chứng trong transaction lưu kết quả."
     }
   },
   "reservedMovementPermissions": [

@@ -1,9 +1,9 @@
 import { AppError } from "../../lib/errors";
 import { InternalNotificationIdSchema, NotificationEventReferenceSchema } from "./notification.schema";
-import { APPROVED_NOTIFICATION_EVENTS, NOTIFICATION_EVENT_TYPES, type NotificationEventType,
+import { APPROVED_NOTIFICATION_EVENTS, type ApprovedNotificationEvent, type NotificationEventType,
   type NotificationEventDefinition, type NotificationEmissionContext, type PersistedNotificationReference } from "./notification.types";
 
-export const NOTIFICATION_EVENT_DEFINITIONS: Readonly<Record<NotificationEventType, NotificationEventDefinition>> = Object.freeze({
+export const NOTIFICATION_EVENT_DEFINITIONS: Readonly<Record<ApprovedNotificationEvent, NotificationEventDefinition>> = Object.freeze({
   ALLOCATION_HANDOVER_PENDING: { referenceType: "ALLOCATION", approval: "BUSINESS_APPROVED", permissions: ["asset.handover.read", "asset.handover.receive"] },
   ALLOCATION_RECEIVED: { referenceType: "ALLOCATION", approval: "BUSINESS_APPROVED", permissions: ["asset.allocation.read"] },
   ALLOCATION_NOT_RECEIVED: { referenceType: "ALLOCATION", approval: "BUSINESS_APPROVED", permissions: ["asset.allocation.read"] },
@@ -17,12 +17,13 @@ export const NOTIFICATION_EVENT_DEFINITIONS: Readonly<Record<NotificationEventTy
 for (const definition of Object.values(NOTIFICATION_EVENT_DEFINITIONS)) {
   Object.freeze(definition.permissions); Object.freeze(definition);
 }
-export const PENDING_NOTIFICATION_EVENTS = Object.freeze(NOTIFICATION_EVENT_TYPES.filter(event =>
-  !APPROVED_NOTIFICATION_EVENTS.includes(event)));
+export const PENDING_NOTIFICATION_EVENTS = Object.freeze(
+  APPROVED_NOTIFICATION_EVENTS.filter(event => NOTIFICATION_EVENT_DEFINITIONS[event].approval !== "BUSINESS_APPROVED"),
+);
 
 export function approvedEventDefinition(event: NotificationEventType): NotificationEventDefinition {
-  const definition = NOTIFICATION_EVENT_DEFINITIONS[event];
-  if (!APPROVED_NOTIFICATION_EVENTS.includes(event) || !definition || definition.approval !== "BUSINESS_APPROVED")
+  const definition = NOTIFICATION_EVENT_DEFINITIONS[event as ApprovedNotificationEvent];
+  if (!definition || definition.approval !== "BUSINESS_APPROVED")
     throw new AppError("Notification event is not business-approved.", 409, "NOTIFICATION_EVENT_NOT_APPROVED");
   return definition;
 }
