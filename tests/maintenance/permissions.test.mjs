@@ -11,16 +11,22 @@ const { matches } = require('../allocation/where.cjs');
 const added = ['maintenance.read', 'maintenance.plan.manage', 'maintenance.progress.read'];
 const scopes = ['ALL', 'DEPARTMENT_TREE', 'DEPARTMENT', 'LOCATION_TREE', 'LOCATION', 'SELF'];
 
-test('Contract 1.4.0 preserves exact entire 1.3.0 document after removing only the three additions', () => {
-  assert.equal(c.version, '1.4.0');
-  assert.equal(Object.keys(c.permissions).length, 37);
-  assert.equal(ENABLED_RUNTIME_PERMISSIONS.length, 32); assert.equal(BLOCKED_RUNTIME_PERMISSIONS.length, 5);
-  assert.equal(PERMISSIONS.length, 37); assert.equal(new Set(PERMISSIONS).size, 37);
+test('Contract 1.5.0 preserves exact 1.4.0 and historical 1.3.0 after removing only approved additions', () => {
+  assert.equal(c.version, '1.5.0');
+  assert.equal(Object.keys(c.permissions).length, 46);
+  assert.equal(ENABLED_RUNTIME_PERMISSIONS.length, 41); assert.equal(BLOCKED_RUNTIME_PERMISSIONS.length, 5);
+  assert.equal(PERMISSIONS.length, 46); assert.equal(new Set(PERMISSIONS).size, 46);
   assert.deepEqual([...CODES].sort(), [...ENABLED_RUNTIME_PERMISSIONS].sort());
-  const prior = structuredClone(c); prior.version = '1.3.0';
+  const prior = structuredClone(c); prior.version = '1.4.0';
+  const workKeys=['maintenance.work.read','maintenance.inspection.create','maintenance.work.create',
+    'maintenance.work.assign','maintenance.work.cancel','maintenance.work.replace','maintenance.work.execute',
+    'maintenance.result.create','maintenance.condition.update'];
+  for(const key of workKeys) { delete prior.permissions[key]; for(const role of Object.values(prior.roles)) delete role.allowedPermissions[key]; }
+  assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'),'8243538bf9f94b6ba2e81476ed1eed9eaf27cd0925068abe6e735fb879f23610');
+  assert.deepEqual(Object.keys(c.permissions).filter(code=>code.startsWith('maintenance.')).sort(),[...added,...workKeys].sort());
+  prior.version = '1.3.0';
   for (const code of added) { delete prior.permissions[code]; for (const role of Object.values(prior.roles)) delete role.allowedPermissions[code]; }
   assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'), '36ab3aad25e06f44f8e77a51622e479a1a3d4ceb7aeb89015da97fe6f9fc5132');
-  assert.deepEqual(Object.keys(c.permissions).filter(code => code.startsWith('maintenance.')).sort(), [...added].sort());
 });
 
 test('Every new permission/role/scope combination matches the approved ceiling; ADMIN/unknown never bypass', () => {

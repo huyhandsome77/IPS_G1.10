@@ -10,7 +10,7 @@ const spec = yaml.load(readFileSync('docs/api/openapi.yaml', 'utf8'));
 const collection = JSON.parse(readFileSync('postman/Notification-API.postman_collection.json', 'utf8'));
 const environment = JSON.parse(readFileSync('postman/IPS-Shared.template.json', 'utf8'));
 const profiles = JSON.parse(readFileSync('postman/auth-profiles.json', 'utf8'));
-const { NOTIFICATION_EVENT_TYPES, APPROVED_NOTIFICATION_EVENTS } = require('../../src/modules/notifications/notification.types.ts');
+const { NOTIFICATION_EVENT_TYPES, APPROVED_NOTIFICATION_EVENTS, NOTIFICATION_REFERENCE_TYPES } = require('../../src/modules/notifications/notification.types.ts');
 const operations = [
   ['/api/notifications', 'get', 'listNotifications'], ['/api/notifications/unread-count', 'get', 'countUnreadNotifications'],
   ['/api/notifications/{id}/read', 'patch', 'markNotificationRead'], ['/api/notifications/read-all', 'patch', 'markAllNotificationsRead'],
@@ -47,13 +47,13 @@ test('OpenAPI has exactly four self-access operations, strict no-body contracts 
   }
 });
 
-test('OpenAPI DTO matches Core and N-10 business approval for all nine events without adding public fields', () => {
+test('OpenAPI DTO documents the legacy and Maintenance event vocabularies and the same public fields', () => {
   const schema = spec.components.schemas.NotificationDto;
   const keys = ['id', 'eventType', 'title', 'message', 'referenceType', 'referenceId', 'readAt', 'createdAt'];
   assert.deepEqual(schema.required, keys); assert.deepEqual(Object.keys(schema.properties), keys); assert.equal(schema.additionalProperties, false);
   assert.deepEqual(schema.properties.eventType.enum, [...NOTIFICATION_EVENT_TYPES]);
   assert.deepEqual(schema.properties.eventType['x-business-approved-events'], [...APPROVED_NOTIFICATION_EVENTS]);
-  assert.deepEqual(schema.properties.referenceType.enum, ['ALLOCATION', 'TRANSFER', 'RECOVERY']);
+  assert.deepEqual(schema.properties.referenceType.enum, [...NOTIFICATION_REFERENCE_TYPES]);
   assert.deepEqual(schema.properties.readAt.type, ['string', 'null']);
   assert.match(schema.description, /BUSINESS_APPROVED/);
   assert.match(schema.description, /Movement NOT_RECEIVED giữ PENDING/);

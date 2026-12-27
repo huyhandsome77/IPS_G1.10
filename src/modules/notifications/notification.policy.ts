@@ -6,14 +6,14 @@ import type { MovementPolicy } from "../asset-movement/movement.types";
 import { assertNotificationTransaction } from "./notification.repository";
 import { InternalNotificationIdSchema } from "./notification.schema";
 import { approvedEventDefinition } from "./notification.events";
-import type { NotificationEventType, NotificationRecipientPolicy, PersistedNotificationReference, RecipientEligibilityResult } from "./notification.types";
+import type { ApprovedNotificationEvent, NotificationRecipientPolicy, PersistedNotificationReference, RecipientEligibilityResult } from "./notification.types";
 
 export class AuthoritativeNotificationRecipientPolicy implements NotificationRecipientPolicy {
   constructor(private readonly policy: AllocationPolicy = allocationPolicy,
     private readonly movement: Pick<MovementPolicy, "authorize"> = movementPolicy) {}
 
   async evaluate(tx: Prisma.TransactionClient, recipientId: bigint, reference: PersistedNotificationReference,
-    eventType: NotificationEventType): Promise<RecipientEligibilityResult> {
+    eventType: ApprovedNotificationEvent): Promise<RecipientEligibilityResult> {
     assertNotificationTransaction(tx); InternalNotificationIdSchema.parse(recipientId);
     const definition = approvedEventDefinition(eventType);
     if (reference.transactionType !== definition.referenceType)

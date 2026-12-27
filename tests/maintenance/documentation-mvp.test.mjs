@@ -21,8 +21,8 @@ function leaves(items,out=[]){for(const i of items){if(i.item)leaves(i.item,out)
 const requests=leaves(collection.item);
 function operationFor(request){const path=('/'+request.url.path.slice(2).join('/')).replace(/^\/(plans|periods)\/[^/]+/,'/$1/{id}');return spec.paths['/api/maintenance'+path]?.[request.method.toLowerCase()];}
 
-test('Maintenance OpenAPI: exact11 implemented operations, source route exports, permissions and query fields',()=>{
- const found=Object.entries(spec.paths).filter(([p])=>p.startsWith('/api/maintenance')).flatMap(([p,x])=>Object.keys(x).map(m=>[m,p]));assert.equal(found.length,11);
+test('Maintenance OpenAPI preserves 11 Plan operations within 28 total, with matching routes and query fields',()=>{
+ const found=Object.entries(spec.paths).filter(([p])=>p.startsWith('/api/maintenance')).flatMap(([p,x])=>Object.keys(x).map(m=>[m,p]));assert.equal(found.length,28);
  for(const [method,path,permission,input]of api){const op=spec.paths['/api/maintenance'+path][method];assert.equal(op['x-required-permission'],permission);assert.equal(op.security.length,1);
  const file='src/app/api/maintenance'+path.replace('{id}','[id]')+'/route.ts';assert.match(readFileSync(file,'utf8'),new RegExp('export const '+method.toUpperCase()+'\\b'));
  if(method==='get')assert.deepEqual(op.parameters.filter(x=>x.in==='query').map(x=>x.name).sort(),Object.keys(schema[input].shape).sort());
@@ -50,7 +50,7 @@ test('Examples preserve rename semantics and match FE/Postman saved responses wi
  for(const [action,state]of [['pause','PAUSED'],['resume','ACTIVE'],['end','ENDED']]){const x=spec.paths['/api/maintenance/plans/{id}/'+action].post;assert.equal(x.responses[200].content['application/json'].example.data.status,state);assert.equal(x.responses[200].content['application/json'].example.data.version,(BigInt(x.requestBody.content['application/json'].example.expectedVersion)+1n).toString());}
 });
 test('Canonical BIGINT, Gregorian dates, strict DTOs, projected null identity and checklist key semantics',()=>{
- assert.deepEqual(spec.components.schemas.MaintenanceAudit.properties.entityType.enum,['PLAN','REVISION','PERIOD','WORK','PAUSE']);
+ assert.deepEqual(spec.components.schemas.MaintenanceAudit.properties.entityType.enum,['PLAN','REVISION','PERIOD','WORK','PAUSE','INSPECTION','RESULT']);
  const id=ajv.compile(spec.components.schemas.NotificationId);
  for(const v of ['0','01','+1','1\n','9223372036854775808',1])assert.equal(id(v),false);
  for(const v of ['1','9007199254740993','9223372036854775807'])assert.equal(id(v),true);
