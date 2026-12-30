@@ -13,8 +13,9 @@ import { QrCode } from "lucide-react";
 
 import AssetLayout from "@/components/assets/AssetLayout";
 import HandoverHistory from "@/components/handovers/HandoverHistory";
+import AssetMaintenanceHistory from "@/components/maintenance/AssetMaintenanceHistory";
 import Preview from "@/components/qr/Preview";
-import { hasAllPermissions } from "@/lib/api/auth";
+import { hasAllPermissions, hasAnyPermission } from "@/lib/api/auth";
 
 import {
   conditionLabels,
@@ -87,7 +88,9 @@ function formatDateTime(value: string): string {
 
 function AssetDetailContent({ assetId }: { assetId: string }) {
   const searchParams = useSearchParams();
-  const isHistoryTab = searchParams.get("tab") === "allocation-history";
+  const activeTab = searchParams.get("tab");
+  const isHistoryTab = activeTab === "allocation-history";
+  const isMaintenanceHistoryTab = activeTab === "maintenance-history";
   const detailUrl = `/assets/${encodeURIComponent(assetId)}`;
 
   const [asset, setAsset] = useState<Asset | null>(null);
@@ -101,6 +104,10 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
   const [showQrModal, setShowQrModal] = useState(false);
 
   const canManageQr = hasAllPermissions(["asset.read", "asset.qr.read"]);
+  const canViewMaintenanceHistory = hasAnyPermission([
+    "maintenance.read",
+    "maintenance.work.read",
+  ]);
 
   useEffect(() => {
     let isMounted = true;
@@ -236,9 +243,9 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
             <Link
               href={detailUrl}
               scroll={false}
-              aria-current={!isHistoryTab ? "page" : undefined}
+              aria-current={!isHistoryTab && !isMaintenanceHistoryTab ? "page" : undefined}
               className={`border-b-[3px] px-3 pb-3 text-sm ${
-                !isHistoryTab
+                !isHistoryTab && !isMaintenanceHistoryTab
                   ? "border-[#2563EB] font-semibold text-[#2563EB]"
                   : "border-transparent text-[#64748B] hover:text-[#2563EB]"
               }`}
@@ -258,6 +265,21 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
             >
               Lịch sử phân bổ &amp; biến động
             </Link>
+
+            {canViewMaintenanceHistory && (
+              <Link
+                href={`${detailUrl}?tab=maintenance-history`}
+                scroll={false}
+                aria-current={isMaintenanceHistoryTab ? "page" : undefined}
+                className={`border-b-[3px] px-3 pb-3 text-sm ${
+                  isMaintenanceHistoryTab
+                    ? "border-[#2563EB] font-semibold text-[#2563EB]"
+                    : "border-transparent text-[#64748B] hover:text-[#2563EB]"
+                }`}
+              >
+                Lịch sử bảo trì
+              </Link>
+            )}
           </nav>
         )}
 
@@ -284,6 +306,8 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
           </div>
         ) : isHistoryTab ? (
           <HandoverHistory key={asset.id} asset={asset} />
+        ) : isMaintenanceHistoryTab ? (
+          <AssetMaintenanceHistory key={asset.id} assetId={asset.id} />
         ) : (
           <>
             <section className="rounded-lg border border-[#E2E8F0] bg-white p-5">

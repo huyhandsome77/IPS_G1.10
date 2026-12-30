@@ -2,1769 +2,817 @@
 
 import {
   Suspense,
+  useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type FormEvent,
 } from "react";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, AlertCircle, Info } from "lucide-react";
+import { useParams } from "next/navigation";
+
+import { ArrowLeft } from "lucide-react";
 
 import AssetLayout from "@/components/assets/AssetLayout";
 import DateTimePicker from "@/components/DateTimePicker";
 
 import {
-  formatMaintenanceDate,
-} from "@/components/maintenance/demoData";
+  fetchMaintenanceWorkDetail,
+  fetchWorkResultHistory,
+  generateMaintenanceRequestKey,
+  MaintenanceApiError,
+  recordMaintenanceResultApi,
+  type MaintenanceConditionStatus,
+  type MaintenanceResultHistoryDto,
+  type MaintenanceResultItemApiDto,
+  type MaintenanceResultOutcome,
+  type MaintenanceWorkDetailDto,
+  type RecordResultPayload,
+  type ResultResolutionInput,
+} from "@/lib/api/maintenance";
+import { emitNotificationsChanged } from "@/lib/api/notifications";
+
+import { formatMaintenanceDate } from "@/components/maintenance/demoData";
 
 import {
-  getMaintenancePreview,
-  getServerMaintenancePreview,
-  subscribeMaintenancePreview,
-  saveMaintenancePreviewResult,
-  maintenancePreviewEnabled,
-  outcomeLabels,
-  conditionLabels,
-  type MaintenanceResultOutcome,
-  type MaintenanceCondition,
-  type MaintenancePreviewWork,
-  type MaintenancePreviewResult,
-  type MaintenanceResultItem,
-} from "@/components/maintenance/previewStore";
-
-const cardClass =
-  "rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
-
-const inputClass =
-  "w-full rounded-md border bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-colors";
-
-const primaryButton =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-md bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50";
-
-const secondaryButton =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-5 text-sm font-medium text-slate-700 hover:bg-slate-50";
+  card,
+  ErrorMessage,
+  Field,
+  Header,
+  input,
+  LoadingPanel,
+  primary,
+  ReadField,
+  secondary,
+  SuccessMessage,
+  errorText,
+  useAccess,
+} from "@/components/maintenance/MaintenanceCommon";
 
 type ItemDraft = {
-  status: "" | "COMPLETED" | "NOT_COMPLETED";
+  completed: boolean;
+  measurement: string;
   note: string;
-  measurementValue: string;
-  measurementUnit: string;
 };
 
-type FieldErrors = Record<string, string>;
+type ResolutionDraft = {
+  include: boolean;
+  disposition: "PARTIAL" | "RESOLVED";
+  evidence: string;
+  remaining: string;
+};
 
-function getInputClass(error?: string) {
-  return `${inputClass} ${
-    error
-      ? "border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-100"
-      : "border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-  }`;
-}
-
-function RequiredMark() {
-  return <span className="text-red-500">*</span>;
-}
-
-function FieldError({
-  id,
-  message,
-}: {
-  id: string;
-  message?: string;
-}) {
-  if (!message) return null;
-
-  return (
-    <p
-      id={id}
-      role="alert"
-      className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-red-600"
-    >
-      <AlertCircle
-        size={14}
-        className="mt-0.5 shrink-0"
-      />
-
-      <span>{message}</span>
-    </p>
-  );
-}
-
-function AssetField({
-  label,
-  value,
-}: {
-  label: string;
-  value?: string | null;
-}) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <dt className="text-xs text-slate-500">
-        {label}
-      </dt>
-
-      <dd className="break-words text-sm font-semibold text-slate-800">
-        {value || "—"}
-      </dd>
-    </div>
-  );
-}
-
-/**
- * Giá trị ngày giờ nội bộ theo giờ Việt Nam.
- *
- * DateTimePicker sử dụng:
- * YYYY-MM-DDTHH:mm
- *
- * Giao diện hiển thị:
- * dd/MM/yyyy HH:mm
- */
-function getVietnamCurrentTime() {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+function getVietnamDateTimeInput() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Ho_Chi_Minh",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    hourCycle: "h23",
+    hour12: false,
   }).formatToParts(new Date());
 
-  const values = Object.fromEntries(
-    parts.map((part) => [
-      part.type,
-      part.value,
-    ])
-  );
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value || "00";
 
-  return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
-/**
- * Chuyển giá trị DateTimePicker sang thời điểm thực tế.
- *
- * Bộ chọn ngày giờ có độ chính xác đến phút.
- * Nếu chọn đúng phút bắt đầu công việc thì sử dụng
- * thời điểm bắt đầu thực tế để tránh sai lệch giây.
- */
-function resolvePerformedTime(
-  value: string,
-  startedAt?: string | null
-): number {
-  if (!value) return Number.NaN;
+function RecordResultScreen() {
+  const params = useParams<{ id: string }>();
+  const workId = params.id;
 
-  const normalizedValue = value.trim();
+  const access = useAccess();
+  const canRead = access.hasPermission("maintenance.work.read");
+  const canCreateResult = access.hasPermission("maintenance.result.create");
+  const canUpdateCondition = access.hasPermission("maintenance.condition.update");
+  const canReadAsset = access.hasPermission("asset.read");
 
-  const match = normalizedValue.match(
-    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/
-  );
+  const shouldLoad = access.isAuthenticated && canRead;
+  const loadKey = `${workId}:${canReadAsset}`;
+  const [loadState, setLoadState] = useState<{
+    key: string;
+    work: MaintenanceWorkDetailDto | null;
+    openResults: MaintenanceResultHistoryDto[];
+    notFound: boolean;
+    error: string;
+  }>({ key: "", work: null, openResults: [], notFound: false, error: "" });
 
-  if (!match) return Number.NaN;
+  const loading = shouldLoad && loadState.key !== loadKey;
+  const work = loadState.work && loadState.work.id === workId ? loadState.work : null;
+  const openResults = loadState.key === loadKey ? loadState.openResults : [];
+  const notFound = loadState.key === loadKey && loadState.notFound;
+  const loadError = loadState.key === loadKey ? loadState.error : "";
 
-  const [
-    ,
-    year,
-    month,
-    day,
-    hour,
-    minute,
-    second = "00",
-  ] = match;
+  const [performedAt, setPerformedAt] = useState(getVietnamDateTimeInput);
+  const [outcome, setOutcome] = useState<MaintenanceResultOutcome>("PASSED");
+  const [content, setContent] = useState("");
+  const [outstanding, setOutstanding] = useState("");
+  const [defectDescription, setDefectDescription] = useState("");
+  const [conditionAfter, setConditionAfter] = useState<MaintenanceConditionStatus>("GOOD");
+  const [updateAssetCondition, setUpdateAssetCondition] = useState(false);
+  const [conditionEvidence, setConditionEvidence] = useState("");
+  const [itemsDraft, setItemsDraft] = useState<Record<string, ItemDraft>>({});
+  const [resolutionsDraft, setResolutionsDraft] = useState<Record<string, ResolutionDraft>>({});
 
-  const date = new Date(
-    `${year}-${month}-${day}T${hour}:${minute}:${second}+07:00`
-  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [savedResultId, setSavedResultId] = useState<string | null>(null);
 
-  const selectedTime = date.getTime();
+  // Giữ nguyên Idempotency-Key khi retry cùng payload sau lỗi mạng (section 3 & 8)
+  const idempotencyKeyRef = useRef<string>(generateMaintenanceRequestKey("res"));
 
-  if (!Number.isFinite(selectedTime)) {
-    return Number.NaN;
-  }
+  useEffect(() => {
+    if (!shouldLoad) return;
 
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
+    const controller = new AbortController();
+    let active = true;
 
-  const values = Object.fromEntries(
-    parts.map((part) => [
-      part.type,
-      part.value,
+    Promise.all([
+      fetchMaintenanceWorkDetail(
+        workId,
+        { auditLimit: 1, include: canReadAsset ? "asset" : undefined },
+        controller.signal
+      ),
+      fetchWorkResultHistory(workId, { page: 1, limit: 50 }, controller.signal),
     ])
-  );
-
-  const reconstructedValue =
-    `${values.year}-${values.month}-${values.day}` +
-    `T${values.hour}:${values.minute}:${values.second}`;
-
-  const expectedValue =
-    `${year}-${month}-${day}T${hour}:${minute}:${second}`;
-
-  if (reconstructedValue !== expectedValue) {
-    return Number.NaN;
-  }
-
-  const startedTime = Date.parse(
-    startedAt ?? ""
-  );
-
-  if (
-    Number.isFinite(startedTime) &&
-    selectedTime < startedTime &&
-    Math.floor(selectedTime / 60000) ===
-      Math.floor(startedTime / 60000)
-  ) {
-    return startedTime;
-  }
-
-  return selectedTime;
-}
-
-function ResultForm({
-  work,
-  previousResult,
-  resultCount,
-}: {
-  work: MaintenancePreviewWork;
-  previousResult?: MaintenancePreviewResult;
-  resultCount: number;
-}) {
-  const router = useRouter();
-
-  const submittedRef = useRef(false);
-
-  const formRef =
-    useRef<HTMLFormElement>(null);
-
-  const checklist = work.checklist ?? [];
-
-  const isAdditionalResult =
-    Boolean(previousResult);
-
-  const previousOutstanding =
-    previousResult?.outstanding?.trim() ?? "";
-
-  const [performedAt, setPerformedAt] =
-    useState("");
-
-  const [content, setContent] =
-    useState("");
-
-  const [outcome, setOutcome] =
-    useState<MaintenanceResultOutcome | "">("");
-
-  const [conditionAfter, setConditionAfter] =
-    useState<MaintenanceCondition | "">("");
-
-  const [conditionEvidence, setConditionEvidence] =
-    useState("");
-
-  const [outstanding, setOutstanding] =
-    useState("");
-
-  const [error, setError] =
-    useState("");
-
-  const [
-    hasAttemptedSubmit,
-    setHasAttemptedSubmit,
-  ] = useState(false);
-
-  const [isSaving, setIsSaving] =
-    useState(false);
-
-  const [items, setItems] = useState<
-    Record<string, ItemDraft>
-  >(() =>
-    Object.fromEntries(
-      checklist.map((item) => {
-        const previousItem =
-          previousResult?.items.find(
-            (entry) => entry.key === item.id
-          );
-
-        const draft: ItemDraft = {
-          status: previousItem
-            ? previousItem.completed
-              ? "COMPLETED"
-              : "NOT_COMPLETED"
-            : "",
-
-          note: previousItem?.note ?? "",
-
-          measurementValue:
-            previousItem?.measurement != null
-              ? String(
-                  previousItem.measurement.value
-                )
-              : "",
-
-          measurementUnit:
-            previousItem?.measurement?.unit ?? "",
-        };
-
-        return [item.id, draft];
+      .then(([detail, history]) => {
+        if (!active) return;
+        const unresolved = history.data.filter(
+          (r) =>
+            (r.outcome === "FOLLOW_UP" || r.outcome === "REPAIR_REQUIRED") &&
+            !r.resolvedByResultId
+        );
+        setLoadState({
+          key: loadKey,
+          work: detail,
+          openResults: unresolved,
+          notFound: false,
+          error: "",
+        });
       })
-    )
-  );
-
-  const backHref =
-    `/maintenance/works/${encodeURIComponent(work.id)}`;
-
-  const requiredItems = checklist.filter(
-    (item) => item.required
-  );
-
-  const completedRequiredCount =
-    requiredItems.filter(
-      (item) =>
-        items[item.id]?.status === "COMPLETED"
-    ).length;
-
-  const allRequiredCompleted =
-    requiredItems.length ===
-    completedRequiredCount;
-
-  const canSelectPassed =
-    checklist.length > 0 &&
-    allRequiredCompleted &&
-    !outstanding.trim();
-
-  const requiresOutstanding =
-    outcome === "FOLLOW_UP" ||
-    outcome === "REPAIR_REQUIRED";
-
-  const outstandingPlaceholder =
-    outcome === "PASSED"
-      ? "Không còn tồn tại cần xử lý..."
-      : outcome === "FOLLOW_UP"
-        ? "Nhập nội dung cần theo dõi hoặc thực hiện bổ sung..."
-        : outcome === "REPAIR_REQUIRED"
-          ? "Mô tả hư hỏng phát hiện cần sửa chữa..."
-          : isAdditionalResult
-            ? "Nhập các tồn tại còn lại hoặc hư hỏng mới phát hiện..."
-            : "Nhập nội dung tồn tại hoặc hư hỏng phát hiện...";
-
-  const outstandingHint =
-    outcome === "PASSED"
-      ? "Để trống nội dung này khi tất cả tồn tại đã được xử lý. Nếu vẫn còn tồn tại hoặc hư hỏng, cần chọn kết quả bảo trì phù hợp."
-      : outcome === "FOLLOW_UP"
-        ? "Bắt buộc nhập nội dung cần theo dõi hoặc thực hiện bổ sung. Công việc chưa được xác nhận hoàn thành."
-        : outcome === "REPAIR_REQUIRED"
-          ? "Bắt buộc mô tả hư hỏng phát hiện để làm căn cứ xử lý theo nghiệp vụ sửa chữa FR-07."
-          : isAdditionalResult
-            ? "Chỉ ghi nhận tồn tại thực tế còn lại hoặc mới phát hiện. Nội dung lần trước được lưu riêng trong lịch sử."
-            : "Yêu cầu nhập nội dung tồn tại hoặc hư hỏng phụ thuộc vào kết quả bảo trì được lựa chọn.";
-
-  function validateForm(): FieldErrors {
-    const errors: FieldErrors = {};
-
-    if (!performedAt) {
-      errors["performed-at"] =
-        "Vui lòng chọn thời điểm thực hiện.";
-    } else {
-      const performedTime =
-        resolvePerformedTime(
-          performedAt,
-          work.startedAt
-        );
-
-      const startedTime = Date.parse(
-        work.startedAt ?? ""
-      );
-
-      if (!Number.isFinite(performedTime)) {
-        errors["performed-at"] =
-          "Thời điểm thực hiện không hợp lệ.";
-      } else if (
-        Number.isFinite(startedTime) &&
-        performedTime < startedTime
-      ) {
-        errors["performed-at"] =
-          "Thời điểm thực hiện không được trước thời điểm bắt đầu công việc.";
-      } else if (
-        performedTime > Date.now()
-      ) {
-        errors["performed-at"] =
-          "Thời điểm thực hiện không được nằm trong tương lai.";
-      }
-    }
-
-    for (const item of checklist) {
-      const draft = items[item.id];
-
-      if (!draft?.status) {
-        errors[`item-status-${item.id}`] =
-          "Vui lòng chọn kết quả thực hiện.";
-      }
-
-      if (item.measurementRequired) {
-        const rawValue =
-          draft?.measurementValue.trim() ?? "";
-
-        const unit =
-          draft?.measurementUnit.trim() ?? "";
-
-        const value = Number(rawValue);
-
-        if (!rawValue) {
-          errors[`item-value-${item.id}`] =
-            "Vui lòng nhập chỉ số đo.";
-        } else if (!Number.isFinite(value)) {
-          errors[`item-value-${item.id}`] =
-            "Chỉ số đo không hợp lệ.";
+      .catch((caughtError) => {
+        if (!active || controller.signal.aborted) return;
+        if (
+          caughtError instanceof MaintenanceApiError &&
+          caughtError.status === 404
+        ) {
+          setLoadState({
+            key: loadKey,
+            work: null,
+            openResults: [],
+            notFound: true,
+            error: "",
+          });
+        } else {
+          setLoadState({
+            key: loadKey,
+            work: null,
+            openResults: [],
+            notFound: false,
+            error: errorText(caughtError),
+          });
         }
-
-        if (!unit) {
-          errors[`item-unit-${item.id}`] =
-            "Vui lòng nhập đơn vị đo.";
-        }
-      }
-    }
-
-    if (!outcome) {
-      errors["maintenance-outcome"] =
-        "Vui lòng chọn kết quả bảo trì.";
-    } else if (outcome === "PASSED") {
-      if (!checklist.length) {
-        errors["maintenance-outcome"] =
-          "Công việc chưa có hạng mục bảo trì.";
-      } else if (!allRequiredCompleted) {
-        errors["maintenance-outcome"] =
-          "Tất cả hạng mục bắt buộc phải hoàn tất để chọn Đạt yêu cầu.";
-      } else if (outstanding.trim()) {
-        errors["maintenance-outcome"] =
-          "Không thể chọn Đạt yêu cầu khi còn nội dung tồn tại hoặc hư hỏng.";
-      }
-    }
-
-    if (!conditionAfter) {
-      errors["condition-after"] =
-        "Vui lòng chọn tình trạng kỹ thuật sau bảo trì.";
-    }
-
-    if (!content.trim()) {
-      errors["result-content"] =
-        "Vui lòng nhập nội dung đã thực hiện.";
-    }
-
-    if (
-      requiresOutstanding &&
-      !outstanding.trim()
-    ) {
-      errors["outstanding"] =
-        outcome === "REPAIR_REQUIRED"
-          ? "Vui lòng mô tả hư hỏng phát hiện."
-          : "Vui lòng nhập nội dung cần theo dõi hoặc thực hiện bổ sung.";
-    }
-
-    return errors;
-  }
-
-  const fieldErrors: FieldErrors =
-    hasAttemptedSubmit
-      ? validateForm()
-      : {};
-
-  const fieldErrorCount =
-    Object.keys(fieldErrors).length;
-
-  function focusFirstError() {
-    requestAnimationFrame(() => {
-      const firstInvalid =
-        formRef.current?.querySelector<HTMLElement>(
-          '[aria-invalid="true"]'
-        );
-
-      if (!firstInvalid) return;
-
-      firstInvalid.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-        inline: "nearest",
       });
 
-      firstInvalid.focus({
-        preventScroll: true,
-      });
-    });
-  }
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [shouldLoad, loadKey, workId, canReadAsset]);
 
-  function updateItem(
-    itemId: string,
-    changes: Partial<ItemDraft>
-  ) {
-    setItems((current) => ({
-      ...current,
-
-      [itemId]: {
-        ...current[itemId],
-        ...changes,
-      },
-    }));
-
-    if (
-      outcome === "PASSED" &&
-      changes.status !== undefined &&
-      changes.status !== "COMPLETED" &&
-      requiredItems.some(
-        (item) => item.id === itemId
-      )
-    ) {
-      setOutcome("");
-    }
-
+  function markEdited() {
+    idempotencyKeyRef.current = generateMaintenanceRequestKey("res");
     setError("");
+    setSuccess("");
+    setSavedResultId(null);
   }
 
-  function updateOutstanding(value: string) {
-    setOutstanding(value);
-
-    if (
-      outcome === "PASSED" &&
-      value.trim()
-    ) {
-      setOutcome("");
-    }
-
-    setError("");
-  }
-
-  function setCurrentTime() {
-    setPerformedAt(
-      getVietnamCurrentTime()
+  if (!canCreateResult) {
+    return (
+      <section className={`${card} space-y-4`}>
+        <ErrorMessage message="Tài khoản không có quyền maintenance.result.create để ghi nhận kết quả bảo trì." />
+        <Link href={`/maintenance/works/${encodeURIComponent(workId)}`} className={secondary}>
+          <ArrowLeft size={16} />
+          Quay lại chi tiết công việc
+        </Link>
+      </section>
     );
-
-    setError("");
   }
 
-  function handleSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
-    event.preventDefault();
+  if (loading && !work) {
+    return <LoadingPanel message="Đang tải thông tin công việc bảo trì..." />;
+  }
 
-    if (submittedRef.current) return;
+  if (notFound || !work) {
+    return (
+      <section className={`${card} space-y-4`}>
+        <ErrorMessage
+          message={
+            loadError ||
+            "Không tìm thấy công việc bảo trì hoặc công việc nằm ngoài phạm vi."
+          }
+        />
+        <Link href="/maintenance" className={secondary}>
+          <ArrowLeft size={16} />
+          Quay lại danh sách
+        </Link>
+      </section>
+    );
+  }
+
+  const currentUserId = access.session?.user.id ?? null;
+  const isAssignee = Boolean(currentUserId && work.assignedTo === currentUserId);
+  const canSubmit = work.status === "IN_PROGRESS" && isAssignee && !saving;
+
+  function getItemDraft(key: string): ItemDraft {
+    return (
+      itemsDraft[key] ?? {
+        completed: true,
+        measurement: "",
+        note: "",
+      }
+    );
+  }
+
+  function updateItem(key: string, patch: Partial<ItemDraft>) {
+    setItemsDraft((prev) => ({
+      ...prev,
+      [key]: { ...getItemDraft(key), ...patch },
+    }));
+    markEdited();
+  }
+
+  function getResolutionDraft(resultId: string): ResolutionDraft {
+    return (
+      resolutionsDraft[resultId] ?? {
+        include: false,
+        disposition: "RESOLVED",
+        evidence: "",
+        remaining: "",
+      }
+    );
+  }
+
+  function updateResolution(resultId: string, patch: Partial<ResolutionDraft>) {
+    setResolutionsDraft((prev) => ({
+      ...prev,
+      [resultId]: { ...getResolutionDraft(resultId), ...patch },
+    }));
+    markEdited();
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!work || !canSubmit) return;
 
     setError("");
+    setSuccess("");
 
-    setHasAttemptedSubmit(true);
-
-    const validationErrors =
-      validateForm();
-
-    if (
-      Object.keys(validationErrors).length > 0
-    ) {
-      focusFirstError();
-
+    const performedIso = `${performedAt.length === 16 ? `${performedAt}:00` : performedAt}+07:00`;
+    if (!Number.isFinite(Date.parse(performedIso))) {
+      setError("Thời điểm thực hiện không hợp lệ.");
       return;
     }
 
-    if (!outcome || !conditionAfter) {
-      return;
-    }
+    let payload: RecordResultPayload;
 
-    const resultItems: MaintenanceResultItem[] =
-      [];
-
-    for (const item of checklist) {
-      const draft = items[item.id];
-
-      if (!draft?.status) {
+    if (outcome === "REPAIR_REQUIRED") {
+      if (!defectDescription.trim()) {
+        setError("Vui lòng nhập mô tả phát hiện hư hỏng.");
         return;
       }
 
-      let measurement:
-        MaintenanceResultItem["measurement"] =
-        null;
-
-      if (item.measurementRequired) {
-        measurement = {
-          value: Number(
-            draft.measurementValue.trim()
-          ),
-
-          unit: draft.measurementUnit.trim(),
-        };
+      payload = {
+        outcome: "REPAIR_REQUIRED",
+        expectedWorkVersion: work.version,
+        performedAt: performedIso,
+        defectDescription: defectDescription.trim(),
+        ...(content.trim() ? { content: content.trim() } : {}),
+        ...(outstanding.trim() ? { outstanding: outstanding.trim() } : {}),
+      };
+    } else {
+      if (!content.trim()) {
+        setError("Vui lòng nhập nội dung bảo trì đã thực hiện.");
+        return;
       }
 
-      resultItems.push({
-        key: item.id,
+      if (outcome === "FOLLOW_UP" && !outstanding.trim()) {
+        setError("Kết quả Cần bổ sung bắt buộc nhập nội dung tồn tại cần theo dõi.");
+        return;
+      }
 
-        completed:
-          draft.status === "COMPLETED",
+      if (updateAssetCondition && !conditionEvidence.trim()) {
+        setError("Cập nhật tình trạng kỹ thuật tài sản bắt buộc nhập căn cứ kiểm tra.");
+        return;
+      }
 
-        note: draft.note.trim(),
+      const items: MaintenanceResultItemApiDto[] = [];
+      for (const c of work.checklist) {
+        const draft = getItemDraft(c.key);
+        if (outcome === "PASSED" && c.required && !draft.completed) {
+          setError(`Hạng mục bắt buộc "${c.label}" phải được hoàn tất khi chọn Đạt yêu cầu.`);
+          return;
+        }
+        if (
+          (draft.completed || outcome === "PASSED") &&
+          c.measurementRequired &&
+          !draft.measurement.trim()
+        ) {
+          setError(`Hạng mục "${c.label}" yêu cầu nhập chỉ số đo.`);
+          return;
+        }
 
-        measurement,
-      });
+        const rawMeas = draft.measurement.trim();
+        const numericMeas =
+          rawMeas && /^-?\d+(\.\d+)?$/.test(rawMeas) ? Number(rawMeas) : undefined;
+
+        items.push({
+          key: c.key,
+          completed: draft.completed,
+          ...(rawMeas
+            ? {
+                measurement:
+                  numericMeas !== undefined && Number.isFinite(numericMeas)
+                    ? numericMeas
+                    : rawMeas,
+              }
+            : {}),
+          ...(draft.note.trim() ? { note: draft.note.trim() } : {}),
+        });
+      }
+
+      const resolutions: ResultResolutionInput[] = [];
+      for (const openRes of openResults) {
+        const rDraft = getResolutionDraft(openRes.id);
+        if (!rDraft.include) continue;
+        if (!rDraft.evidence.trim()) {
+          setError(`Vui lòng nhập căn cứ xử lý cho tồn tại ${openRes.resultCode}.`);
+          return;
+        }
+        if (rDraft.disposition === "PARTIAL" && !rDraft.remaining.trim()) {
+          setError(`Cần nhập phần còn lại khi đánh dấu PARTIAL cho ${openRes.resultCode}.`);
+          return;
+        }
+        resolutions.push({
+          sourceResultId: openRes.id,
+          disposition: rDraft.disposition,
+          evidence: rDraft.evidence.trim(),
+          ...(rDraft.disposition === "PARTIAL"
+            ? { remaining: rDraft.remaining.trim() }
+            : {}),
+        });
+      }
+
+      payload = {
+        outcome,
+        expectedWorkVersion: work.version,
+        performedAt: performedIso,
+        content: content.trim(),
+        items,
+        conditionAfter,
+        updateAssetCondition: canUpdateCondition && updateAssetCondition,
+        ...(canUpdateCondition && updateAssetCondition
+          ? { conditionEvidence: conditionEvidence.trim() }
+          : {}),
+        ...(outcome === "FOLLOW_UP" ? { outstanding: outstanding.trim() } : {}),
+        resolutions,
+      };
     }
 
-    const performedTime =
-      resolvePerformedTime(
-        performedAt,
-        work.startedAt
-      );
-
-    if (!Number.isFinite(performedTime)) {
-      setError(
-        "Thời điểm thực hiện không hợp lệ."
-      );
-
-      return;
-    }
-
-    const performedDate =
-      new Date(performedTime);
-
-    submittedRef.current = true;
-
-    setIsSaving(true);
-
+    setSaving(true);
     try {
-      const response =
-        saveMaintenancePreviewResult(
-          work.id,
-          {
-            performedAt:
-              performedDate.toISOString(),
+      const saved = await recordMaintenanceResultApi(
+        work.id,
+        idempotencyKeyRef.current,
+        payload
+      );
 
-            content: content.trim(),
+      emitNotificationsChanged();
+      setSavedResultId(saved.id);
 
-            items: resultItems,
-
-            outcome,
-
-            conditionAfter,
-
-            conditionEvidence:
-              conditionEvidence.trim(),
-
-            outstanding:
-              outstanding.trim(),
-          }
+      if (saved.outcome === "REPAIR_REQUIRED") {
+        setSuccess(
+          "Đã ghi nhận hư hỏng, chờ tiếp nhận sửa chữa. Công việc giữ trạng thái Đang thực hiện và đã lưu dấu vết bất biến."
         );
-
-      if (!response.success) {
-        setError(response.message);
-
-        submittedRef.current = false;
-
-        setIsSaving(false);
-
-        return;
+      } else if (saved.outcome === "PASSED") {
+        setSuccess(
+          "Ghi nhận kết quả Đạt yêu cầu thành công. Công việc (và kỳ định kỳ liên quan) đã chuyển Hoàn thành."
+        );
+      } else {
+        setSuccess(
+          "Ghi nhận kết quả Cần bổ sung thành công. Công việc tiếp tục giữ trạng thái Đang thực hiện."
+        );
       }
-
-      const savedResults =
-        getMaintenancePreview(work.id)
-          ?.results ?? [];
-
-      const savedResult =
-        savedResults[savedResults.length - 1];
-
-      router.replace(
-        savedResult
-          ? `${backHref}?savedResult=${encodeURIComponent(
-              savedResult.id
-            )}`
-          : backHref
-      );
-    } catch {
-      setError(
-        "Không thể ghi nhận kết quả. Vui lòng thử lại."
-      );
-
-      submittedRef.current = false;
-
-      setIsSaving(false);
+    } catch (caughtError) {
+      setError(errorText(caughtError));
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
     <div className="space-y-5 pb-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Ghi nhận kết quả
-          </h1>
+      <Header
+        title={`Ghi nhận kết quả — ${work.workCode}`}
+        description="Gửi kết quả bảo trì bất biến kèm Idempotency-Key chống gửi trùng"
+        back={`/maintenance/works/${encodeURIComponent(work.id)}`}
+      />
 
-          <p className="mt-1 text-sm text-slate-500">
-            Ghi nhận kết quả bảo trì của thiết bị
-          </p>
-        </div>
+      {!isAssignee && (
+        <ErrorMessage message="Chỉ nhân viên kỹ thuật đang được phân công mới có quyền ghi nhận kết quả cho công việc này." />
+      )}
 
-        <Link
-          href={backHref}
-          className={secondaryButton}
-        >
-          <ArrowLeft size={16} />
+      {work.status !== "IN_PROGRESS" && (
+        <ErrorMessage
+          message={`Công việc đang ở trạng thái ${work.status}. Chỉ công việc Đang thực hiện (IN_PROGRESS) mới có thể ghi nhận kết quả.`}
+        />
+      )}
 
-          Quay lại
-        </Link>
-      </div>
+      <SuccessMessage message={success} />
 
-      {maintenancePreviewEnabled && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <Info
-            size={17}
-            className="mt-0.5 shrink-0"
-          />
-
-          <p>
-            <strong>
-              Chế độ kiểm thử FE:
-            </strong>{" "}
-
-            Dữ liệu chỉ được lưu trong phiên
-            kiểm thử, chưa lưu vào hệ thống.
-          </p>
+      {savedResultId && (
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/maintenance/results/${encodeURIComponent(savedResultId)}`}
+            className={primary}
+          >
+            Xem chi tiết bản ghi kết quả
+          </Link>
+          <Link
+            href={`/maintenance/works/${encodeURIComponent(work.id)}`}
+            className={secondary}
+          >
+            Quay lại công việc
+          </Link>
         </div>
       )}
 
-      {isAdditionalResult && (
-        <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-          <Info
-            size={18}
-            className="mt-0.5 shrink-0"
-          />
-
-          <div className="space-y-1">
-            <p className="font-semibold">
-              Ghi nhận kết quả lần{" "}
-              {resultCount + 1}
-            </p>
-
-            <p className="leading-6">
-              Kết quả từng hạng mục được kế thừa
-              từ lần ghi nhận gần nhất. Vui lòng
-              kiểm tra và cập nhật các hạng mục
-              đã thực hiện bổ sung.
-            </p>
-
-            <p className="leading-6">
-              Kết quả mới được lưu thành một
-              bản ghi riêng, không thay đổi
-              lịch sử đã ghi nhận trước đó.
-            </p>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <section className={`${card} space-y-4`}>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <ReadField label="Công việc" value={work.workCode} />
+            <ReadField
+              label="Hạn thực hiện"
+              value={formatMaintenanceDate(work.dueDate)}
+            />
+            <ReadField label="Work version" value={`v${work.version}`} />
           </div>
-        </div>
-      )}
 
-      {/* Thông tin thiết bị */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Thời điểm thực hiện (UTC+7)" required>
+              <DateTimePicker
+                id="result-performed-at"
+                value={performedAt}
+                onChange={(val) => {
+                  setPerformedAt(val);
+                  markEdited();
+                }}
+                disabled={!canSubmit}
+              />
+            </Field>
 
-      <section className={cardClass}>
-        <h2 className="mb-5 text-base font-semibold text-slate-900">
-          Thông tin thiết bị
-        </h2>
-
-        <dl className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-5">
-          <AssetField
-            label="Mã tài sản"
-            value={work.asset?.code}
-          />
-
-          <AssetField
-            label="Tên tài sản"
-            value={work.asset?.name}
-          />
-
-          <AssetField
-            label="Loại"
-            value={work.asset?.category}
-          />
-
-          <AssetField
-            label="Model"
-            value={work.asset?.model}
-          />
-
-          <AssetField
-            label="Vị trí"
-            value={work.asset?.location}
-          />
-        </dl>
-
-        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 md:grid-cols-3">
-          <AssetField
-            label="Mã công việc"
-            value={work.code}
-          />
-
-          <AssetField
-            label="Người thực hiện"
-            value={work.assignee}
-          />
-
-          <AssetField
-            label="Thời điểm bắt đầu"
-            value={formatMaintenanceDate(
-              work.startedAt
-            )}
-          />
-        </dl>
-      </section>
-
-      <form
-        ref={formRef}
-        className="space-y-5"
-        onSubmit={handleSubmit}
-        noValidate
-      >
-        {/* Thông tin thực hiện */}
-
-        <section className={cardClass}>
-          <h2 className="mb-4 text-base font-semibold text-slate-900">
-            Thông tin thực hiện
-          </h2>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            <div>
-              <label
-                htmlFor="performed-at"
-                className="mb-2 block text-sm font-medium text-slate-700"
+            <Field label="Kết quả đánh giá" required>
+              <select
+                className={input}
+                value={outcome}
+                disabled={!canSubmit}
+                onChange={(event) => {
+                  setOutcome(event.target.value as MaintenanceResultOutcome);
+                  markEdited();
+                }}
               >
-                Thời điểm thực hiện{" "}
-                <RequiredMark />
-              </label>
+                <option value="PASSED">Đạt yêu cầu (PASSED)</option>
+                <option value="FOLLOW_UP">
+                  Cần theo dõi / thực hiện bổ sung (FOLLOW_UP)
+                </option>
+                <option value="REPAIR_REQUIRED">
+                  Phát hiện hư hỏng cần chuyển sửa chữa FR-07 (REPAIR_REQUIRED)
+                </option>
+              </select>
+            </Field>
+          </div>
 
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <DateTimePicker
-                    id="performed-at"
-                    value={performedAt}
-                    onChange={(value) => {
-                      setPerformedAt(value);
-
-                      setError("");
-                    }}
-                    error={
-                      fieldErrors["performed-at"]
-                    }
-                    clearable
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={setCurrentTime}
-                  className={`${secondaryButton} shrink-0`}
-                >
-                  Hiện tại
-                </button>
+          {outcome === "REPAIR_REQUIRED" ? (
+            <div className="space-y-4">
+              <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                Thao tác này ghi nhận phát hiện hư hỏng (chờ tiếp nhận sửa chữa FR-07),
+                giữ công việc ở trạng thái <strong>IN_PROGRESS</strong> và không tự đổi
+                tình trạng kỹ thuật tài sản.
               </div>
 
-              <FieldError
-                id="performed-at-error"
-                message={
-                  fieldErrors["performed-at"]
-                }
-              />
+              <Field label="Mô tả phát hiện hư hỏng" required>
+                <textarea
+                  rows={4}
+                  maxLength={10000}
+                  className={input}
+                  disabled={!canSubmit}
+                  value={defectDescription}
+                  placeholder="Mô tả chi tiết lỗi/hư hỏng phát hiện được..."
+                  onChange={(event) => {
+                    setDefectDescription(event.target.value);
+                    markEdited();
+                  }}
+                />
+              </Field>
 
-              <p
-                id="performed-at-hint"
-                className="mt-1.5 text-xs text-slate-500"
-              >
-                Giờ Việt Nam (UTC+7)
-              </p>
+              <Field label="Ghi chú bổ sung (tùy chọn)">
+                <textarea
+                  rows={2}
+                  maxLength={10000}
+                  className={input}
+                  disabled={!canSubmit}
+                  value={content}
+                  placeholder="Nội dung quan sát thêm nếu có..."
+                  onChange={(event) => {
+                    setContent(event.target.value);
+                    markEdited();
+                  }}
+                />
+              </Field>
             </div>
+          ) : (
+            <div className="space-y-4">
+              <Field label="Nội dung bảo trì đã thực hiện" required>
+                <textarea
+                  rows={3}
+                  maxLength={10000}
+                  className={input}
+                  disabled={!canSubmit}
+                  value={content}
+                  placeholder="Tóm tắt công việc kiểm tra, vệ sinh, bảo dưỡng đã làm..."
+                  onChange={(event) => {
+                    setContent(event.target.value);
+                    markEdited();
+                  }}
+                />
+              </Field>
 
-            <div>
-              <label
-                htmlFor="performed-by"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                Người thực hiện
-              </label>
+              {outcome === "FOLLOW_UP" && (
+                <Field label="Nội dung tồn tại / cần thực hiện bổ sung" required>
+                  <textarea
+                    rows={3}
+                    maxLength={10000}
+                    className={input}
+                    disabled={!canSubmit}
+                    value={outstanding}
+                    placeholder="Ghi rõ vấn đề còn tồn đọng cần theo dõi..."
+                    onChange={(event) => {
+                      setOutstanding(event.target.value);
+                      markEdited();
+                    }}
+                  />
+                </Field>
+              )}
 
-              <input
-                id="performed-by"
-                value={work.assignee ?? ""}
-                readOnly
-                className={`${getInputClass()} !bg-slate-50`}
-              />
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Tình trạng kỹ thuật quan sát sau bảo trì" required>
+                  <select
+                    className={input}
+                    value={conditionAfter}
+                    disabled={!canSubmit}
+                    onChange={(event) => {
+                      setConditionAfter(
+                        event.target.value as MaintenanceConditionStatus
+                      );
+                      markEdited();
+                    }}
+                  >
+                    <option value="GOOD">Tốt (GOOD)</option>
+                    <option value="DEGRADED">Xuống cấp (DEGRADED)</option>
+                    <option value="BROKEN">Hư hỏng (BROKEN)</option>
+                    <option value="UNKNOWN">Chưa xác định (UNKNOWN)</option>
+                  </select>
+                </Field>
+
+                {canUpdateCondition && (
+                  <div className="flex items-end pb-2">
+                    <label className="flex items-center gap-2 text-sm text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={updateAssetCondition}
+                        disabled={!canSubmit}
+                        onChange={(event) => {
+                          setUpdateAssetCondition(event.target.checked);
+                          markEdited();
+                        }}
+                      />
+                      Đồng thời cập nhật <code>condition_status</code> trên hồ sơ FR-01
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              {canUpdateCondition && updateAssetCondition && (
+                <Field label="Căn cứ cập nhật tình trạng kỹ thuật" required>
+                  <textarea
+                    rows={2}
+                    maxLength={10000}
+                    className={input}
+                    disabled={!canSubmit}
+                    value={conditionEvidence}
+                    placeholder="Nhập căn cứ kiểm tra thực tế để cập nhật hồ sơ tài sản..."
+                    onChange={(event) => {
+                      setConditionEvidence(event.target.value);
+                      markEdited();
+                    }}
+                  />
+                </Field>
+              )}
             </div>
-          </div>
+          )}
         </section>
 
-        {/* Kết quả lần ghi nhận trước */}
+        {outcome !== "REPAIR_REQUIRED" && (
+          <section className={`${card} space-y-4`}>
+            <h2 className="font-semibold text-slate-900">
+              Checklist hạng mục bảo trì ({work.checklist.length} mục)
+            </h2>
 
-        {previousResult && (
-          <section className={cardClass}>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-slate-900">
-                Kết quả lần ghi nhận trước
-              </h2>
+            <div className="space-y-3">
+              {work.checklist.map((item, idx) => {
+                const draft = getItemDraft(item.key);
+                return (
+                  <div
+                    key={item.key}
+                    className="space-y-3 rounded-lg border border-slate-200 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-medium text-slate-800">
+                        {idx + 1}. {item.label}
+                        {item.required && (
+                          <span className="ml-1 text-red-500">*</span>
+                        )}
+                        {item.measurementRequired && (
+                          <span className="ml-2 text-xs text-blue-600">
+                            (Yêu cầu chỉ số đo)
+                          </span>
+                        )}
+                      </p>
 
-              <span className="text-xs text-slate-500">
-                Chỉ dùng để tham chiếu
-              </span>
+                      <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={draft.completed}
+                          disabled={!canSubmit}
+                          onChange={(event) =>
+                            updateItem(item.key, {
+                              completed: event.target.checked,
+                            })
+                          }
+                        />
+                        Đã hoàn tất
+                      </label>
+                    </div>
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {item.measurementRequired && (
+                        <input
+                          className={input}
+                          disabled={!canSubmit}
+                          value={draft.measurement}
+                          placeholder="Chỉ số đo (VD: 12.5 hoặc 42°C)..."
+                          onChange={(event) =>
+                            updateItem(item.key, {
+                              measurement: event.target.value,
+                            })
+                          }
+                        />
+                      )}
+
+                      <input
+                        className={input}
+                        disabled={!canSubmit}
+                        value={draft.note}
+                        placeholder="Ghi chú hạng mục (tùy chọn)..."
+                        onChange={(event) =>
+                          updateItem(item.key, { note: event.target.value })
+                        }
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-
-            <dl className="grid gap-4 md:grid-cols-3">
-              <AssetField
-                label="Kết quả bảo trì"
-                value={
-                  outcomeLabels[
-                    previousResult.outcome
-                  ]
-                }
-              />
-
-              <AssetField
-                label="Thời điểm thực hiện"
-                value={formatMaintenanceDate(
-                  previousResult.performedAt
-                )}
-              />
-
-              <AssetField
-                label="Tình trạng kỹ thuật"
-                value={
-                  conditionLabels[
-                    previousResult.conditionAfter
-                  ]
-                }
-              />
-            </dl>
-
-            {previousOutstanding && (
-              <div className="mt-4 rounded-md border border-amber-100 bg-amber-50 px-4 py-3">
-                <p className="mb-2 text-xs font-semibold text-amber-800">
-                  Nội dung cần xử lý từ lần trước
-                </p>
-
-                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-amber-900">
-                  {previousOutstanding}
-                </p>
-              </div>
-            )}
-
-            <p className="mt-3 text-xs leading-5 text-slate-500">
-              Nội dung này được giữ nguyên trong
-              lịch sử. Hãy xác nhận tình trạng
-              thực tế và ghi nhận kết quả của
-              lần thực hiện hiện tại.
-            </p>
           </section>
         )}
 
-        {/* Kết quả từng hạng mục */}
-
-        <section className={cardClass}>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-slate-900">
-              Kết quả từng hạng mục{" "}
-              <RequiredMark />
+        {outcome !== "REPAIR_REQUIRED" && openResults.length > 0 && (
+          <section className={`${card} space-y-4`}>
+            <h2 className="font-semibold text-slate-900">
+              Xử lý tồn tại từ các lần ghi nhận trước ({openResults.length})
             </h2>
 
-            <span className="text-xs text-slate-500">
-              {completedRequiredCount}/
-              {requiredItems.length}{" "}
-              hạng mục bắt buộc đã hoàn tất
-            </span>
-          </div>
-
-          {checklist.length === 0 ? (
-            <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-500">
-              Công việc chưa có hạng mục bảo trì.
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium text-slate-600">
-                    <th className="w-[32%] px-4 py-3">
-                      Hạng mục bảo trì
-                    </th>
-
-                    <th className="w-[26%] px-4 py-3">
-                      Kết quả thực hiện
-                    </th>
-
-                    <th className="px-4 py-3">
-                      Nội dung thực hiện
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {checklist.map((item, index) => {
-                    const draft = items[item.id];
-
-                    const statusId =
-                      `item-status-${item.id}`;
-
-                    const valueId =
-                      `item-value-${item.id}`;
-
-                    const unitId =
-                      `item-unit-${item.id}`;
-
-                    const statusError =
-                      fieldErrors[statusId];
-
-                    const valueError =
-                      fieldErrors[valueId];
-
-                    const unitError =
-                      fieldErrors[unitId];
-
-                    return (
-                      <tr
-                        key={item.id}
-                        className="border-b border-slate-100 align-top"
-                      >
-                        <td className="px-4 py-4">
-                          <div className="flex items-start gap-2">
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-blue-50 text-xs font-medium text-blue-700">
-                              {index + 1}
-                            </span>
-
-                            <div>
-                              <p className="leading-6 text-slate-800">
-                                {item.name}
-                              </p>
-
-                              <div className="mt-1 flex flex-wrap gap-1">
-                                {item.required && (
-                                  <span className="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-700">
-                                    Bắt buộc
-                                  </span>
-                                )}
-
-                                {item.measurementRequired && (
-                                  <span className="rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
-                                    Yêu cầu đo
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-4">
-                          <select
-                            id={statusId}
-                            aria-label={`Kết quả ${item.name}`}
-                            aria-invalid={Boolean(
-                              statusError
-                            )}
-                            aria-describedby={
-                              statusError
-                                ? `${statusId}-error`
-                                : undefined
-                            }
-                            required
-                            value={draft.status}
-                            onChange={(event) =>
-                              updateItem(item.id, {
-                                status:
-                                  event.target
-                                    .value as ItemDraft["status"],
-                              })
-                            }
-                            className={getInputClass(
-                              statusError
-                            )}
-                          >
-                            <option value="">
-                              Chọn kết quả
-                            </option>
-
-                            <option value="COMPLETED">
-                              Đã hoàn tất
-                            </option>
-
-                            <option value="NOT_COMPLETED">
-                              Chưa hoàn tất
-                            </option>
-                          </select>
-
-                          <FieldError
-                            id={`${statusId}-error`}
-                            message={statusError}
-                          />
-                        </td>
-
-                        <td className="space-y-3 px-4 py-4">
-                          <textarea
-                            aria-label={`Nội dung ${item.name}`}
-                            rows={2}
-                            maxLength={1000}
-                            value={draft.note}
-                            onChange={(event) =>
-                              updateItem(item.id, {
-                                note:
-                                  event.target.value,
-                              })
-                            }
-                            placeholder="Nhập nội dung thực hiện..."
-                            className={`${getInputClass()} resize-y`}
-                          />
-
-                          {item.measurementRequired && (
-                            <div className="grid grid-cols-2 gap-2">
-                              <div>
-                                <label
-                                  htmlFor={valueId}
-                                  className="mb-1.5 block text-xs font-medium text-slate-600"
-                                >
-                                  Chỉ số đo{" "}
-                                  <RequiredMark />
-                                </label>
-
-                                <input
-                                  id={valueId}
-                                  aria-label={`Chỉ số đo ${item.name}`}
-                                  aria-invalid={Boolean(
-                                    valueError
-                                  )}
-                                  aria-describedby={
-                                    valueError
-                                      ? `${valueId}-error`
-                                      : undefined
-                                  }
-                                  type="number"
-                                  step="any"
-                                  required
-                                  value={
-                                    draft.measurementValue
-                                  }
-                                  onChange={(event) =>
-                                    updateItem(
-                                      item.id,
-                                      {
-                                        measurementValue:
-                                          event.target
-                                            .value,
-                                      }
-                                    )
-                                  }
-                                  placeholder="Chỉ số đo"
-                                  className={getInputClass(
-                                    valueError
-                                  )}
-                                />
-
-                                <FieldError
-                                  id={`${valueId}-error`}
-                                  message={valueError}
-                                />
-                              </div>
-
-                              <div>
-                                <label
-                                  htmlFor={unitId}
-                                  className="mb-1.5 block text-xs font-medium text-slate-600"
-                                >
-                                  Đơn vị đo{" "}
-                                  <RequiredMark />
-                                </label>
-
-                                <input
-                                  id={unitId}
-                                  aria-label={`Đơn vị đo ${item.name}`}
-                                  aria-invalid={Boolean(
-                                    unitError
-                                  )}
-                                  aria-describedby={
-                                    unitError
-                                      ? `${unitId}-error`
-                                      : undefined
-                                  }
-                                  type="text"
-                                  required
-                                  maxLength={50}
-                                  value={
-                                    draft.measurementUnit
-                                  }
-                                  onChange={(event) =>
-                                    updateItem(
-                                      item.id,
-                                      {
-                                        measurementUnit:
-                                          event.target
-                                            .value,
-                                      }
-                                    )
-                                  }
-                                  placeholder="Đơn vị đo"
-                                  className={getInputClass(
-                                    unitError
-                                  )}
-                                />
-
-                                <FieldError
-                                  id={`${unitId}-error`}
-                                  message={unitError}
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        {/* Kết quả bảo trì */}
-
-        <section className={cardClass}>
-          <h2
-            id="maintenance-outcome-label"
-            className="mb-5 text-base font-semibold text-slate-900"
-          >
-            Kết quả bảo trì{" "}
-            <RequiredMark />
-          </h2>
-
-          <div
-            id="maintenance-outcome"
-            role="radiogroup"
-            tabIndex={-1}
-            aria-labelledby="maintenance-outcome-label"
-            aria-required="true"
-            aria-invalid={Boolean(
-              fieldErrors["maintenance-outcome"]
-            )}
-            aria-describedby={
-              fieldErrors["maintenance-outcome"]
-                ? "maintenance-outcome-error"
-                : undefined
-            }
-            className="grid gap-3 rounded-lg outline-none md:grid-cols-3"
-          >
-            {(
-              Object.entries(outcomeLabels) as [
-                MaintenanceResultOutcome,
-                string,
-              ][]
-            ).map(([value, label]) => {
-              const disabled =
-                value === "PASSED" &&
-                !canSelectPassed;
-
-              const hasOutcomeError = Boolean(
-                fieldErrors["maintenance-outcome"]
-              );
-
-              return (
-                <label
-                  key={value}
-                  className={`flex items-center gap-3 rounded-lg border p-4 text-sm transition-colors ${
-                    hasOutcomeError
-                      ? disabled
-                        ? "cursor-not-allowed border-red-300 bg-slate-50 text-slate-400"
-                        : "cursor-pointer border-red-500 bg-red-50/30 text-slate-700"
-                      : disabled
-                        ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
-                        : outcome === value
-                          ? "cursor-pointer border-blue-500 bg-blue-50 text-blue-800"
-                          : "cursor-pointer border-slate-200 text-slate-700 hover:border-blue-300"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="maintenance-outcome"
-                    value={value}
-                    checked={outcome === value}
-                    disabled={disabled}
-                    onChange={() => {
-                      setOutcome(value);
-
-                      setError("");
-                    }}
-                    className="h-4 w-4 shrink-0 accent-blue-600"
-                  />
-
-                  <span>{label}</span>
-                </label>
-              );
-            })}
-          </div>
-
-          <FieldError
-            id="maintenance-outcome-error"
-            message={
-              fieldErrors["maintenance-outcome"]
-            }
-          />
-
-          {!allRequiredCompleted && (
-            <p className="mt-3 flex items-start gap-2 text-xs text-amber-700">
-              <Info
-                size={14}
-                className="mt-0.5 shrink-0"
-              />
-
-              Chỉ được chọn Đạt yêu cầu khi tất cả
-              hạng mục bắt buộc đã hoàn tất.
-            </p>
-          )}
-
-          {checklist.length === 0 && (
-            <p className="mt-3 flex items-start gap-2 text-xs text-amber-700">
-              <Info
-                size={14}
-                className="mt-0.5 shrink-0"
-              />
-
-              Không thể chọn Đạt yêu cầu khi
-              công việc chưa có hạng mục bảo trì.
-            </p>
-          )}
-
-          {Boolean(outstanding.trim()) && (
-            <p className="mt-3 flex items-start gap-2 text-xs text-amber-700">
-              <Info
-                size={14}
-                className="mt-0.5 shrink-0"
-              />
-
-              Không thể chọn Đạt yêu cầu khi lần
-              thực hiện hiện tại vẫn còn nội dung
-              tồn tại hoặc hư hỏng.
-            </p>
-          )}
-
-          {isAdditionalResult &&
-            canSelectPassed &&
-            outcome !== "PASSED" && (
-              <div className="mt-4 flex items-start gap-2 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                <Info
-                  size={16}
-                  className="mt-0.5 shrink-0"
-                />
-
-                <p>
-                  Tất cả hạng mục bắt buộc đã hoàn
-                  tất và chưa ghi nhận tồn tại mới.
-                  Bạn có thể chọn Đạt yêu cầu nếu
-                  các tồn tại trước đó đã được xử lý.
-                </p>
-              </div>
-            )}
-
-          {outcome === "PASSED" && (
-            <div className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-800">
-              Xác nhận các hạng mục bắt buộc đã
-              hoàn tất và không còn tồn tại cần
-              xử lý. Công việc sẽ được ghi nhận
-              hoàn thành sau khi lưu kết quả
-              thành công.
-            </div>
-          )}
-
-          {outcome === "FOLLOW_UP" && (
-            <div className="mt-4 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              Công việc giữ trạng thái Đang thực
-              hiện. Kỳ bảo trì chưa hoàn thành.
-            </div>
-          )}
-
-          {outcome === "REPAIR_REQUIRED" && (
-            <div className="mt-4 rounded-md bg-rose-50 px-4 py-3 text-sm text-rose-800">
-              Công việc chưa hoàn thành. Phát hiện
-              hư hỏng cần chuyển sang FR-07 để
-              xử lý.
-            </div>
-          )}
-
-          {/* Tình trạng kỹ thuật sau bảo trì */}
-
-          <div className="mt-5">
-            <label
-              htmlFor="condition-after"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
-              Tình trạng kỹ thuật sau bảo trì{" "}
-              <RequiredMark />
-            </label>
-
-            <select
-              id="condition-after"
-              required
-              value={conditionAfter}
-              aria-invalid={Boolean(
-                fieldErrors["condition-after"]
-              )}
-              aria-describedby={
-                fieldErrors["condition-after"]
-                  ? "condition-after-error condition-after-hint"
-                  : "condition-after-hint"
-              }
-              onChange={(event) => {
-                setConditionAfter(
-                  event.target.value as
-                    | MaintenanceCondition
-                    | ""
-                );
-
-                setError("");
-              }}
-              className={`${getInputClass(
-                fieldErrors["condition-after"]
-              )} max-w-md`}
-            >
-              <option value="">
-                Chọn tình trạng kỹ thuật
-              </option>
-
-              {Object.entries(
-                conditionLabels
-              ).map(([value, label]) => (
-                <option
-                  key={value}
-                  value={value}
-                >
-                  {label}
-                </option>
-              ))}
-            </select>
-
-            <FieldError
-              id="condition-after-error"
-              message={
-                fieldErrors["condition-after"]
-              }
-            />
-
-            <p
-              id="condition-after-hint"
-              className="mt-2 text-xs text-slate-500"
-            >
-              Tình trạng được ghi nhận theo kết quả
-              kiểm tra, không tự cập nhật hồ sơ
-              tài sản.
-            </p>
-          </div>
-
-          <div className="mt-5">
-            <label
-              htmlFor="condition-evidence"
-              className="mb-2 block text-sm font-medium text-slate-700"
-            >
-              Căn cứ đánh giá tình trạng
-            </label>
-
-            <textarea
-              id="condition-evidence"
-              rows={3}
-              maxLength={1000}
-              value={conditionEvidence}
-              onChange={(event) => {
-                setConditionEvidence(
-                  event.target.value
-                );
-
-                setError("");
-              }}
-              placeholder="Nhập nội dung kiểm tra hoặc căn cứ đánh giá..."
-              className={`${getInputClass()} resize-y`}
-            />
-          </div>
-        </section>
-
-        {/* Nội dung và ghi chú */}
-
-        <section className={cardClass}>
-          <h2 className="mb-5 text-base font-semibold text-slate-900">
-            Nội dung và ghi chú
-          </h2>
-
-          <div className="space-y-5">
-            <div>
-              <label
-                htmlFor="result-content"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                {isAdditionalResult
-                  ? "Nội dung thực hiện bổ sung"
-                  : "Nội dung đã thực hiện"}{" "}
-
-                <RequiredMark />
-              </label>
-
-              <textarea
-                id="result-content"
-                required
-                rows={4}
-                maxLength={2000}
-                value={content}
-                aria-invalid={Boolean(
-                  fieldErrors["result-content"]
-                )}
-                aria-describedby={
-                  fieldErrors["result-content"]
-                    ? "result-content-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setContent(event.target.value);
-
-                  setError("");
-                }}
-                placeholder={
-                  isAdditionalResult
-                    ? "Nhập nội dung đã thực hiện bổ sung và kết quả xử lý tồn tại trước đó..."
-                    : "Nhập nội dung công việc đã thực hiện..."
-                }
-                className={`${getInputClass(
-                  fieldErrors["result-content"]
-                )} resize-y`}
-              />
-
-              <FieldError
-                id="result-content-error"
-                message={
-                  fieldErrors["result-content"]
-                }
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="outstanding"
-                className="mb-2 block text-sm font-medium text-slate-700"
-              >
-                {isAdditionalResult
-                  ? "Nội dung còn tồn tại hoặc hư hỏng phát hiện"
-                  : "Nội dung tồn tại hoặc hư hỏng phát hiện"}{" "}
-
-                {requiresOutstanding && (
-                  <RequiredMark />
-                )}
-              </label>
-
-              <textarea
-                id="outstanding"
-                rows={4}
-                maxLength={2000}
-                required={requiresOutstanding}
-                value={outstanding}
-                aria-invalid={Boolean(
-                  fieldErrors["outstanding"]
-                )}
-                aria-describedby={
-                  fieldErrors["outstanding"]
-                    ? "outstanding-error outstanding-hint"
-                    : "outstanding-hint"
-                }
-                onChange={(event) =>
-                  updateOutstanding(
-                    event.target.value
-                  )
-                }
-                placeholder={
-                  outstandingPlaceholder
-                }
-                className={`${getInputClass(
-                  fieldErrors["outstanding"]
-                )} resize-y`}
-              />
-
-              <FieldError
-                id="outstanding-error"
-                message={
-                  fieldErrors["outstanding"]
-                }
-              />
-
-              <p
-                id="outstanding-hint"
-                className="mt-2 text-xs leading-5 text-slate-500"
-              >
-                {outstandingHint}
-              </p>
-
-              {requiresOutstanding &&
-                previousOutstanding && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateOutstanding(
-                        previousOutstanding
-                      )
-                    }
-                    className="mt-3 text-sm font-medium text-blue-600 hover:text-blue-800 hover:underline"
+            <div className="space-y-3">
+              {openResults.map((openRes) => {
+                const draft = getResolutionDraft(openRes.id);
+                return (
+                  <div
+                    key={openRes.id}
+                    className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4"
                   >
-                    Sử dụng nội dung tồn tại lần
-                    trước nếu vẫn chưa được xử lý
-                  </button>
-                )}
+                    <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                      <input
+                        type="checkbox"
+                        checked={draft.include}
+                        disabled={!canSubmit}
+                        onChange={(event) =>
+                          updateResolution(openRes.id, {
+                            include: event.target.checked,
+                          })
+                        }
+                      />
+                      Đính kèm xử lý cho {openRes.resultCode}:{" "}
+                      <span className="font-normal text-slate-600">
+                        {openRes.outstanding || openRes.defectDescription}
+                      </span>
+                    </label>
+
+                    {draft.include && (
+                      <div className="grid gap-3 md:grid-cols-3">
+                        <select
+                          className={input}
+                          value={draft.disposition}
+                          disabled={!canSubmit}
+                          onChange={(event) =>
+                            updateResolution(openRes.id, {
+                              disposition: event.target.value as
+                                | "PARTIAL"
+                                | "RESOLVED",
+                            })
+                          }
+                        >
+                          <option value="RESOLVED">Đã giải quyết dứt điểm (RESOLVED)</option>
+                          <option value="PARTIAL">Xử lý một phần (PARTIAL)</option>
+                        </select>
+
+                        <input
+                          className={input}
+                          disabled={!canSubmit}
+                          value={draft.evidence}
+                          placeholder="Căn cứ xử lý *"
+                          onChange={(event) =>
+                            updateResolution(openRes.id, {
+                              evidence: event.target.value,
+                            })
+                          }
+                        />
+
+                        {draft.disposition === "PARTIAL" && (
+                          <input
+                            className={input}
+                            disabled={!canSubmit}
+                            value={draft.remaining}
+                            placeholder="Phần còn lại cần tiếp tục *"
+                            onChange={(event) =>
+                              updateResolution(openRes.id, {
+                                remaining: event.target.value,
+                              })
+                            }
+                          />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        </section>
-
-        {/* Lỗi khi lưu */}
-
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            <AlertCircle
-              size={18}
-              className="mt-0.5 shrink-0"
-            />
-
-            <span>{error}</span>
-          </div>
+          </section>
         )}
 
-        {/* Thao tác cuối biểu mẫu */}
+        <ErrorMessage message={error} />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            aria-live="polite"
-            className="text-sm"
+        <div className="flex justify-end gap-3">
+          <Link
+            href={`/maintenance/works/${encodeURIComponent(work.id)}`}
+            className={secondary}
           >
-            {fieldErrorCount > 0 && (
-              <p className="flex items-start gap-2 text-red-600">
-                <AlertCircle
-                  size={16}
-                  className="mt-0.5 shrink-0"
-                />
+            Quay lại
+          </Link>
 
-                Vui lòng kiểm tra{" "}
-                {fieldErrorCount} trường chưa
-                hợp lệ.
-              </p>
-            )}
-          </div>
-
-          <div className="ml-auto flex flex-wrap justify-end gap-3">
-            <Link
-              href={backHref}
-              className={secondaryButton}
-            >
-              Hủy
-            </Link>
-
-            <button
-              type="submit"
-              disabled={isSaving}
-              className={primaryButton}
-            >
-              {isSaving
-                ? "Đang lưu..."
-                : "Lưu kết quả"}
-            </button>
-          </div>
+          <button type="submit" className={primary} disabled={!canSubmit}>
+            {saving ? "Đang lưu kết quả..." : "Lưu kết quả bảo trì"}
+          </button>
         </div>
       </form>
     </div>
   );
 }
 
-/**
- * Kiểm tra quyền ghi nhận kết quả trong
- * môi trường kiểm thử frontend.
- *
- * Khi tích hợp API, backend phải xác thực
- * quyền, người được phân công, trạng thái
- * công việc và phạm vi dữ liệu thực tế.
- */
-function ResultContent() {
-  const params =
-    useParams<{ id: string }>();
-
-  const preview = useSyncExternalStore(
-    subscribeMaintenancePreview,
-
-    () => getMaintenancePreview(params.id),
-
-    getServerMaintenancePreview
-  );
-
-  const work = preview?.work;
-
-  const results =
-    preview?.results ?? [];
-
-  const previousResult =
-    results.length > 0
-      ? results[results.length - 1]
-      : undefined;
-
-  const canRecord =
-    maintenancePreviewEnabled &&
-    preview?.role === "NVKT_ASSIGNED" &&
-    work?.status === "IN_PROGRESS" &&
-    Boolean(work.assignedTo) &&
-    !work.blockedReason &&
-    !work.repairHandoffPending;
-
-  if (!canRecord || !work) {
-    return (
-      <section className={cardClass}>
-        <div className="flex items-start gap-3">
-          <AlertCircle
-            size={22}
-            className="mt-0.5 shrink-0 text-amber-600"
-          />
-
-          <div>
-            <h1 className="text-lg font-semibold text-slate-900">
-              Không thể ghi nhận kết quả
-            </h1>
-
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              {maintenancePreviewEnabled
-                ? "Chỉ NVKT được phân công mới được ghi nhận kết quả cho công việc đang thực hiện và không bị chặn."
-                : "Chưa kết nối chức năng ghi nhận kết quả bảo trì."}
-            </p>
-
-            <Link
-              href={`/maintenance/works/${encodeURIComponent(
-                params.id
-              )}`}
-              className={`${secondaryButton} mt-5`}
-            >
-              <ArrowLeft size={16} />
-
-              Quay lại chi tiết công việc
-            </Link>
-          </div>
+export default function NewMaintenanceResultPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 text-center text-sm text-slate-500">
+          Đang tải biểu mẫu ghi nhận kết quả...
         </div>
-      </section>
-    );
-  }
-
-  return (
-    <ResultForm
-      key={work.id}
-      work={work}
-      previousResult={previousResult}
-      resultCount={results.length}
-    />
-  );
-}
-
-export default function MaintenanceResultPage() {
-  return (
-    <AssetLayout>
-      <Suspense
-        fallback={
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
-            Đang tải biểu mẫu kết quả bảo trì...
-          </div>
-        }
-      >
-        <ResultContent />
-      </Suspense>
-    </AssetLayout>
+      }
+    >
+      <AssetLayout>
+        <RecordResultScreen />
+      </AssetLayout>
+    </Suspense>
   );
 }

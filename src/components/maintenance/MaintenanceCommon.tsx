@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  useEffect,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -12,14 +14,28 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
+  RefreshCw,
 } from "lucide-react";
 
 import {
   getStoredAuthSession,
   subscribeAuthSession,
-  hasAllPermissions,
   type AuthSession,
 } from "@/lib/api/auth";
+
+import { fetchAssetDetailById } from "@/lib/api/assets";
+import {
+  formatWorkResultError,
+  type MaintenanceAssetDueStatus,
+  type MaintenanceAssetProjectionDto,
+} from "@/lib/api/maintenance";
+import type { UIAsset } from "@/types/asset";
+
+import {
+  dueStatusLabels,
+  dueStatusStyles,
+  type MaintenanceDueStatus,
+} from "./demoData";
 
 import {
   maintenancePreviewEnabled,
@@ -63,7 +79,6 @@ export type PreviewRole =
   | "NVKT"
   | "READ_ONLY";
 
-// Giữ vai trò kiểm thử khi chuyển trang
 let currentPreviewRole: PreviewRole = "SESSION";
 
 const previewRoleListeners = new Set<() => void>();
@@ -96,6 +111,11 @@ function setPreviewRole(role: PreviewRole) {
   previewRoleListeners.forEach((listener) => listener());
 }
 
+/**
+ * Kiểm tra quyền độc lập theo phiên đăng nhập thực tế (/api/auth/me).
+ * Theo contract Backend mục 1: maintenance.read, maintenance.plan.manage và
+ * maintenance.progress.read là 3 quyền độc lập, không suy diễn chéo nhau.
+ */
 export function useAccess() {
   const session = useSyncExternalStore(
     subscribeAuthSession,
@@ -109,42 +129,89 @@ export function useAccess() {
     getServerPreviewRole
   );
 
-  function can(permission: string) {
-    if (!maintenancePreviewEnabled) {
-      return false;
-    }
+  const permissions = Array.isArray(session?.permissions)
+    ? session.permissions
+    : [];
 
-    // Quyền mô phỏng để test FE
-    if (role === "NVKT") {
+  function hasRealPermission(permission: string) {
+    return permissions.includes(permission);
+  }
+
+  function can(permission: string) {
+    if (maintenancePreviewEnabled && role === "NVKT") {
       return true;
     }
 
-    if (role === "READ_ONLY") {
+    if (maintenancePreviewEnabled && role === "READ_ONLY") {
       return false;
     }
 
-    return (
-      Array.isArray(session?.permissions) &&
-      hasAllPermissions(
-        ["maintenance.read", permission],
-        session.permissions
-      )
-    );
+    return hasRealPermission(permission);
   }
 
   return {
+    session,
+    permissions,
+    isAuthenticated: Boolean(session?.accessToken),
     role,
     setRole: setPreviewRole,
+    hasPermission: hasRealPermission,
     can,
     actor:
-      role === "NVKT"
-        ? "Nhân viên kỹ thuật"
-        : session?.user.fullName || "—",
+      session?.user.fullName ||
+      (role === "NVKT" ? "Nhân viên kỹ thuật" : "—"),
   };
 }
 
 export type MaintenanceAccess =
   ReturnType<typeof useAccess>;
+
+export function MaintenanceNavTabs({
+  active,
+}: {
+  active: "works" | "plans" | "periods";
+}) {
+  const tabs: Array<{
+    key: "works" | "plans" | "periods";
+    label: string;
+    href: string;
+  }> = [
+    { key: "plans", label: "Kế hoạch", href: "/maintenance/plans" },
+    { key: "periods", label: "Kỳ hạn & Tiến độ", href: "/maintenance/periods" },
+    { key: "works", label: "Công việc", href: "/maintenance" },
+  ];
+
+  return (
+    <nav
+      aria-label="Chức năng bảo trì"
+      className="flex flex-wrap border-b border-slate-200 text-sm font-medium"
+    >
+      {tabs.map((tab) => {
+        const isCurrent = tab.key === active;
+        if (isCurrent) {
+          return (
+            <span
+              key={tab.key}
+              aria-current="page"
+              className="border-b-2 border-blue-600 px-4 py-3 text-blue-700"
+            >
+              {tab.label}
+            </span>
+          );
+        }
+        return (
+          <Link
+            key={tab.key}
+            href={tab.href}
+            className="px-4 py-3 text-slate-500 hover:text-blue-700"
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 export function PreviewPanel({
   access,
@@ -154,7 +221,7 @@ export function PreviewPanel({
   if (!maintenancePreviewEnabled) {
     return (
       <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
-        Chưa kết nối nguồn dữ liệu bảo trì.
+        Chưa kết nối nguồn dữ liệu công việc bảo trì (đang chờ API G1GO-103).
       </div>
     );
   }
@@ -165,13 +232,14 @@ export function PreviewPanel({
         <ClipboardList size={17} className="shrink-0" />
 
         <p>
-          <strong>Chế độ kiểm thử FE:</strong>{" "}
-          Dữ liệu và quyền mô phỏng không lưu vào hệ thống.
+          <strong>Chế độ xem trước FE (Công việc/Kết quả):</strong>{" "}
+          Dữ liệu công việc đang chờ API Backend G1GO-103. Các màn hình Kế hoạch,
+          Kỳ hạn và Tiến độ đã kết nối dữ liệu thật từ Backend.
         </p>
       </div>
 
       <label className="flex flex-wrap items-center gap-3">
-        <span>Kiểm thử vai trò:</span>
+        <span>Kiểm thử vai trò (chỉ áp dụng phần xem trước):</span>
 
         <select
           className={`${input} max-w-xs`}
@@ -298,22 +366,36 @@ export function ReadField({
 
 export function ErrorMessage({
   message,
+  onRetry,
 }: {
   message: string;
+  onRetry?: () => void;
 }) {
   if (!message) return null;
 
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
     >
-      <AlertCircle
-        size={17}
-        className="mt-0.5 shrink-0"
-      />
+      <div className="flex items-start gap-2">
+        <AlertCircle
+          size={17}
+          className="mt-0.5 shrink-0"
+        />
+        <span>{message}</span>
+      </div>
 
-      {message}
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+        >
+          <RefreshCw size={13} />
+          Tải lại
+        </button>
+      )}
     </div>
   );
 }
@@ -340,10 +422,74 @@ export function SuccessMessage({
   );
 }
 
+export function LoadingPanel({
+  message = "Đang tải dữ liệu bảo trì...",
+}: {
+  message?: string;
+}) {
+  return (
+    <div
+      role="status"
+      className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 shadow-sm"
+    >
+      {message}
+    </div>
+  );
+}
+
 export function errorText(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : "Không thể thực hiện thao tác.";
+  return formatWorkResultError(error);
+}
+
+export function formatMaintenanceDateTime(value?: string | null): string {
+  if (!value) return "—";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split("-");
+    return `${day}/${month}/${year}`;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
+export function DueStatusBadge({
+  status,
+  title,
+}: {
+  status: MaintenanceAssetDueStatus | null | undefined;
+  title?: string;
+}) {
+  if (!status) {
+    return <span className="text-xs text-slate-400">—</span>;
+  }
+
+  if (status === "NO_PLAN") {
+    return (
+      <span
+        title={title}
+        className={`${badge} bg-slate-100 text-slate-700`}
+      >
+        Chưa có kế hoạch
+      </span>
+    );
+  }
+
+  return (
+    <span
+      title={title}
+      className={`${badge} ${dueStatusStyles[status as MaintenanceDueStatus]}`}
+    >
+      {dueStatusLabels[status as MaintenanceDueStatus]}
+    </span>
+  );
 }
 
 export function AssetSelect({
@@ -389,6 +535,58 @@ export function AssetSelect({
   );
 }
 
+export type RealAssetOption = {
+  id: string;
+  code: string;
+  name: string;
+  disabled?: boolean;
+  disabledReason?: string;
+};
+
+export function RealAssetSelect({
+  value,
+  options,
+  loading = false,
+  disabled = false,
+  onChange,
+}: {
+  value: string;
+  options: RealAssetOption[];
+  loading?: boolean;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select
+      className={input}
+      value={value}
+      disabled={disabled || loading}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">
+        {loading
+          ? "Đang tải danh sách tài sản..."
+          : options.length === 0
+            ? "Không có tài sản khả dụng trong phạm vi"
+            : "Chọn tài sản..."}
+      </option>
+
+      {options.map((option) => (
+        <option
+          key={option.id}
+          value={option.id}
+          disabled={option.disabled && option.id !== value}
+        >
+          {option.code} - {option.name}
+          {option.disabled && option.disabledReason
+            ? ` (${option.disabledReason})`
+            : ""}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function AssetInformation({
   assetId,
 }: {
@@ -419,6 +617,100 @@ export function AssetInformation({
         label="Vị trí"
         value={asset.location}
       />
+    </div>
+  );
+}
+
+/**
+ * Hiển thị hồ sơ tài sản lấy trực tiếp từ FR-01 (GET /api/assets/{assetId}) khi
+ * người dùng có quyền asset.read; nếu không có asset.read, hiển thị fallback an toàn
+ * theo projection từ API Maintenance (không rò rỉ dữ liệu ngoài quyền).
+ */
+export function RealAssetInformation({
+  assetId,
+  projection,
+  canReadAsset,
+}: {
+  assetId: string;
+  projection?: MaintenanceAssetProjectionDto | null;
+  canReadAsset: boolean;
+}) {
+  const [state, setState] = useState<{
+    assetId: string;
+    detail: UIAsset | null;
+  }>({ assetId: "", detail: null });
+
+  useEffect(() => {
+    if (!assetId || !canReadAsset) {
+      return;
+    }
+
+    let cancelled = false;
+
+    fetchAssetDetailById(assetId)
+      .then((asset) => {
+        if (!cancelled) {
+          setState({ assetId, detail: asset });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setState({ assetId, detail: null });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [assetId, canReadAsset]);
+
+  if (!assetId) return null;
+
+  const detail = canReadAsset && state.assetId === assetId ? state.detail : null;
+
+  if (detail) {
+    return (
+      <div className="space-y-3 rounded-lg bg-slate-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-slate-800">
+            {detail.asset_code} - {detail.asset_name}
+          </p>
+
+          <Link
+            href={`/assets/${encodeURIComponent(detail.id)}`}
+            className="text-xs font-medium text-blue-600 hover:underline"
+          >
+            Xem hồ sơ tài sản
+          </Link>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <ReadField label="Loại thiết bị" value={detail.category_name} />
+          <ReadField label="Model" value={detail.model_name} />
+          <ReadField label="Vị trí" value={detail.location_name || "Chưa gán vị trí"} />
+          <ReadField label="Đơn vị / Phụ trách" value={detail.department_name || detail.custodian_name || "—"} />
+        </div>
+      </div>
+    );
+  }
+
+  if (projection) {
+    return (
+      <div className="grid gap-3 rounded-lg bg-slate-50 p-4 sm:grid-cols-2">
+        <ReadField label="Mã tài sản" value={projection.assetCode} />
+        <ReadField label="Tên thiết bị" value={projection.assetName} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+      Mã định danh tài sản: <strong>#{assetId}</strong>
+      {!canReadAsset && (
+        <p className="mt-1 text-xs text-slate-500">
+          Tài khoản hiện không có quyền <code>asset.read</code> để xem chi tiết hồ sơ tài sản.
+        </p>
+      )}
     </div>
   );
 }

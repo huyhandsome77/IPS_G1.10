@@ -394,6 +394,54 @@ export function isRouteAllowed(
     );
   }
 
+  if (
+    pathname === "/maintenance/plans/new" ||
+    (pathname.startsWith("/maintenance/plans/") && pathname.endsWith("/edit"))
+  ) {
+    return permissions.includes("maintenance.plan.manage");
+  }
+  if (pathname === "/maintenance/works/new") {
+    return hasAnyPermission(
+      ["maintenance.inspection.create", "maintenance.work.create"],
+      permissions
+    );
+  }
+  if (
+    pathname.startsWith("/maintenance/works/") &&
+    pathname.endsWith("/results/new")
+  ) {
+    return permissions.includes("maintenance.result.create");
+  }
+  if (
+    pathname === "/maintenance/plans" ||
+    pathname.startsWith("/maintenance/plans/") ||
+    pathname === "/maintenance/periods" ||
+    pathname.startsWith("/maintenance/periods/")
+  ) {
+    return hasAnyPermission(
+      ["maintenance.read", "maintenance.plan.manage", "maintenance.progress.read"],
+      permissions
+    );
+  }
+  if (pathname === "/maintenance" || pathname.startsWith("/maintenance/")) {
+    return hasAnyPermission(
+      [
+        "maintenance.read",
+        "maintenance.plan.manage",
+        "maintenance.progress.read",
+        "maintenance.work.read",
+        "maintenance.inspection.create",
+        "maintenance.work.create",
+        "maintenance.work.assign",
+        "maintenance.work.cancel",
+        "maintenance.work.replace",
+        "maintenance.work.execute",
+        "maintenance.result.create",
+      ],
+      permissions
+    );
+  }
+
   return true;
 }
 

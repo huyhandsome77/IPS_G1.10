@@ -10,15 +10,19 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeftRight,
   Bell,
+  CalendarClock,
   CheckCheck,
+  CheckCircle2,
   ClipboardCheck,
   ExternalLink,
   Info,
   Loader2,
   RefreshCw,
   RotateCcw,
+  Wrench,
 } from "lucide-react";
 
 import {
@@ -28,6 +32,7 @@ import {
 } from "@/lib/api/auth";
 import {
   emitNotificationsChanged,
+  fetchMaintenanceDeadlineAlerts,
   fetchNotifications,
   fetchUnreadNotificationCount,
   formatNotificationRelativeTime,
@@ -36,6 +41,7 @@ import {
   markNotificationReadApi,
   resolveNotificationHref,
   subscribeNotificationsChanged,
+  type MaintenanceDeadlineAlertItem,
   type NotificationDto,
 } from "@/lib/api/notifications";
 
@@ -52,16 +58,35 @@ function NotificationIcon({ eventType }: { eventType: string }) {
       return <ArrowLeftRight {...iconProps} />;
     case "recovery":
       return <RotateCcw {...iconProps} />;
+    case "maintenance_work":
+      return <Wrench {...iconProps} />;
+    case "maintenance_alert":
+      return <AlertTriangle {...iconProps} />;
+    case "maintenance_completed":
+      return <CheckCircle2 {...iconProps} />;
     default:
       return <Info {...iconProps} />;
   }
 }
 
-interface BellInnerProps {
-  userId: string;
+function getNotificationIconTone(eventType: string): string {
+  const kind = getNotificationIconKind(eventType);
+  if (kind === "maintenance_alert") return "bg-amber-100 text-amber-700";
+  if (kind === "maintenance_completed") return "bg-emerald-100 text-emerald-700";
+  return "bg-[#DBEAFE] text-[#2563EB]";
 }
 
-function NotificationBellInner({ userId }: BellInnerProps) {
+interface BellInnerProps {
+  userId: string;
+  canReadMaintenance: boolean;
+  canReadAsset: boolean;
+}
+
+function NotificationBellInner({
+  userId,
+  canReadMaintenance,
+  canReadAsset,
+}: BellInnerProps) {
   const router = useRouter();
   const pathname = usePathname();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -69,6 +94,9 @@ function NotificationBellInner({ userId }: BellInnerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [items, setItems] = useState<NotificationDto[]>([]);
+  const [deadlineAlerts, setDeadlineAlerts] = useState<
+    MaintenanceDeadlineAlertItem[]
+  >([]);
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -118,7 +146,7 @@ function NotificationBellInner({ userId }: BellInnerProps) {
       setActionError("");
 
       try {
-        const [listRes, count] = await Promise.all([
+        const [listRes, count, alerts] = await Promise.all([
           fetchNotifications({
             page: 1,
             limit: 5,
@@ -126,12 +154,20 @@ function NotificationBellInner({ userId }: BellInnerProps) {
             signal: controller.signal,
           }),
           fetchUnreadNotificationCount(controller.signal),
+          canReadMaintenance
+            ? fetchMaintenanceDeadlineAlerts({
+                includeAsset: canReadAsset,
+                limitPerStatus: 3,
+                signal: controller.signal,
+              }).catch(() => [])
+            : Promise.resolve([]),
         ]);
 
         if (!active) return;
 
         setItems(listRes.data);
         setUnreadCount(count);
+        setDeadlineAlerts(alerts);
       } catch (err) {
         if (!active) return;
         if (err instanceof Error && err.name === "AbortError") return;
@@ -153,7 +189,7 @@ function NotificationBellInner({ userId }: BellInnerProps) {
       active = false;
       controller.abort();
     };
-  }, [isOpen, userId, refreshTick]);
+  }, [isOpen, userId, refreshTick, canReadMaintenance, canReadAsset]);
 
   // Đóng dropdown khi bấm ra ngoài hoặc nhấn ESC
   useEffect(() => {
@@ -324,6 +360,56 @@ function NotificationBellInner({ userId }: BellInnerProps) {
           )}
 
           <div className="max-h-[390px] overflow-y-auto">
+            {deadlineAlerts.length > 0 && (
+              <div className="border-b border-amber-200 bg-amber-50/70">
+                <div className="flex items-center justify-between px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarClock size={13} />
+                    Cảnh báo kỳ hạn bảo trì ({deadlineAlerts.length})
+                  </span>
+                  <Link
+                    href="/maintenance/periods"
+                    onClick={() => setIsOpen(false)}
+                    className="text-blue-600 hover:underline"
+                  >
+                    Xem kỳ hạn
+                  </Link>
+                </div>
+
+                {deadlineAlerts.slice(0, 4).map((alert) => (
+                  <button
+                    key={alert.key}
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      router.push(alert.href);
+                    }}
+                    className="flex w-full items-start gap-2.5 border-t border-amber-100 px-4 py-2.5 text-left transition-colors hover:bg-amber-100/60"
+                  >
+                    <span
+                      className={`mt-0.5 inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        alert.severity === "OVERDUE"
+                          ? "bg-rose-100 text-rose-700"
+                          : alert.severity === "DUE"
+                            ? "bg-orange-100 text-orange-700"
+                            : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {alert.eventCode}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-semibold text-slate-900">
+                        {alert.title}
+                      </span>
+                      <span className="block truncate text-[11px] text-slate-600">
+                        {alert.message}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {loadingList && items.length === 0 ? (
               <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-[#64748B]">
                 <Loader2 size={18} className="animate-spin text-[#2563EB]" />
@@ -364,7 +450,11 @@ function NotificationBellInner({ userId }: BellInnerProps) {
                       isRead ? "bg-white" : "bg-[#EFF6FF]"
                     }`}
                   >
-                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DBEAFE] text-[#2563EB]">
+                    <span
+                      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${getNotificationIconTone(
+                        item.eventType
+                      )}`}
+                    >
                       <NotificationIcon eventType={item.eventType} />
                     </span>
 
@@ -428,6 +518,15 @@ export default function NotificationBell() {
     return null;
   }
 
+  const perms = Array.isArray(session.permissions) ? session.permissions : [];
+
   // Key theo userId để xóa sạch trạng thái thông báo ngay lập tức khi đổi tài khoản / đăng xuất
-  return <NotificationBellInner key={session.user.id} userId={session.user.id} />;
+  return (
+    <NotificationBellInner
+      key={session.user.id}
+      userId={session.user.id}
+      canReadMaintenance={perms.includes("maintenance.read")}
+      canReadAsset={perms.includes("asset.read")}
+    />
+  );
 }

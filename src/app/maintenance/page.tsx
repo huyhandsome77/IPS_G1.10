@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  useMemo,
+  useCallback,
+  useEffect,
   useState,
-  useSyncExternalStore,
 } from "react";
 
 import Link from "next/link";
@@ -15,8 +15,8 @@ import {
   ClipboardList,
   Eye,
   Plus,
+  RefreshCw,
   Search,
-  Users,
 } from "lucide-react";
 
 import AssetLayout from "@/components/assets/AssetLayout";
@@ -24,314 +24,204 @@ import Pagination from "@/components/common/Pagination";
 import DateTimePicker from "@/components/DateTimePicker";
 
 import {
-  getStoredAuthSession,
-  subscribeAuthSession,
-  hasAllPermissions,
-  type AuthSession,
-} from "@/lib/api/auth";
+  fetchMaintenanceProgress,
+  fetchMaintenanceWorks,
+  isCanonicalMaintenanceId,
+  type MaintenancePagination,
+  type MaintenanceProgressDto,
+  type MaintenanceWorkDto,
+  type MaintenanceWorkSource,
+  type MaintenanceWorkStatus,
+} from "@/lib/api/maintenance";
 
 import {
+  formatMaintenanceDate,
+  kindLabels,
   statusLabels,
   statusStyles,
-  dueStatusLabels,
-  dueStatusStyles,
-  kindLabels,
-  previewRoleOptions,
-  formatMaintenanceDate,
-  type MaintenancePreviewRole,
-  type MaintenanceWork,
 } from "@/components/maintenance/demoData";
 
 import {
-  maintenancePreviewEnabled,
-} from "@/components/maintenance/previewStore";
-
-import {
-  getMaintenanceAllWorks,
-  getServerMaintenanceWorks,
-  subscribeMaintenanceCatalog,
-} from "@/components/maintenance/maintenanceCatalog";
+  ErrorMessage,
+  Header,
+  LoadingPanel,
+  MaintenanceNavTabs,
+  errorText,
+  input,
+  primary,
+  secondary,
+  useAccess,
+} from "@/components/maintenance/MaintenanceCommon";
 
 const PAGE_SIZE = 10;
-
-const getServerAuthSnapshot =
-  (): AuthSession | null => null;
-
-const EMPTY_WORKS: MaintenanceWork[] = [];
-
-const inputClass =
-  "h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
-
-const primaryButton =
-  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700";
-
-const secondaryButton =
-  "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50";
 
 const badgeClass =
   "inline-flex whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium";
 
 type Filters = {
-  search: string;
-  kind: string;
-  status: string;
-  dueStatus: string;
-  assignee: string;
+  q: string;
+  source: "" | MaintenanceWorkSource;
+  status: "" | MaintenanceWorkStatus;
+  assignedTo: string;
   from: string;
   to: string;
 };
 
 const INITIAL_FILTERS: Filters = {
-  search: "",
-  kind: "",
+  q: "",
+  source: "",
   status: "",
-  dueStatus: "",
-  assignee: "",
+  assignedTo: "",
   from: "",
   to: "",
 };
 
-function MaintenanceList() {
-  const session = useSyncExternalStore(
-    subscribeAuthSession,
-    getStoredAuthSession,
-    getServerAuthSnapshot
+const EMPTY_PAGINATION: MaintenancePagination = {
+  page: 1,
+  limit: PAGE_SIZE,
+  total: 0,
+  totalPages: 0,
+};
+
+function MaintenanceWorksList() {
+  const access = useAccess();
+  const canReadWorks = access.hasPermission("maintenance.work.read");
+  const canReadProgress = access.hasPermission("maintenance.progress.read");
+  const canReadAsset = access.hasPermission("asset.read");
+  const canCreateConditionWork = access.hasPermission(
+    "maintenance.inspection.create"
   );
 
-  const availableWorks = useSyncExternalStore(
-    subscribeMaintenanceCatalog,
-    getMaintenanceAllWorks,
-    getServerMaintenanceWorks
-  );
-
-  const [previewRole, setPreviewRole] =
-    useState<MaintenancePreviewRole>("SESSION");
-
-  const [filters, setFilters] =
-    useState<Filters>(INITIAL_FILTERS);
-
-  const [applied, setApplied] =
-    useState<Filters>(INITIAL_FILTERS);
-
+  const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
+  const [applied, setApplied] = useState<Filters>(INITIAL_FILTERS);
+  const [filterError, setFilterError] = useState("");
   const [page, setPage] = useState(1);
+  const [refreshTick, setRefreshTick] = useState(0);
 
-  const [showPreviewData, setShowPreviewData] =
-    useState(true);
+  const triggerRefresh = useCallback(() => {
+    setRefreshTick((tick) => tick + 1);
+  }, []);
 
-  const [filterError, setFilterError] =
-    useState("");
+  const shouldLoadWorks = access.isAuthenticated && canReadWorks;
+  const worksKey = `${page}:${applied.q}:${applied.source}:${applied.status}:${applied.assignedTo}:${applied.from}:${applied.to}:${canReadAsset}:${refreshTick}`;
+  const [worksState, setWorksState] = useState<{
+    key: string;
+    data: MaintenanceWorkDto[];
+    pagination: MaintenancePagination;
+    error: string;
+  }>({ key: "", data: [], pagination: EMPTY_PAGINATION, error: "" });
 
-  const isPreview =
-    maintenancePreviewEnabled &&
-    previewRole !== "SESSION";
+  const worksLoading = shouldLoadWorks && worksState.key !== worksKey;
+  const works = worksState.key === worksKey ? worksState.data : [];
+  const pagination =
+    worksState.key === worksKey ? worksState.pagination : EMPTY_PAGINATION;
+  const worksError = worksState.key === worksKey ? worksState.error : "";
 
-  const hasActualCreatePermission =
-    Array.isArray(session?.permissions) &&
-    hasAllPermissions(
-      [
-        "maintenance.read",
-        "maintenance.inspection.create",
-        "maintenance.work.create",
-      ],
-      session.permissions
-    );
+  const shouldLoadProgress = access.isAuthenticated && canReadProgress;
+  const progressKey = `${refreshTick}`;
+  const [progressState, setProgressState] = useState<{
+    key: string;
+    data: MaintenanceProgressDto | null;
+    error: string;
+  }>({ key: "", data: null, error: "" });
 
-  const canPreviewCreate =
-    previewRole === "NVKT_ASSIGNED" ||
-    previewRole === "NVKT_OTHER";
+  const progress =
+    shouldLoadProgress && progressState.key === progressKey
+      ? progressState.data
+      : null;
 
-  const canCreateWork = isPreview
-    ? showPreviewData && canPreviewCreate
-    : hasActualCreatePermission;
+  useEffect(() => {
+    if (!shouldLoadProgress) return;
 
-  const works =
-    maintenancePreviewEnabled && showPreviewData
-      ? availableWorks
-      : EMPTY_WORKS;
+    const controller = new AbortController();
+    let active = true;
 
-  const assignees = useMemo(() => {
-    return Array.from(
-      new Set(
-        works.flatMap((work) =>
-          work.assignee ? [work.assignee] : []
-        )
-      )
-    ).sort((a, b) =>
-      a.localeCompare(b, "vi")
-    );
-  }, [works]);
+    fetchMaintenanceProgress({}, controller.signal)
+      .then((data) => {
+        if (!active) return;
+        setProgressState({ key: progressKey, data, error: "" });
+      })
+      .catch((caughtError) => {
+        if (!active || controller.signal.aborted) return;
+        setProgressState({
+          key: progressKey,
+          data: null,
+          error: errorText(caughtError),
+        });
+      });
 
-  const counts = useMemo(() => {
-    const overduePeriods = new Set(
-      works
-        .filter(
-          (work) =>
-            work.kind === "PERIODIC" &&
-            work.periodId &&
-            work.dueStatus === "OVERDUE"
-        )
-        .map((work) => work.periodId)
-    );
-
-    return {
-      total: works.length,
-
-      unassigned: works.filter(
-        (work) =>
-          work.status === "UNASSIGNED"
-      ).length,
-
-      inProgress: works.filter(
-        (work) =>
-          work.status === "IN_PROGRESS"
-      ).length,
-
-      overdue: overduePeriods.size,
-
-      completed: works.filter(
-        (work) =>
-          work.status === "COMPLETED"
-      ).length,
+    return () => {
+      active = false;
+      controller.abort();
     };
-  }, [works]);
+  }, [shouldLoadProgress, progressKey]);
 
-  const filtered = useMemo(() => {
-    const keyword = applied.search
-      .trim()
-      .toLocaleLowerCase("vi");
+  useEffect(() => {
+    if (!shouldLoadWorks) return;
 
-    return works.filter((work) => {
-      const searchable = [
-        work.code,
-        work.asset?.code,
-        work.asset?.name,
-        work.description,
-        work.assignee,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("vi");
+    const controller = new AbortController();
+    let active = true;
 
-      const matchesSearch =
-        !keyword ||
-        searchable.includes(keyword);
+    fetchMaintenanceWorks(
+      {
+        page,
+        limit: PAGE_SIZE,
+        q: applied.q || undefined,
+        source: applied.source || undefined,
+        status: applied.status || undefined,
+        assignedTo: applied.assignedTo || undefined,
+        from: applied.from || undefined,
+        to: applied.to || undefined,
+        include: canReadAsset ? "asset" : undefined,
+      },
+      controller.signal
+    )
+      .then((res) => {
+        if (!active) return;
+        setWorksState({
+          key: worksKey,
+          data: res.data,
+          pagination: res.pagination,
+          error: "",
+        });
+      })
+      .catch((caughtError) => {
+        if (!active || controller.signal.aborted) return;
+        setWorksState({
+          key: worksKey,
+          data: [],
+          pagination: EMPTY_PAGINATION,
+          error: errorText(caughtError),
+        });
+      });
 
-      const matchesKind =
-        !applied.kind ||
-        work.kind === applied.kind;
-
-      const matchesStatus =
-        !applied.status ||
-        work.status === applied.status;
-
-      const matchesDueStatus =
-        !applied.dueStatus ||
-        (
-          applied.dueStatus === "NO_DATA"
-            ? work.dueStatus === null
-            : work.dueStatus === applied.dueStatus
-        );
-
-      const matchesAssignee =
-        !applied.assignee ||
-        (
-          applied.assignee === "UNASSIGNED"
-            ? work.assignedTo === null
-            : work.assignee === applied.assignee
-        );
-
-      const matchesFrom =
-        !applied.from ||
-        work.dueDate >= applied.from;
-
-      const matchesTo =
-        !applied.to ||
-        work.dueDate <= applied.to;
-
-      return (
-        matchesSearch &&
-        matchesKind &&
-        matchesStatus &&
-        matchesDueStatus &&
-        matchesAssignee &&
-        matchesFrom &&
-        matchesTo
-      );
-    });
-  }, [works, applied]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filtered.length / PAGE_SIZE)
-  );
-
-  const safePage = Math.min(
-    page,
-    totalPages
-  );
-
-  const visible = filtered.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
-  );
-
-  function updateFilter(
-    field: keyof Filters,
-    value: string
-  ) {
-    if (
-      field === "from" &&
-      value &&
-      filters.to &&
-      value > filters.to
-    ) {
-      setFilterError(
-        "Từ ngày không được lớn hơn đến ngày."
-      );
-
-      return;
-    }
-
-    if (
-      field === "to" &&
-      value &&
-      filters.from &&
-      value < filters.from
-    ) {
-      setFilterError(
-        "Đến ngày không được nhỏ hơn từ ngày."
-      );
-
-      return;
-    }
-
-    setFilters((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-
-    setFilterError("");
-  }
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [shouldLoadWorks, worksKey, page, applied, canReadAsset]);
 
   function applyFilters() {
-    if (
-      filters.from &&
-      filters.to &&
-      filters.from > filters.to
-    ) {
-      setFilterError(
-        "Ngày bắt đầu không được lớn hơn ngày kết thúc."
-      );
-
+    if (filters.from && filters.to && filters.from > filters.to) {
+      setFilterError("Từ ngày không được lớn hơn Đến ngày.");
       return;
     }
 
-    setApplied({
-      ...filters,
-      search: filters.search.trim(),
-    });
+    const trimmedAssignee = filters.assignedTo.trim();
+    if (trimmedAssignee && !isCanonicalMaintenanceId(trimmedAssignee)) {
+      setFilterError("ID người thực hiện phải là số nguyên dương hợp lệ.");
+      return;
+    }
 
     setFilterError("");
+    setApplied({
+      q: filters.q.trim(),
+      source: filters.source,
+      status: filters.status,
+      assignedTo: trimmedAssignee,
+      from: filters.from,
+      to: filters.to,
+    });
     setPage(1);
   }
 
@@ -342,605 +232,370 @@ function MaintenanceList() {
     setPage(1);
   }
 
-  function togglePreviewData() {
-    setShowPreviewData(
-      (current) => !current
-    );
-
-    setPreviewRole("SESSION");
-    resetFilters();
-  }
-
-  const stats = [
-    {
-      label: "Tổng công việc",
-      value: counts.total,
-      icon: ClipboardList,
-      color: "bg-slate-50 text-slate-700",
-    },
-    {
-      label: "Chưa phân công",
-      value: counts.unassigned,
-      icon: Users,
-      color: "bg-amber-50 text-amber-700",
-    },
-    {
-      label: "Đang thực hiện",
-      value: counts.inProgress,
-      icon: CalendarClock,
-      color: "bg-blue-50 text-blue-700",
-    },
-    {
-      label: "Kỳ quá hạn",
-      value: counts.overdue,
-      icon: AlertTriangle,
-      color: "bg-rose-50 text-rose-700",
-    },
-    {
-      label: "Hoàn thành",
-      value: counts.completed,
-      icon: CheckCircle2,
-      color: "bg-emerald-50 text-emerald-700",
-    },
-  ];
-
   return (
     <div className="space-y-5 pb-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Công việc bảo trì
-        </h1>
-
-        <p className="mt-1 text-sm text-slate-500">
-          Theo dõi phân công, hạn xử lý và kết quả bảo trì
-        </p>
-      </div>
-
-      <nav
-        aria-label="Điều hướng bảo trì"
-        className="flex border-b border-slate-200 text-sm font-medium"
-      >
-        <span
-          aria-current="page"
-          className="border-b-2 border-blue-600 px-4 py-3 text-blue-700"
-        >
-          Công việc
-        </span>
-
-        <Link
-          href="/maintenance/plans"
-          className="px-4 py-3 text-slate-500 hover:text-blue-700"
-        >
-          Kế hoạch
-        </Link>
-      </nav>
-
-      {maintenancePreviewEnabled && (
-        <section className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-amber-900">
-              <strong>
-                Chế độ kiểm thử FE:
-              </strong>{" "}
-              Dữ liệu mô phỏng, chưa kết nối API.
-            </p>
-
+      <Header
+        title="Công việc bảo trì"
+        description="Theo dõi công việc bảo trì định kỳ, công việc phát sinh, phân công và kết quả thực hiện"
+        actions={
+          <>
             <button
               type="button"
-              onClick={togglePreviewData}
-              className="text-sm font-semibold text-amber-900 underline"
+              className={secondary}
+              onClick={triggerRefresh}
+              disabled={worksLoading}
             >
-              {showPreviewData
-                ? "Ẩn dữ liệu kiểm thử"
-                : "Hiện dữ liệu kiểm thử"}
+              <RefreshCw size={15} />
+              Làm mới
             </button>
-          </div>
 
-          {showPreviewData && (
-            <label className="flex flex-wrap items-center gap-3 text-sm text-amber-900">
-              <span>
-                Kiểm thử vai trò:
-              </span>
+            {canCreateConditionWork && (
+              <Link href="/maintenance/works/new" className={primary}>
+                <Plus size={16} />
+                Kiểm tra / Tạo việc phát sinh
+              </Link>
+            )}
+          </>
+        }
+      />
 
-              <select
-                value={previewRole}
-                onChange={(event) =>
-                  setPreviewRole(
-                    event.target.value as MaintenancePreviewRole
-                  )
-                }
-                className={`${inputClass} max-w-[320px]`}
-              >
-                {previewRoleOptions.map(
-                  (option) => (
-                    <option
-                      key={option.value}
-                      value={option.value}
-                    >
-                      {option.label}
-                    </option>
-                  )
-                )}
-              </select>
-            </label>
-          )}
-        </section>
+      <MaintenanceNavTabs active="works" />
+
+      {!canReadWorks && (
+        <ErrorMessage message="Tài khoản hiện tại chưa được cấp quyền maintenance.work.read để xem danh sách công việc bảo trì." />
       )}
 
-      {!maintenancePreviewEnabled && (
-        <div
-          role="status"
-          className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600"
-        >
-          Chưa có kết nối tới nguồn dữ liệu bảo trì.
+      {progress && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-4 text-slate-700">
+            <ClipboardList size={22} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-medium">Kỳ theo kế hoạch</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">{progress.planned}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-lg bg-amber-50 p-4 text-amber-700">
+            <CalendarClock size={22} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-medium">Sắp hạn &amp; Đến hạn</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">
+                {progress.statusCounts.UPCOMING + progress.statusCounts.DUE}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-lg bg-rose-50 p-4 text-rose-700">
+            <AlertTriangle size={22} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-medium">Kỳ quá hạn</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">
+                {progress.statusCounts.OVERDUE}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 rounded-lg bg-emerald-50 p-4 text-emerald-700">
+            <CheckCircle2 size={22} aria-hidden="true" />
+            <div>
+              <p className="text-xs font-medium">
+                Kỳ hoàn thành ({progress.completionRate}%)
+              </p>
+              <p className="mt-1 text-2xl font-bold tabular-nums">
+                {progress.completed}
+              </p>
+            </div>
+          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {stats.map(
-          ({
-            label,
-            value,
-            icon: Icon,
-            color,
-          }) => (
-            <div
-              key={label}
-              className={`flex items-center gap-3 rounded-lg p-4 ${color}`}
-            >
-              <Icon
-                size={23}
-                aria-hidden="true"
-              />
+      {canReadWorks && (
+        <>
+          <form
+            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              applyFilters();
+            }}
+          >
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+              <label className="space-y-1.5 xl:col-span-2">
+                <span className="text-xs font-medium text-slate-600">
+                  Tìm kiếm
+                </span>
+                <input
+                  className={input}
+                  maxLength={100}
+                  placeholder="Mã công việc, mã/tên tài sản..."
+                  value={filters.q}
+                  onChange={(event) =>
+                    setFilters((prev) => ({ ...prev, q: event.target.value }))
+                  }
+                />
+              </label>
 
-              <div>
-                <p className="text-xs font-medium">
-                  {label}
-                </p>
+              <label className="space-y-1.5">
+                <span className="text-xs font-medium text-slate-600">
+                  Nguồn phát sinh
+                </span>
+                <select
+                  className={input}
+                  value={filters.source}
+                  onChange={(event) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      source: event.target.value as "" | MaintenanceWorkSource,
+                    }))
+                  }
+                >
+                  <option value="">Tất cả loại</option>
+                  {Object.entries(kindLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-                <p className="mt-1 text-2xl font-bold tabular-nums">
-                  {maintenancePreviewEnabled
-                    ? value
-                    : "—"}
-                </p>
+              <label className="space-y-1.5">
+                <span className="text-xs font-medium text-slate-600">
+                  Trạng thái
+                </span>
+                <select
+                  className={input}
+                  value={filters.status}
+                  onChange={(event) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      status: event.target.value as "" | MaintenanceWorkStatus,
+                    }))
+                  }
+                >
+                  <option value="">Tất cả trạng thái</option>
+                  {Object.entries(statusLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="text-xs font-medium text-slate-600">
+                  ID NVKT được giao
+                </span>
+                <input
+                  className={input}
+                  inputMode="numeric"
+                  placeholder="VD: 13"
+                  value={filters.assignedTo}
+                  onChange={(event) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      assignedTo: event.target.value,
+                    }))
+                  }
+                />
+              </label>
+
+              <div className="flex items-end gap-2">
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className={`${secondary} w-full`}
+                >
+                  Đặt lại
+                </button>
+                <button type="submit" className={`${primary} w-full`}>
+                  <Search size={15} />
+                  Lọc
+                </button>
               </div>
             </div>
-          )
-        )}
-      </div>
 
-      <form
-        className="rounded-lg border border-slate-200 bg-white p-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          applyFilters();
-        }}
-      >
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="space-y-1.5">
-            <span className="text-xs font-medium text-slate-600">
-              Tìm kiếm
-            </span>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="space-y-1">
+                <span className="text-xs font-medium text-slate-600">
+                  Hạn từ ngày
+                </span>
+                <DateTimePicker
+                  id="works-from"
+                  value={filters.from}
+                  onChange={(value) => {
+                    setFilters((prev) => ({ ...prev, from: value }));
+                    setFilterError("");
+                  }}
+                  dateOnly
+                  clearable
+                />
+              </div>
 
-            <input
-              className={inputClass}
-              placeholder="Mã công việc, tài sản..."
-              value={filters.search}
-              onChange={(event) =>
-                updateFilter(
-                  "search",
-                  event.target.value
-                )
-              }
-            />
-          </label>
+              <div className="space-y-1">
+                <span className="text-xs font-medium text-slate-600">
+                  Hạn đến ngày
+                </span>
+                <DateTimePicker
+                  id="works-to"
+                  value={filters.to}
+                  onChange={(value) => {
+                    setFilters((prev) => ({ ...prev, to: value }));
+                    setFilterError("");
+                  }}
+                  dateOnly
+                  clearable
+                />
+              </div>
+            </div>
 
-          <label className="space-y-1.5">
-            <span className="text-xs font-medium text-slate-600">
-              Loại công việc
-            </span>
+            {filterError && (
+              <div className="mt-3">
+                <ErrorMessage message={filterError} />
+              </div>
+            )}
+          </form>
 
-            <select
-              className={inputClass}
-              value={filters.kind}
-              onChange={(event) =>
-                updateFilter(
-                  "kind",
-                  event.target.value
-                )
-              }
-            >
-              <option value="">
-                Tất cả loại
-              </option>
-
-              {Object.entries(kindLabels).map(
-                ([value, label]) => (
-                  <option
-                    key={value}
-                    value={value}
-                  >
-                    {label}
-                  </option>
-                )
-              )}
-            </select>
-          </label>
-
-          <label className="space-y-1.5">
-            <span className="text-xs font-medium text-slate-600">
-              Trạng thái công việc
-            </span>
-
-            <select
-              className={inputClass}
-              value={filters.status}
-              onChange={(event) =>
-                updateFilter(
-                  "status",
-                  event.target.value
-                )
-              }
-            >
-              <option value="">
-                Tất cả trạng thái
-              </option>
-
-              {Object.entries(statusLabels).map(
-                ([value, label]) => (
-                  <option
-                    key={value}
-                    value={value}
-                  >
-                    {label}
-                  </option>
-                )
-              )}
-            </select>
-          </label>
-
-          <label className="space-y-1.5">
-            <span className="text-xs font-medium text-slate-600">
-              Tiến độ kỳ hạn
-            </span>
-
-            <select
-              className={inputClass}
-              value={filters.dueStatus}
-              onChange={(event) =>
-                updateFilter(
-                  "dueStatus",
-                  event.target.value
-                )
-              }
-            >
-              <option value="">
-                Tất cả tiến độ
-              </option>
-
-              {Object.entries(dueStatusLabels).map(
-                ([value, label]) => (
-                  <option
-                    key={value}
-                    value={value}
-                  >
-                    {label}
-                  </option>
-                )
-              )}
-
-              <option value="NO_DATA">
-                Không có thông tin kỳ
-              </option>
-            </select>
-          </label>
-
-          <label className="space-y-1.5">
-            <span className="text-xs font-medium text-slate-600">
-              Người thực hiện
-            </span>
-
-            <select
-              className={inputClass}
-              value={filters.assignee}
-              onChange={(event) =>
-                updateFilter(
-                  "assignee",
-                  event.target.value
-                )
-              }
-            >
-              <option value="">
-                Tất cả nhân viên
-              </option>
-
-              <option value="UNASSIGNED">
-                Chưa phân công
-              </option>
-
-              {assignees.map((assignee) => (
-                <option
-                  key={assignee}
-                  value={assignee}
-                >
-                  {assignee}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="maintenance-from"
-              className="block text-xs font-medium text-slate-600"
-            >
-              Hạn bảo trì từ ngày
-            </label>
-
-            <DateTimePicker
-              id="maintenance-from"
-              value={filters.from}
-              onChange={(value) =>
-                updateFilter("from", value)
-              }
-              maxDate={
-                filters.to || undefined
-              }
-              dateOnly
-              clearable
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="maintenance-to"
-              className="block text-xs font-medium text-slate-600"
-            >
-              Hạn bảo trì đến ngày
-            </label>
-
-            <DateTimePicker
-              id="maintenance-to"
-              value={filters.to}
-              onChange={(value) =>
-                updateFilter("to", value)
-              }
-              minDate={
-                filters.from || undefined
-              }
-              dateOnly
-              clearable
-            />
-          </div>
-
-          <div className="flex items-end justify-end gap-2">
-            <button
-              type="button"
-              onClick={resetFilters}
-              className={secondaryButton}
-            >
-              Đặt lại
-            </button>
-
-            <button
-              type="submit"
-              className={primaryButton}
-            >
-              <Search
-                size={15}
-                aria-hidden="true"
-              />
-
-              Tìm kiếm
-            </button>
-          </div>
-        </div>
-
-        {filterError && (
-          <p
-            role="alert"
-            className="mt-3 text-sm text-red-600"
-          >
-            {filterError}
-          </p>
-        )}
-      </form>
-
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
-          <h2 className="text-lg font-semibold text-slate-900">
-            Danh sách công việc
-          </h2>
-
-          {canCreateWork && (
-            <Link
-              href="/maintenance/works/new"
-              className={primaryButton}
-            >
-              <Plus
-                size={16}
-                aria-hidden="true"
-              />
-
-              Tạo công việc phát sinh
-            </Link>
+          {worksError && (
+            <ErrorMessage message={worksError} onRetry={triggerRefresh} />
           )}
-        </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
-              <tr>
-                {[
-                  "Mã công việc",
-                  "Tài sản / Nội dung",
-                  "Hạn bảo trì",
-                  "Người thực hiện",
-                  "Trạng thái công việc",
-                  "Tiến độ kỳ hạn",
-                  "Thao tác",
-                ].map((heading) => (
-                  <th
-                    key={heading}
-                    scope="col"
-                    className="whitespace-nowrap px-4 py-3 font-semibold"
-                  >
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+          {worksLoading ? (
+            <LoadingPanel message="Đang tải danh sách công việc bảo trì..." />
+          ) : (
+            <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                <h2 className="text-lg font-semibold text-slate-900">
+                  Danh sách công việc bảo trì
+                </h2>
+                <span className="text-xs text-slate-500">
+                  Tổng: {pagination.total} công việc
+                </span>
+              </div>
 
-            <tbody className="divide-y divide-slate-100">
-              {visible.map((work) => (
-                <tr
-                  key={work.id}
-                  className="hover:bg-slate-50"
-                >
-                  <td className="whitespace-nowrap px-4 py-4 font-medium text-slate-800">
-                    {work.code}
-                  </td>
+              <div className="overflow-x-auto px-5">
+                <table className="w-full min-w-[940px] text-left text-sm">
+                  <thead className="border-y border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                    <tr>
+                      {[
+                        "Mã công việc",
+                        "Tài sản",
+                        "Loại",
+                        "Hạn thực hiện",
+                        "Người thực hiện",
+                        "Trạng thái",
+                        "Liên kết",
+                        "Thao tác",
+                      ].map((label) => (
+                        <th key={label} scope="col" className="whitespace-nowrap px-3 py-4">
+                          {label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
 
-                  <td className="px-4 py-4">
-                    <p className="font-medium text-slate-800">
-                      {work.asset?.name ??
-                        "Chưa có thông tin tài sản"}
-                    </p>
+                  <tbody className="divide-y divide-slate-100">
+                    {works.map((work) => (
+                      <tr key={work.id} className="hover:bg-slate-50">
+                        <td className="whitespace-nowrap px-3 py-4 font-medium text-blue-600">
+                          <Link
+                            href={`/maintenance/works/${encodeURIComponent(work.id)}`}
+                            className="hover:underline"
+                          >
+                            {work.workCode}
+                          </Link>
+                        </td>
 
-                    <p className="mt-1 text-xs text-slate-500">
-                      {work.asset?.code ?? "—"}
-                    </p>
+                        <td className="px-3 py-4 text-slate-700">
+                          {work.asset ? (
+                            <div>
+                              <p className="font-medium text-slate-800">
+                                {work.asset.assetCode}
+                              </p>
+                              <p className="text-xs text-slate-500">
+                                {work.asset.assetName}
+                              </p>
+                            </div>
+                          ) : (
+                            <span className="text-slate-500">Tài sản #{work.assetId}</span>
+                          )}
+                        </td>
 
-                    <p className="mt-1 text-sm text-slate-700">
-                      {work.description}
-                    </p>
+                        <td className="whitespace-nowrap px-3 py-4 text-slate-700">
+                          {kindLabels[work.source]}
+                        </td>
 
-                    <p className="mt-1 text-xs text-slate-400">
-                      {kindLabels[work.kind]}
-                    </p>
-                  </td>
+                        <td className="whitespace-nowrap px-3 py-4 font-medium text-slate-800">
+                          {formatMaintenanceDate(work.dueDate)}
+                        </td>
 
-                  <td className="whitespace-nowrap px-4 py-4 text-slate-700">
-                    {formatMaintenanceDate(
-                      work.dueDate
+                        <td className="whitespace-nowrap px-3 py-4 text-slate-700">
+                          {work.assignedTo ? `NVKT #${work.assignedTo}` : "Chưa phân công"}
+                        </td>
+
+                        <td className="whitespace-nowrap px-3 py-4">
+                          <span className={`${badgeClass} ${statusStyles[work.status]}`}>
+                            {statusLabels[work.status]}
+                          </span>
+                        </td>
+
+                        <td className="whitespace-nowrap px-3 py-4 text-xs">
+                          {work.periodId ? (
+                            <Link
+                              href={`/maintenance/periods/${encodeURIComponent(work.periodId)}`}
+                              className="text-blue-600 hover:underline"
+                            >
+                              Kỳ #{work.periodId}
+                            </Link>
+                          ) : work.inspectionId ? (
+                            <Link
+                              href={`/maintenance/inspections/${encodeURIComponent(work.inspectionId)}`}
+                              className="text-blue-600 hover:underline"
+                            >
+                              Kiểm tra #{work.inspectionId}
+                            </Link>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+
+                        <td className="whitespace-nowrap px-3 py-4">
+                          <Link
+                            href={`/maintenance/works/${encodeURIComponent(work.id)}`}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:underline"
+                          >
+                            <Eye size={15} />
+                            Xem chi tiết
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+
+                    {works.length === 0 && !worksError && (
+                      <tr>
+                        <td colSpan={8} className="p-12 text-center text-sm text-slate-500">
+                          Chưa có công việc bảo trì nào trong phạm vi và bộ lọc hiện tại.
+                        </td>
+                      </tr>
                     )}
-                  </td>
+                  </tbody>
+                </table>
+              </div>
 
-                  <td className="px-4 py-4 text-slate-700">
-                    {work.assignee ??
-                      "Chưa phân công"}
-                  </td>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-5">
+                <span className="text-sm text-slate-500">
+                  Trang {pagination.totalPages > 0 ? pagination.page : 0} /{" "}
+                  {pagination.totalPages} · Tổng {pagination.total} công việc
+                </span>
 
-                  <td className="px-4 py-4">
-                    <span
-                      className={`${badgeClass} ${
-                        statusStyles[work.status]
-                      }`}
-                    >
-                      {statusLabels[work.status]}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-4">
-                    {work.dueStatus ? (
-                      <span
-                        className={`${badgeClass} ${
-                          dueStatusStyles[
-                            work.dueStatus
-                          ]
-                        }`}
-                      >
-                        {
-                          dueStatusLabels[
-                            work.dueStatus
-                          ]
-                        }
-                      </span>
-                    ) : (
-                      <span className="text-xs text-slate-400">
-                        {work.kind === "CONDITION"
-                          ? "Không gắn kỳ"
-                          : "Chưa có dữ liệu"}
-                      </span>
-                    )}
-                  </td>
-
-                  <td className="px-4 py-4">
-                    <Link
-                      href={`/maintenance/works/${encodeURIComponent(
-                        work.id
-                      )}`}
-                      aria-label={`Xem chi tiết ${work.code}`}
-                      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"
-                    >
-                      <Eye
-                        size={16}
-                        aria-hidden="true"
-                      />
-
-                      Xem chi tiết
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-
-              {visible.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={7}
-                    className="px-4 py-12 text-center"
-                  >
-                    <ClipboardList
-                      size={32}
-                      aria-hidden="true"
-                      className="mx-auto mb-3 text-slate-300"
-                    />
-
-                    <p className="text-sm text-slate-600">
-                      {!maintenancePreviewEnabled
-                        ? "Chưa có dữ liệu công việc bảo trì."
-                        : !showPreviewData
-                          ? "Dữ liệu kiểm thử đang được ẩn."
-                          : "Không có công việc phù hợp."}
-                    </p>
-
-                    {maintenancePreviewEnabled &&
-                      showPreviewData && (
-                        <button
-                          type="button"
-                          onClick={resetFilters}
-                          className="mt-2 text-sm font-medium text-blue-600 hover:underline"
-                        >
-                          Đặt lại bộ lọc
-                        </button>
-                      )}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
-          <span className="text-xs text-slate-500">
-            Hiển thị{" "}
-            {filtered.length
-              ? `${(safePage - 1) * PAGE_SIZE + 1}–${Math.min(
-                  safePage * PAGE_SIZE,
-                  filtered.length
-                )}`
-              : "0"}
-            {" trong "}
-            {filtered.length} công việc
-          </span>
-
-          <Pagination
-            currentPage={safePage}
-            totalPages={totalPages}
-            onPageChange={setPage}
-          />
-        </div>
-      </section>
+                <Pagination
+                  currentPage={pagination.page}
+                  totalPages={Math.max(1, pagination.totalPages)}
+                  onPageChange={setPage}
+                />
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -948,7 +603,7 @@ function MaintenanceList() {
 export default function MaintenancePage() {
   return (
     <AssetLayout>
-      <MaintenanceList />
+      <MaintenanceWorksList />
     </AssetLayout>
   );
 }

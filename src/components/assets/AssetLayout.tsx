@@ -116,6 +116,19 @@ const groups: MenuGroup[] = [
         icon: "maintenance",
         label: "Bảo trì",
         href: "/maintenance",
+        requiredAnyPermissions: [
+          "maintenance.read",
+          "maintenance.plan.manage",
+          "maintenance.progress.read",
+          "maintenance.work.read",
+          "maintenance.inspection.create",
+          "maintenance.work.create",
+          "maintenance.work.assign",
+          "maintenance.work.cancel",
+          "maintenance.work.replace",
+          "maintenance.work.execute",
+          "maintenance.result.create",
+        ],
       },
       {
         icon: "repair",
@@ -447,15 +460,25 @@ function AssetLayoutContent({
         ? "Danh sách kế hoạch bảo trì"
         : pathname === "/maintenance/plans/new"
           ? "Tạo kế hoạch bảo trì"
-          : pathname.startsWith("/maintenance/plans/")
-            ? "Chi tiết kế hoạch bảo trì"
-            : pathname === "/maintenance/works/new"
-              ? "Tạo công việc phát sinh"
-              : pathname.endsWith("/results/new")
-                ? "Ghi nhận kết quả bảo trì"
-                : pathname.startsWith("/maintenance/works/")
-                  ? "Chi tiết công việc bảo trì"
-                  : "Quản lý bảo trì";
+          : pathname.startsWith("/maintenance/plans/") && pathname.endsWith("/edit")
+            ? "Chỉnh sửa kế hoạch bảo trì"
+            : pathname.startsWith("/maintenance/plans/")
+              ? "Chi tiết kế hoạch bảo trì"
+              : pathname === "/maintenance/periods"
+                ? "Theo dõi kỳ hạn & tiến độ"
+                : pathname.startsWith("/maintenance/periods/")
+                  ? "Chi tiết kỳ bảo trì"
+                  : pathname === "/maintenance/works/new"
+                    ? "Tạo công việc phát sinh"
+                    : pathname.endsWith("/results/new")
+                      ? "Ghi nhận kết quả bảo trì"
+                      : pathname.startsWith("/maintenance/works/")
+                        ? "Chi tiết công việc bảo trì"
+                        : pathname.startsWith("/maintenance/results/")
+                          ? "Chi tiết kết quả bảo trì"
+                          : pathname.startsWith("/maintenance/inspections/")
+                            ? "Chi tiết kiểm tra tình trạng"
+                            : "Quản lý bảo trì";
 
   const pageName =
     pathname === "/permissions"
