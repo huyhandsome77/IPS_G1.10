@@ -113,6 +113,8 @@ tags:
   - name: Maintenance
     x-displayName: Kế hoạch và chu kỳ bảo trì
     description: 28 operations Maintenance. Stage 15 hỗ trợ lưu riêng REPAIR_REQUIRED. Thực thi kỹ thuật và chuyển sửa chữa chờ FR-07.
+  - name: Sửa chữa tài sản
+    description: Ghi nhận trực tiếp, phân công và vòng đời phiếu trong phạm vi Repair core.
 x-workflow:
   title: Luồng tích hợp phân bổ → bàn giao → tiếp nhận
   steps:
@@ -13589,6 +13591,791 @@ paths:
         string. q tìm theo mã công việc, mã kết quả hoặc mã/tên tài sản. Lọc theo thông tin hồ sơ tài sản cần Data Scope
         asset.read độc lập.
   # MAINTENANCE WORK RESULT PATHS END
+
+  # Repair core
+  /api/repairs:
+    get:
+      tags:
+        - Sửa chữa tài sản
+      operationId: listRepairs
+      summary: Danh sách phiếu
+      description: Quyền repair.read.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: q
+          in: query
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: assetId
+          in: query
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - WAITING
+              - IN_PROGRESS
+              - PAUSED
+              - CLOSED
+              - CANCELLED
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum:
+              - URGENT
+              - HIGH
+              - NORMAL
+        - name: assigneeId
+          in: query
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: mine
+          in: query
+          schema:
+            type: boolean
+        - name: unassigned
+          in: query
+          schema:
+            type: boolean
+        - name: needsCoordination
+          in: query
+          schema:
+            type: boolean
+        - name: detectedFrom
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: detectedTo
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: reviewDateFrom
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: reviewDateTo
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairListResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: createRepair
+      summary: Ghi nhận hư hỏng
+      description: >-
+        Cần quyền repair.create. NVKT chọn START cần thêm repair.execute và tự nhận phiếu.
+        NVQLTS chọn WAIT kèm assigneeId cần thêm repair.assign. Gửi lặp cần còn quyền tương ứng và repair.read trong phạm vi.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairCreate'
+            examples:
+              wait:
+                summary: Ghi nhận và chờ xử lý
+                value:
+                  assetId: '42'
+                  mode: WAIT
+                  description: Camera mất tín hiệu.
+              start:
+                summary: Ghi nhận và tự bắt đầu
+                value:
+                  assetId: '42'
+                  mode: START
+                  description: Camera mất tín hiệu.
+      responses:
+        '200':
+          description: Phát lại biên nhận đã lưu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '201':
+          description: Tạo bản ghi thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}:
+    get:
+      tags:
+        - Sửa chữa tài sản
+      operationId: getRepair
+      summary: Chi tiết phiếu
+      description: Quyền repair.read.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: auditPage
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+        - name: auditLimit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairDetailResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+    patch:
+      tags:
+        - Sửa chữa tài sản
+      operationId: editRepair
+      summary: Sửa thông tin phiếu
+      description: Quyền repair.edit.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairEdit'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/claim-start:
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: claimStartRepair
+      summary: Tự nhận và bắt đầu
+      description: Quyền repair.claim + repair.create + repair.execute.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairVersion'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/assignment:
+    patch:
+      tags:
+        - Sửa chữa tài sản
+      operationId: assignRepair
+      summary: Phân công hoặc đổi người
+      description: Quyền repair.assign.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairAssign'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/start:
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: startRepair
+      summary: Bắt đầu xử lý
+      description: Quyền repair.execute.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairVersion'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/pause:
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: pauseRepair
+      summary: Tạm dừng hoặc bàn giao
+      description: Quyền repair.execute hoặc repair.coordinate theo mode.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairPause'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/resume:
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: resumeRepair
+      summary: Tiếp tục xử lý
+      description: Quyền repair.execute.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairResume'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/cancel:
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: cancelRepair
+      summary: Hủy phiếu chờ
+      description: Quyền repair.cancel.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairCancel'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/reset-start:
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: resetStartRepair
+      summary: Xác nhận bắt đầu nhầm
+      description: Quyền repair.execute hoặc repair.coordinate.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairReset'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/review-date:
+    patch:
+      tags:
+        - Sửa chữa tài sản
+      operationId: reviewRepairDate
+      summary: Đổi ngày xem lại
+      description: Quyền repair.execute hoặc repair.coordinate.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairReviewDate'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/observations:
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: observeRepair
+      summary: Bổ sung phát hiện
+      description: Cần repair.read và repair.observe. Chỉ gửi tối đa một trong hai trường reporterName và reporterUserId.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairObserve'
+            example:
+              expectedVersion: '2'
+              description: Đầu nối tín hiệu bị lỏng.
+      responses:
+        '200':
+          description: Phát lại biên nhận đã lưu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '201':
+          description: Tạo bản ghi thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/observations/{oid}/exclude:
+    post:
+      tags:
+        - Sửa chữa tài sản
+      operationId: excludeRepairObservation
+      summary: Loại trừ phát hiện
+      description: Quyền repair.observe.exclude.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: oid
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/RepairId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+            pattern: ^[!-~]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepairExclude'
+      responses:
+        '200':
+          description: Thao tác thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepairMutationResponse'
+        '400':
+          $ref: '#/components/responses/RepairHttp400'
+        '401':
+          $ref: '#/components/responses/RepairHttp401'
+        '403':
+          $ref: '#/components/responses/RepairHttp403'
+        '404':
+          $ref: '#/components/responses/RepairHttp404'
+        '409':
+          $ref: '#/components/responses/RepairHttp409'
+        '500':
+          $ref: '#/components/responses/RepairHttp500'
+        '503':
+          $ref: '#/components/responses/RepairHttp503'
 components:
   securitySchemes:
     SupabaseBearer:
@@ -18896,6 +19683,562 @@ components:
               type: integer
               minimum: 0
     # MAINTENANCE WORK RESULT SCHEMAS END
+
+    # Repair core schemas
+    RepairId:
+      type: string
+      pattern: ^[1-9][0-9]{0,18}$
+      description: BIGINT dương tối đa 9223372036854775807.
+    RepairCreate:
+      type: object
+      properties:
+        assetId:
+          $ref: '#/components/schemas/RepairId'
+        mode:
+          type: string
+          enum:
+            - WAIT
+            - START
+          default: WAIT
+        priority:
+          type: string
+          enum:
+            - URGENT
+            - HIGH
+            - NORMAL
+          default: NORMAL
+        assigneeId:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+        previousRepairId:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        detectedAt:
+          type: string
+          format: date-time
+        reporterName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reporterUserId:
+          $ref: '#/components/schemas/RepairId'
+      additionalProperties: false
+      required:
+        - assetId
+        - description
+      not:
+        required: [reporterName, reporterUserId]
+      if:
+        required: [mode]
+        properties:
+          mode:
+            const: START
+      then:
+        properties:
+          assigneeId:
+            type: 'null'
+    RepairVersion:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+      additionalProperties: false
+      required:
+        - expectedVersion
+    RepairAssign:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        assigneeId:
+          $ref: '#/components/schemas/RepairId'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      additionalProperties: false
+      required:
+        - expectedVersion
+        - assigneeId
+    RepairPause:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        mode:
+          type: string
+          enum:
+            - NORMAL
+            - HANDOVER
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        remainingWork:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        reviewDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: 'null'
+        technicalActivityDeclared:
+          type: boolean
+      additionalProperties: false
+      required:
+        - expectedVersion
+        - reason
+        - remainingWork
+    RepairResume:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        handoverCheck:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      additionalProperties: false
+      required:
+        - expectedVersion
+    RepairCancel:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      additionalProperties: false
+      required:
+        - expectedVersion
+        - reason
+    RepairReset:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        noTechnicalActivity:
+          const: true
+        verificationEvidence:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      additionalProperties: false
+      required:
+        - expectedVersion
+        - reason
+        - noTechnicalActivity
+        - verificationEvidence
+    RepairEdit:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        detectedAt:
+          type: string
+          format: date-time
+        priority:
+          type: string
+          enum:
+            - URGENT
+            - HIGH
+            - NORMAL
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      additionalProperties: false
+      required:
+        - expectedVersion
+        - reason
+      anyOf:
+        - required: [description]
+        - required: [detectedAt]
+        - required: [priority]
+    RepairReviewDate:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        reviewDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: 'null'
+        coordinationNote:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      additionalProperties: false
+      required:
+        - expectedVersion
+        - reviewDate
+        - reason
+    RepairObserve:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        detectedAt:
+          type: string
+          format: date-time
+        reporterName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        reporterUserId:
+          $ref: '#/components/schemas/RepairId'
+      additionalProperties: false
+      required:
+        - expectedVersion
+        - description
+      not:
+        required: [reporterName, reporterUserId]
+    RepairExclude:
+      type: object
+      properties:
+        expectedVersion:
+          $ref: '#/components/schemas/RepairId'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        duplicateOfId:
+          $ref: '#/components/schemas/RepairId'
+      additionalProperties: false
+      required:
+        - expectedVersion
+        - reason
+    RepairPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 0
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+      additionalProperties: false
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+    RepairState:
+      type: object
+      required:
+        - id
+        - repairCode
+        - assetId
+        - status
+        - version
+        - priority
+      properties:
+        id:
+          $ref: '#/components/schemas/RepairId'
+        repairCode:
+          type: string
+          minLength: 1
+          maxLength: 50
+        assetId:
+          $ref: '#/components/schemas/RepairId'
+        status:
+          type: string
+          enum:
+            - WAITING
+            - IN_PROGRESS
+            - PAUSED
+            - CLOSED
+            - CANCELLED
+        version:
+          $ref: '#/components/schemas/RepairId'
+        priority:
+          type: string
+          enum:
+            - URGENT
+            - HIGH
+            - NORMAL
+        assigneeId:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+        createdBy:
+          $ref: '#/components/schemas/RepairId'
+        previousRepairId:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+        assignedBy:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+        assignedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        detectedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        startedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        pausedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        reviewDate:
+          anyOf:
+            - type: string
+              format: date
+            - type: 'null'
+        cancelledAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        cancelledBy:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+        cancelReason:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 1000
+            - type: 'null'
+        initialSource:
+          const: DIRECT
+        technicalActivityDeclared:
+          type: boolean
+        finalOutcome:
+          type: 'null'
+        observationId:
+          $ref: '#/components/schemas/RepairId'
+    RepairObservation:
+      type: object
+      required:
+        - id
+        - description
+        - detectedAt
+        - isInitial
+        - excluded
+      properties:
+        id:
+          $ref: '#/components/schemas/RepairId'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        detectedAt:
+          type: string
+          format: date-time
+        isInitial:
+          type: boolean
+        excluded:
+          type: boolean
+        sourceType:
+          const: DIRECT
+        reporterName:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 200
+            - type: 'null'
+        reporterUserId:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+        recordedBy:
+          $ref: '#/components/schemas/RepairId'
+        createdAt:
+          type: string
+          format: date-time
+        excludedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+        excludedBy:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+        excludeReason:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 1000
+            - type: 'null'
+        duplicateOfId:
+          anyOf:
+            - $ref: '#/components/schemas/RepairId'
+            - type: 'null'
+    RepairDetail:
+      allOf:
+        - $ref: '#/components/schemas/RepairState'
+        - type: object
+          required:
+            - observations
+            - allowedActions
+            - blockReasons
+            - audit
+            - auditPagination
+          properties:
+            observations:
+              type: array
+              items:
+                $ref: '#/components/schemas/RepairObservation'
+            allowedActions:
+              type: array
+              items:
+                type: string
+            blockReasons:
+              type: array
+              items:
+                type: string
+            needsCoordination:
+              type: boolean
+            creationContext:
+              anyOf:
+                - type: object
+                - type: 'null'
+            currentAsset:
+              anyOf:
+                - type: object
+                - type: 'null'
+            audit:
+              type: array
+              items:
+                type: object
+            auditPagination:
+              $ref: '#/components/schemas/RepairPage'
+            result:
+              type: 'null'
+    RepairMutationResponse:
+      type: object
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/RepairState'
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+    RepairDetailResponse:
+      type: object
+      properties:
+        success:
+          const: true
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/RepairDetail'
+      additionalProperties: false
+      required:
+        - success
+        - message
+        - data
+    RepairListResponse:
+      type: object
+      properties:
+        success:
+          const: true
+        data:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/RepairState'
+              - type: object
+                properties:
+                  description:
+                    anyOf:
+                      - type: string
+                        minLength: 1
+                        maxLength: 2000
+                      - type: 'null'
+                  needsCoordination:
+                    type: boolean
+        pagination:
+          $ref: '#/components/schemas/RepairPage'
+        summary:
+          type: object
+          properties:
+            open:
+              type: integer
+              minimum: 0
+            closed:
+              type: integer
+              minimum: 0
+            cancelled:
+              type: integer
+              minimum: 0
+            repaired:
+              type: integer
+              minimum: 0
+            noFaultFound:
+              type: integer
+              minimum: 0
+            unresolved:
+              type: integer
+              minimum: 0
+          additionalProperties: false
+          required:
+            - open
+            - closed
+            - cancelled
+            - repaired
+            - noFaultFound
+            - unresolved
+      additionalProperties: false
+      required:
+        - success
+        - data
+        - pagination
+        - summary
   examples:
     S3IndividualAllocationRequest:
       summary: Phân bổ cá nhân (mặc định SUBMIT)
@@ -20354,6 +21697,48 @@ components:
               $ref: '#/components/examples/S3DatabaseUnavailableExample'
             rbacMigration:
               $ref: '#/components/examples/S3GrantSourceMissingExample'
+    RepairHttp400:
+      description: Dữ liệu không hợp lệ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    RepairHttp401:
+      description: Yêu cầu Bearer hợp lệ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    RepairHttp403:
+      description: Thiếu quyền hoặc sai người xử lý.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    RepairHttp404:
+      description: Không tìm thấy hoặc ngoài phạm vi.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    RepairHttp503:
+      description: Nguồn dữ liệu hoặc runtime chưa sẵn sàng.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    RepairHttp500:
+      description: Lỗi nội bộ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
+    RepairHttp409:
+      description: Xung đột phiên bản, khóa yêu cầu hoặc điều kiện nghiệp vụ.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiErrorResponse'
   parameters:
     S3Page:
       name: page
