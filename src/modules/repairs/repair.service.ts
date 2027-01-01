@@ -5,9 +5,10 @@ import { AppError, BadRequestError, ConflictError } from "../../lib/errors";
 import { databaseUnavailableError } from "../../lib/prisma-errors";
 import type { CanonicalRole, Permission } from "../../lib/security/grants";
 import * as schema from "./repair.schema";
-import { assetDto, observationDto, repairDto } from "./repair.mapper";
+import { assetDto, observationDto, originalResult, originalResultSummary, repairDto, repairResultDto, repairResultSummary } from "./repair.mapper";
 import { forbidden, notFound, RepairPolicy, stateConflict, type RepairActor, type RepairTx } from "./repair.policy";
 import { RepairRepository, repairWithInitial } from "./repair.repository";
+import { assessmentUnavailable, equalAssessments, validatedAssessment, type RepairAssessment } from "./repair-assessment";
 
 const actions = z.discriminatedUnion("action", [
   z.object({ action: z.literal("CLAIM_START"), body: schema.Versioned }),
@@ -24,7 +25,10 @@ const actions = z.discriminatedUnion("action", [
 ]);
 type Command = z.output<typeof actions>;
 export type RepairAction = Command["action"];
+const resultAction = "CONFIRM_RESULT";
+const resultPermissions = ["repair.execute", "repair.result.create", "repair.assessment.update"] as const;
 type Receipt = ReturnType<typeof repairDto> & { observationId?: string };
+type ResultReceipt = { repair: ReturnType<typeof repairDto>; result: ReturnType<typeof repairResultDto> };
 type Change = {
   patch?: Prisma.RepairUncheckedUpdateInput;
   before?: Prisma.InputJsonObject;
@@ -41,6 +45,7 @@ const activeRequired = (repair: Repair) => { if (!open(repair.status)) throw sta
 const versionError = () => new ConflictError("Phiếu đã thay đổi. Vui lòng tải lại.", "VERSION_CONFLICT");
 const receiptConflict = () => new ConflictError("Khóa yêu cầu đã được dùng cho nội dung khác.", "IDEMPOTENCY_CONFLICT");
 const observationConflict = () => new ConflictError("Phát hiện không còn phù hợp với thao tác.", "OBSERVATION_CONFLICT");
+const invalidOutcome = () => new BadRequestError("Kết luận, phát hiện hoặc đánh giá kỹ thuật không nhất quán.", "INVALID_OUTCOME");
 const paging = (page: number, limit: number, total: number) => ({ page, limit, total, totalPages: Math.ceil(total / limit) });
 const businessDay = (instant: Date) => new Date(instant.valueOf() + 7 * 3600000).toISOString().slice(0, 10);
 const day = (input: string) => new Date(input + "T00:00:00.000Z");
@@ -61,8 +66,42 @@ function requestHash(action: string, target: string, input: object) {
   return createHash("sha256").update(JSON.stringify([action, target, input])).digest("hex");
 }
 
+function validateOutcome(body: schema.ConfirmResultInput) {
+  const assessment = body.assessment;
+  const contains = (value: string) => body.observationDispositions.some(d => d.disposition === value);
+  switch (body.outcome) {
+    case "REPAIRED":
+      if (!body.hasRepairActivity || !body.functionalCheckPassed || !contains("RESOLVED") || contains("UNRESOLVED") ||
+        assessment.mode !== "NEW" || !["GOOD", "DEGRADED"].includes(assessment.conditionAfter)) throw invalidOutcome();
+      break;
+    case "NO_FAULT_FOUND":
+      if (body.hasRepairActivity || contains("RESOLVED") || contains("UNRESOLVED") ||
+        assessment.mode !== "NEW" || !["GOOD", "DEGRADED"].includes(assessment.conditionAfter)) throw invalidOutcome();
+      break;
+    case "UNRESOLVED":
+      if (!contains("UNRESOLVED") ||
+        (assessment.mode === "NEW" && !["DEGRADED", "BROKEN"].includes(assessment.conditionAfter))) throw invalidOutcome();
+      break;
+  }
+}
+
+function historyWhere(query: z.output<typeof schema.AssetHistory>): Prisma.RepairWhereInput {
+  return {
+    status: query.outcome ? "CLOSED" : query.status,
+    priority: query.priority,
+    ...(query.outcome ? { results: { some: { revisions: { some: { revisionNo: 1, outcome: query.outcome } } } } } : {}),
+    detectedAt: { gte: query.detectedFrom ? localDay(query.detectedFrom) : undefined,
+      lt: query.detectedTo ? localDay(query.detectedTo, true) : undefined },
+  };
+}
+
 export class RepairService {
-  constructor(private readonly db: PrismaClient, private readonly repo = new RepairRepository(), private readonly policy = new RepairPolicy()) {}
+  constructor(
+    private readonly db: PrismaClient,
+    private readonly repo = new RepairRepository(),
+    private readonly policy = new RepairPolicy(),
+    private readonly assessment?: RepairAssessment,
+  ) {}
 
   private async transaction<T>(actor: RepairActor, read: boolean, operation: (tx: RepairTx) => Promise<T>) {
     try {
@@ -98,7 +137,7 @@ export class RepairService {
     return { repairId: record.repairId, data: record.receipt as Receipt };
   }
 
-  private recordReceipt(tx: RepairTx, actorId: bigint, key: string, hash: string, operation: string, repairId: bigint, data: Receipt) {
+  private recordReceipt(tx: RepairTx, actorId: bigint, key: string, hash: string, operation: string, repairId: bigint, data: Prisma.InputJsonObject) {
     return tx.repairRequest.create({ data: { actorId, requestKey: key, requestHash: hash, operation, repairId, receipt: data } });
   }
 
@@ -160,7 +199,7 @@ export class RepairService {
       if (repairState === "OPEN")
         throw new ConflictError("Tài sản đang có phiếu sửa chữa mở.", "OPEN_REPAIR_EXISTS");
       const previousRepairId = body.previousRepairId ? BigInt(body.previousRepairId) : null;
-      if (previousRepairId && !await tx.repair.findFirst({ where: { id: previousRepairId, assetId, status: "CANCELLED" }, select: { id: true } }))
+      if (previousRepairId && !await tx.repair.findFirst({ where: { id: previousRepairId, assetId, status: { in: ["CLOSED", "CANCELLED"] } }, select: { id: true } }))
         throw new BadRequestError("Phiếu trước không hợp lệ.", "VALIDATION_ERROR");
       const assigneeId = body.mode === "START" ? actor.id : body.assigneeId ? BigInt(body.assigneeId) : null;
       if (body.mode === "START") {
@@ -236,7 +275,9 @@ export class RepairService {
       const before = await tx.repair.findFirst({ where: repairWhere });
       if (!before) throw notFound();
       await this.repo.lockAsset(tx, before.assetId);
-      await this.repo.lockRepair(tx, id);
+      const current = await tx.repair.findFirst({ where: repairWhere, select: { status: true } });
+      if (!current) throw notFound();
+      if (open(current.status)) await this.repo.lockRepair(tx, id);
       const repair = await tx.repair.findFirst({ where: repairWhere });
       if (!repair) throw notFound();
       const asset = await this.policy.asset(tx, repair.assetId, visible);
@@ -257,6 +298,104 @@ export class RepairService {
       if (change.patch) await this.audit(tx, actor, next, action, key, now,
         { ...change, before: { ...repairDto(repair), ...change.before } }, "reason" in command.body ? command.body.reason : undefined);
       await this.recordReceipt(tx, actor.id, key, hash, action, id, data);
+      return { data, replayed: false };
+    });
+  }
+
+  async confirmResult(actor: RepairActor, id: bigint, requestKey: string, input: unknown) {
+    const key = schema.RequestKey.parse(requestKey), body = schema.ConfirmResult.parse(input);
+    const hash = requestHash(resultAction, String(id), { actorId: String(actor.id), ...body });
+    return this.transaction(actor, false, async tx => {
+      await this.repo.lockRequest(tx, actor.id, key);
+      const visible = await this.policy.scope(tx, actor.id, "repair.read");
+      const where = { id, asset: { AND: [visible, { deletedAt: null }] } } satisfies Prisma.RepairWhereInput;
+      const first = await tx.repair.findFirst({ where, select: { assetId: true } });
+      if (!first) throw notFound();
+      const actionScopes = await Promise.all(resultPermissions.map(permission => this.policy.scope(tx, actor.id, permission, "NVKT")));
+      const scope = { AND: [visible, ...actionScopes] };
+      await this.policy.asset(tx, first.assetId, scope);
+      await this.repo.lockAsset(tx, first.assetId);
+      const asset = await this.policy.asset(tx, first.assetId, scope);
+      const current = await tx.repair.findFirst({ where, select: { status: true, assigneeId: true } });
+      if (!current) throw notFound();
+      // CLOSED is read-only under RLS. A receipt is replayed under the request-key and Asset locks.
+      const receipt = await tx.repairRequest.findUnique({ where: { actorId_requestKey: { actorId: actor.id, requestKey: key } } });
+      if (receipt?.repairId === id && receipt.operation === resultAction) {
+        if (current.assigneeId !== actor.id) throw forbidden();
+        if (receipt.requestHash !== hash) throw receiptConflict();
+        return { data: receipt.receipt as ResultReceipt, replayed: true };
+      }
+      if (current.status !== "IN_PROGRESS") throw stateConflict();
+      if (current.assigneeId !== actor.id) throw forbidden();
+      if (receipt) throw receiptConflict();
+
+      await this.repo.lockRepair(tx, id);
+      const repair = await tx.repair.findFirst({ where });
+      if (!repair) throw notFound();
+      if (repair.status !== "IN_PROGRESS") throw stateConflict();
+      if (repair.assigneeId !== actor.id) throw forbidden();
+      if (repair.lockVersion !== BigInt(body.expectedVersion)) throw versionError();
+      eligible(asset);
+      await this.assertStart(tx, asset.id);
+      await this.repo.requireCompleteObservations(tx);
+      const observations = await tx.repairObservation.findMany({ where: { repairId: id, excludedAt: null }, select: { id: true } });
+      const provided = new Set(body.observationDispositions.map(d => d.observationId));
+      if (provided.size !== body.observationDispositions.length || provided.size !== observations.length ||
+        observations.some(o => !provided.has(String(o.id)))) throw observationConflict();
+      validateOutcome(body);
+
+      const { now, instant } = await this.repo.resultClock(tx);
+      const provider = this.assessment;
+      if (!provider) throw assessmentUnavailable();
+      const before = validatedAssessment(await provider.read(tx, asset.id));
+      if (!before || before.effectiveCondition !== asset.conditionStatus) throw assessmentUnavailable();
+      if (before.assetVersion !== BigInt(body.expectedAssetVersion))
+        throw new ConflictError("Phiên bản hồ sơ tài sản đã thay đổi.", "ASSET_VERSION_CONFLICT");
+      const decision = body.assessment;
+      const assessment = decision.mode === "NEW" ? {
+        assetId: asset.id, conditionAfter: decision.conditionAfter,
+        assessedAt: decision.assessedAt, evidence: decision.evidence,
+      } : null;
+      let after = before;
+      if (assessment) {
+        if (assessment.assessedAt > instant)
+          throw new BadRequestError("Thời điểm đánh giá không được ở tương lai.", "VALIDATION_ERROR");
+        if (before.effectiveAssessedAt && assessment.assessedAt <= before.effectiveAssessedAt)
+          throw new ConflictError("Đánh giá kỹ thuật đã cũ.", "STALE_ASSESSMENT");
+        const prepared = validatedAssessment(await provider.prepareNew(tx, assessment, before));
+        if (!prepared || prepared.effectiveCondition !== assessment.conditionAfter ||
+          prepared.effectiveAssessedAt !== assessment.assessedAt ||
+          prepared.assetVersion <= before.assetVersion) throw assessmentUnavailable();
+        after = prepared;
+      }
+
+      const { resultId, revisionId } = await this.repo.insertFinalResult(tx, {
+        repairId: id, assetId: asset.id, content: body.content, notes: body.notes,
+        hasRepairActivity: body.hasRepairActivity, functionalCheckPassed: body.functionalCheckPassed,
+        assessmentMode: decision.mode, conditionBefore: before.effectiveCondition, conditionAfter: after.effectiveCondition,
+        assessmentEvidence: decision.mode === "NEW" ? decision.evidence : decision.reason, assessedAt: assessment?.assessedAt ?? null,
+        assetVersionBefore: before.assetVersion, assetVersionAfter: after.assetVersion, confirmedBy: actor.id,
+        confirmedAt: instant, outcome: body.outcome,
+      });
+      if (body.observationDispositions.length) {
+        await tx.repairRevisionObservation.createMany({ data: body.observationDispositions.map(d => ({
+          revisionId, repairId: id, observationId: BigInt(d.observationId), disposition: d.disposition, evidence: d.evidence,
+        })) });
+      }
+      if (assessment) {
+        const applied = validatedAssessment(await provider.applyNew(tx, { ...assessment, before, after, actorId: actor.id, resultId }));
+        if (!applied || !equalAssessments(after, applied)) throw assessmentUnavailable();
+      }
+      const closed = await this.repo.closeWithResult(tx, repair, instant);
+      const saved = await tx.repairResult.findUniqueOrThrow({ where: { id: resultId }, include: originalResult });
+      const data = { repair: repairDto(closed, body.outcome), result: repairResultDto(saved, assessment?.assessedAt ?? null) };
+      await this.audit(tx, actor, closed, resultAction, key, now, {
+        before: repairDto(repair),
+        evidence: { finalOutcome: body.outcome, resultId: String(resultId), revisionId: String(revisionId),
+          conditionBefore: before.effectiveCondition, conditionAfter: after.effectiveCondition,
+          assetVersionBefore: String(before.assetVersion), assetVersionAfter: String(after.assetVersion) },
+      });
+      await this.recordReceipt(tx, actor.id, key, hash, resultAction, id, data);
       return { data, replayed: false };
     });
   }
@@ -366,10 +505,10 @@ export class RepairService {
     return this.transaction(actor, true, async tx => {
       const scope = await this.policy.scope(tx, actor.id, "repair.read");
       const query: Prisma.RepairWhereInput = {
+        ...historyWhere(q),
         asset: { AND: [scope, { deletedAt: null }] },
-        assetId: q.assetId ? BigInt(q.assetId) : undefined, priority: q.priority, status: q.status,
+        assetId: q.assetId ? BigInt(q.assetId) : undefined,
         assigneeId: q.mine ? actor.id : q.assigneeId ? BigInt(q.assigneeId) : q.unassigned === undefined ? undefined : q.unassigned ? null : { not: null },
-        detectedAt: { gte: q.detectedFrom ? localDay(q.detectedFrom) : undefined, lt: q.detectedTo ? localDay(q.detectedTo, true) : undefined },
         ...(q.reviewDateFrom || q.reviewDateTo ? { reviewDate: { gte: q.reviewDateFrom ? day(q.reviewDateFrom) : undefined,
           lte: q.reviewDateTo ? day(q.reviewDateTo) : undefined } } : {}),
       };
@@ -384,26 +523,68 @@ export class RepairService {
       const total = counts.reduce((n, row) => n + row._count._all, 0);
       const countOpen = counts.filter(row => open(row.status)).reduce((n, row) => n + row._count._all, 0);
       const cancelled = counts.filter(row => row.status === "CANCELLED").reduce((n, row) => n + row._count._all, 0);
+      const closed = total - countOpen - cancelled;
+      const outcomeCounts = closed ? await tx.repairResultRevision.groupBy({
+        by: ["outcome"], _count: { _all: true },
+        where: { revisionNo: 1, result: { repair: { AND: [where, { status: "CLOSED" }] } } },
+      }) : [];
+      const countOutcome = (outcome: typeof schema.outcomes[number]) =>
+        outcomeCounts.find(row => row.outcome === outcome)?._count._all ?? 0;
       const buckets = priorities.map(priority => ({
         count: counts.filter(row => open(row.status) && row.priority === priority).reduce((n, row) => n + row._count._all, 0),
         filter: { priority, status: { in: [...openStatuses] } }, direction: "asc" as const,
       }));
       const ranges = [...buckets, { count: total - countOpen, filter: { status: { notIn: [...openStatuses] } }, direction: "desc" as const }];
       let skip = (q.page - 1) * q.limit;
-      const rows: Prisma.RepairGetPayload<{ include: typeof repairWithInitial }>[] = [];
+      const include = { ...repairWithInitial, results: { include: originalResultSummary } } satisfies Prisma.RepairInclude;
+      const rows: Prisma.RepairGetPayload<{ include: typeof include }>[] = [];
       for (const range of ranges) {
         if (rows.length === q.limit) break;
         if (skip >= range.count) { skip -= range.count; continue; }
-        rows.push(...await tx.repair.findMany({ where: { AND: [where, range.filter] }, include: repairWithInitial,
+        rows.push(...await tx.repair.findMany({ where: { AND: [where, range.filter] }, include,
           skip, take: q.limit - rows.length, orderBy: [{ detectedAt: range.direction }, { id: range.direction }] }));
         skip = 0;
       }
       const ids = rows.map(row => row.id);
       const flagged = new Set(ids.length ? (await tx.repair.findMany({ where: { id: { in: ids }, AND: [coordination] },
         select: { id: true } })).map(row => row.id) : []);
-      return { data: rows.map(row => ({ ...repairDto(row), description: row.observations[0]?.description ?? null,
+      return { data: rows.map(row => ({ ...repairDto(row, row.results[0]?.revisions[0]?.outcome ?? null),
+        description: row.observations[0]?.description ?? null,
         needsCoordination: flagged.has(row.id) })), pagination: paging(q.page, q.limit, total),
-        summary: { open: countOpen, closed: 0, cancelled, repaired: 0, noFaultFound: 0, unresolved: 0 } };
+        summary: { open: countOpen, closed, cancelled, repaired: countOutcome("REPAIRED"),
+          noFaultFound: countOutcome("NO_FAULT_FOUND"), unresolved: countOutcome("UNRESOLVED") } };
+    });
+  }
+
+  async assetHistory(actor: RepairActor, assetId: bigint, input: unknown) {
+    const q = schema.AssetHistory.parse(input);
+    return this.transaction(actor, true, async tx => {
+      const scope = await this.policy.scope(tx, actor.id, "repair.read");
+      const asset = await this.policy.asset(tx, assetId, scope);
+      const where = { ...historyWhere(q), assetId, asset: { AND: [scope, { deletedAt: null }] } } satisfies Prisma.RepairWhereInput;
+      const total = await tx.repair.count({ where });
+      const rows = await tx.repair.findMany({
+        where, include: { ...repairWithInitial, results: { include: originalResultSummary } },
+        skip: (q.page - 1) * q.limit, take: q.limit, orderBy: [{ detectedAt: "desc" }, { id: "desc" }],
+      });
+      const assessedTimes = await this.repo.resultAssessmentTimes(tx, rows.flatMap(row => row.results.map(result => result.id)));
+      return {
+        data: rows.map(row => {
+          const saved = row.results[0];
+          const result = saved ? repairResultSummary(saved, assessedTimes.get(saved.id) ?? null) : null;
+          const repairId = String(row.id);
+          return {
+            repairId, repairCode: row.repairCode, assetId: String(row.assetId), status: row.status, priority: row.priority,
+            detectedAt: row.detectedAt.toISOString(), assigneeId: row.assigneeId?.toString() ?? null,
+            initialSource: row.initialSource, previousRepairId: row.previousRepairId?.toString() ?? null,
+            description: row.observations[0]?.description ?? null, closedAt: row.closedAt?.toISOString() ?? null,
+            finalOutcome: result?.effectiveOutcome ?? null, result,
+            detailPath: "/api/repairs/" + repairId, auditPath: "/api/repairs/" + repairId + "?auditPage=1",
+          };
+        }),
+        currentAsset: await this.hasPermission(tx, actor.id, asset.id, "asset.read") ? assetDto(asset) : null,
+        pagination: paging(q.page, q.limit, total),
+      };
     });
   }
 
@@ -412,15 +593,17 @@ export class RepairService {
     return this.transaction(actor, true, async tx => {
       const scope = await this.policy.scope(tx, actor.id, "repair.read");
       const repair = await tx.repair.findFirst({ where: { id, asset: { AND: [scope, { deletedAt: null }] } },
-        include: { observations: { orderBy: [{ detectedAt: "asc" }, { id: "asc" }] }, asset: true } });
+        include: { observations: { orderBy: [{ detectedAt: "asc" }, { id: "asc" }] }, asset: true,
+          results: { include: originalResult } } });
       if (!repair) throw notFound();
       const canReadAsset = await this.hasPermission(tx, actor.id, repair.assetId, "asset.read");
       const auditTotal = await tx.repairAuditLog.count({ where: { repairId: id } });
       const audit = await tx.repairAuditLog.findMany({ where: { repairId: id }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         skip: (q.auditPage - 1) * q.auditLimit, take: q.auditLimit });
       const inScope = (permission: Permission, role?: CanonicalRole) => this.hasPermission(tx, actor.id, repair.assetId, permission, role);
-      const allowedActions: RepairAction[] = [];
+      const allowedActions: (RepairAction | typeof resultAction)[] = [];
       const blockReasons: string[] = [];
+      let assessmentContext: { assetVersion: string; effectiveCondition: string; effectiveAssessedAt: string | null } | null = null;
       const needsCoordination = open(repair.status) && !!repair.assigneeId && !await this.policy.isEligibleAssignee(tx, repair.assigneeId, repair.assetId);
       if (open(repair.status)) {
         const assigned = repair.assigneeId === actor.id;
@@ -445,10 +628,25 @@ export class RepairService {
         if (repair.status !== "WAITING" && !repair.technicalActivityDeclared && (executes || !assigned && coordinates && needsCoordination)) allowedActions.push("RESET_START");
         if (!retired && (await inScope("repair.edit", "NVQLTS") ||
           (assigned || !repair.assigneeId && repair.createdBy === actor.id) && await inScope("repair.edit", "NVKT"))) allowedActions.push("EDIT");
+        if (repair.status === "IN_PROGRESS" && !retired && executes &&
+          await inScope("repair.result.create", "NVKT") && await inScope("repair.assessment.update", "NVKT")) {
+          const snapshot = validatedAssessment(await this.assessment?.read(tx, repair.assetId));
+          if (!snapshot || snapshot.effectiveCondition !== repair.asset.conditionStatus) {
+            blockReasons.push("ASSESSMENT_UNAVAILABLE");
+          } else {
+            assessmentContext = { assetVersion: String(snapshot.assetVersion), effectiveCondition: snapshot.effectiveCondition,
+              effectiveAssessedAt: snapshot.effectiveAssessedAt };
+          }
+          const conflict = await this.repo.startBlock(tx, repair.assetId);
+          if (conflict) blockReasons.push(conflict);
+          if (assessmentContext && !conflict) allowedActions.push(resultAction);
+        }
       }
-      return { ...repairDto(repair), creationContext: canReadAsset ? repair.creationContext : null,
+      const saved = repair.results[0];
+      const result = saved ? repairResultDto(saved, (await this.repo.resultAssessmentTimes(tx, [saved.id])).get(saved.id) ?? null) : null;
+      return { ...repairDto(repair, result?.effectiveOutcome ?? null), creationContext: canReadAsset ? repair.creationContext : null,
         currentAsset: canReadAsset ? assetDto(repair.asset) : null, observations: repair.observations.map(observationDto),
-        needsCoordination, allowedActions, blockReasons, result: null,
+        needsCoordination, allowedActions, blockReasons, result, assessmentContext,
         audit: audit.map(event => ({ id: String(event.id), action: event.action, actorId: String(event.actorId),
           entityType: event.entityType, entityId: String(event.entityId), reason: event.reason, beforeData: event.beforeData,
           afterData: event.afterData, createdAt: event.createdAt.toISOString() })), auditPagination: paging(q.auditPage, q.auditLimit, auditTotal),

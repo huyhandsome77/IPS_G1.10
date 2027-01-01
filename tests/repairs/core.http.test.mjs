@@ -4,15 +4,18 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
 import { localAuth, freePort } from '../asset-qr/local-auth.mjs';
 import { cleanEnv, root } from '../maintenance/work-result-foundation.fixture.mjs';
 import { repairFixture } from './fixture.mjs';
 
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
 const collection = join(root, 'postman/Repair-API.postman_collection.json');
+const require = createRequire(import.meta.url);
+const { MaintenanceWorkService } = require('../../src/modules/maintenance/maintenance-work.service.ts');
 
 test('FR-07 core HTTP and Newman on an isolated runtime', { timeout: 240000 }, async t => {
-  const f = await repairFixture();
+  const f = await repairFixture({ maintenanceHistory: true });
   let auth, server, exit, temporary;
   try {
     const asset = await f.asset(), claim = await f.asset();
@@ -52,6 +55,41 @@ test('FR-07 core HTTP and Newman on an isolated runtime', { timeout: 240000 }, a
     const inactive = await fetch(base + '/api/repairs', { headers: { Authorization: 'Bearer ' + auth.token(f.tech, { exp: 1 }) } });
     assert.equal(inactive.status, 401);
 
+    const historyAsset = await f.asset();
+    const technician = await f.user('NVKT', 'LOCATION', f.locA.id, ['maintenance.work.read', 'maintenance.inspection.create',
+      'maintenance.work.create', 'maintenance.work.execute', 'maintenance.result.create']);
+    const maintainer = await f.user('NVQLTS', 'LOCATION', f.locA.id, ['maintenance.work.assign']);
+    const outsideHistory = await f.user('NVKT', 'LOCATION', f.locB.id, ['maintenance.work.read']);
+    // This adapter only seeds a Maintenance history row in the owned fixture.
+    const upkeep = new MaintenanceWorkService(f.runtime, { async inspect() { return { status: 'CLEAR', requiresRecheck: false }; } });
+    const inspection = (await upkeep.createInspection(technician.actor, { assetId: String(historyAsset.id),
+      observedAt: new Date().toISOString(), observation: 'Synthetic inspection', finding: 'MAINTENANCE_NEEDED', requestKey: 'repair-history-inspect' })).data;
+    const [{ instant }] = await f.owner.$queryRaw`SELECT clock_timestamp() AS instant`;
+    const dueDate = new Date(instant.valueOf() + 31 * 3600000).toISOString().slice(0, 10);
+    const work = (await upkeep.createConditionWork(technician.actor, { inspectionId: inspection.id, dueDate,
+      checklist: [{ key: 'inspect', label: 'Synthetic check', required: true, measurementRequired: true }],
+      reason: 'Synthetic history fixture', requestKey: 'repair-history-create' })).data;
+    const assigned = await upkeep.assignWork(maintainer.actor, BigInt(work.id),
+      { assignedTo: String(technician.id), expectedWorkVersion: work.version, reason: 'Synthetic assignment' });
+    const started = await upkeep.startWork(technician.actor, BigInt(work.id), { expectedWorkVersion: assigned.version });
+    const saved = (await upkeep.recordResult(technician.actor, BigInt(work.id), 'repair-history-result', {
+      expectedWorkVersion: started.version, performedAt: new Date().toISOString(), content: 'Synthetic',
+      items: [{ key: 'inspect', completed: true, measurement: 1 }],
+      outcome: 'FOLLOW_UP', conditionAfter: 'UNKNOWN', outstanding: 'Synthetic outstanding',
+    })).data;
+    const historyPath = base + '/api/maintenance/assets/' + historyAsset.id + '/history';
+    const historyRequest = who => fetch(historyPath, { headers: who ? { Authorization: 'Bearer ' + auth.token(who) } : {} });
+    const historyResponse = await historyRequest(technician);
+    assert.equal(historyResponse.status, 200);
+    const history = await historyResponse.json();
+    assert.equal(history.pagination.total, 1);
+    assert.equal(history.data[0].id, saved.id);
+    assert.equal(history.data[0].outcome, 'FOLLOW_UP');
+    assert.equal((await historyRequest(outsideHistory)).status, 404);
+    assert.equal((await historyRequest(f.admin)).status, 403);
+    assert.equal((await historyRequest()).status, 401);
+    t.diagnostic('Maintenance asset history on stage #17: 200 with original result, 404 outside scope, 403 without grant, 401 without token');
+
     temporary = mkdtempSync(join(tmpdir(), 'ips-repair-http-'));
     const environment = join(temporary, 'env.json'), reportPath = join(temporary, 'run.json');
     const vars = {
@@ -75,8 +113,10 @@ test('FR-07 core HTTP and Newman on an isolated runtime', { timeout: 240000 }, a
     t.diagnostic(JSON.stringify({ requests: run.stats.requests.total, assertions: run.stats.assertions.total,
       failures: run.failures.map(failure => ({ label: failure.error?.test, message: failure.error?.message })), results }));
     assert.equal(status, 0);
-    assert.equal(run.stats.requests.total, 16);
-    assert.equal(results.filter(row => row.status !== null).length, 16);
+    assert.equal(run.stats.requests.total, 19);
+    assert.equal(results.filter(row => row.status !== null).length, 19);
+    assert.equal(results.find(row => row.name.startsWith('REPAIR-18:')).status, 503);
+    assert.equal(await f.owner.repairResult.count(), 0);
     assert.equal(run.failures.length, 0);
     assert.equal(await f.owner.repair.count({ where: { assetId: asset.id } }), 1, 'Repeated create must keep one stored repair');
   } finally {

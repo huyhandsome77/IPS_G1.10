@@ -13599,7 +13599,9 @@ paths:
         - Sửa chữa tài sản
       operationId: listRepairs
       summary: Danh sách phiếu
-      description: Quyền repair.read.
+      description: >-
+        Cần repair.read trong phạm vi dữ liệu. Lọc outcome chỉ áp dụng cho CLOSED.
+        Thống kê repaired, noFaultFound và unresolved đếm theo kết luận của từng phiếu.
       security:
         - SupabaseBearer: []
       parameters:
@@ -13649,6 +13651,11 @@ paths:
           in: query
           schema:
             $ref: '#/components/schemas/RepairId'
+        - name: outcome
+          in: query
+          description: Chỉ kết hợp với status=CLOSED.
+          schema:
+            $ref: '#/components/schemas/RepairOutcome'
         - name: mine
           in: query
           schema:
@@ -13771,7 +13778,9 @@ paths:
         - Sửa chữa tài sản
       operationId: getRepair
       summary: Chi tiết phiếu
-      description: Quyền repair.read.
+      description: >-
+        Cần repair.read trong phạm vi. Phiếu CLOSED trả kết quả và kết luận phát hiện.
+        assessmentContext và hành động CONFIRM_RESULT phụ thuộc quyền xác nhận và Common Assessment.
       security:
         - SupabaseBearer: []
       parameters:
@@ -13862,6 +13871,163 @@ paths:
           $ref: '#/components/responses/RepairHttp500'
         '503':
           $ref: '#/components/responses/RepairHttp503'
+  /api/repairs/{id}/results:
+    post:
+      tags: [Sửa chữa tài sản]
+      operationId: confirmRepairResult
+      summary: Xác nhận kết quả và kết thúc phiếu
+      description: >-
+        NVKT chính của phiếu IN_PROGRESS cần repair.read, repair.execute, repair.result.create và
+        repair.assessment.update trong phạm vi tài sản. Xác nhận một kết quả cuối và đóng phiếu trong cùng
+        giao dịch. Phiên bản hồ sơ lấy từ assessmentContext. REPAIRED cần ít nhất một phát hiện
+        RESOLVED; UNRESOLVED cần ít nhất một phát hiện UNRESOLVED. KEEP chỉ dùng với UNRESOLVED.
+        assessedAt tối đa 6 chữ số thập phân. Cùng khóa và cùng thời điểm ở múi giờ khác nhau
+        được coi là cùng yêu cầu. Đổi thời điểm thì trả IDEMPOTENCY_CONFLICT.
+        Với lệnh mới, sau khi kiểm tra quyền chức năng và phạm vi, phiếu khác IN_PROGRESS
+        trả INVALID_STATE. Replay luôn kiểm tra lại quyền hiện tại và người được phân công.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/RepairId' }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128, pattern: '^[!-~]{1,128}(?![\s\S])' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RepairConfirmResult' }
+            example:
+              expectedVersion: '5'
+              expectedAssetVersion: '27'
+              content: Khắc phục đầu nối, kiểm tra tín hiệu đạt.
+              outcome: REPAIRED
+              hasRepairActivity: true
+              functionalCheckPassed: true
+              observationDispositions:
+                - observationId: '301'
+                  disposition: RESOLVED
+                  evidence: Tín hiệu đạt sau kiểm tra.
+              assessment:
+                mode: NEW
+                conditionAfter: GOOD
+                assessedAt: '2027-01-01T09:30:00.123001+07:00'
+                evidence: Hình ảnh ổn định khi kiểm tra.
+      responses:
+        '201':
+          description: Đã xác nhận và đóng phiếu.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RepairConfirmResponse' }
+              example:
+                success: true
+                message: Đã xác nhận kết quả sửa chữa
+                data:
+                  repair: { id: '101', repairCode: SC-101, assetId: '42', status: CLOSED, priority: NORMAL, version: '6', closedAt: '2027-01-01T02:34:00Z', finalOutcome: REPAIRED }
+                  result:
+                    id: '401'
+                    confirmedBy: '14'
+                    confirmedAt: '2027-01-01T02:34:00Z'
+                    originalOutcome: REPAIRED
+                    effectiveOutcome: REPAIRED
+                    effectiveRevisionId: '501'
+                    effectiveRevision: 1
+                    content: Khắc phục đầu nối, kiểm tra tín hiệu đạt.
+                    notes: null
+                    hasRepairActivity: true
+                    functionalCheckPassed: true
+                    assessmentMode: NEW
+                    assessmentEvidence: Tín hiệu ổn định khi kiểm tra.
+                    conditionBefore: DEGRADED
+                    conditionAfter: GOOD
+                    assessedAt: '2027-01-01T02:30:00.123001Z'
+                    assetVersionBefore: '27'
+                    assetVersionAfter: '28'
+                    observationDispositions:
+                      - { observationId: '301', disposition: RESOLVED, evidence: Tín hiệu đạt sau kiểm tra. }
+        '200':
+          description: Gửi lặp cùng khóa và payload, quyền hiện tại vẫn hợp lệ.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RepairConfirmResponse' }
+        '400':
+          description: VALIDATION_ERROR hoặc INVALID_OUTCOME.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiErrorResponse' }
+        '401': { $ref: '#/components/responses/RepairHttp401' }
+        '403': { $ref: '#/components/responses/RepairHttp403' }
+        '404': { $ref: '#/components/responses/RepairHttp404' }
+        '409':
+          description: INVALID_STATE, VERSION_CONFLICT, OBSERVATION_CONFLICT, ASSET_VERSION_CONFLICT, STALE_ASSESSMENT, ASSET_RETIRED, HANDOVER_PENDING, MAINTENANCE_ACTIVE hoặc IDEMPOTENCY_CONFLICT.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiErrorResponse' }
+        '500': { $ref: '#/components/responses/RepairHttp500' }
+        '503':
+          description: ASSESSMENT_UNAVAILABLE hoặc DEPENDENCY_UNAVAILABLE. Giao dịch không ghi một phần kết quả.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiErrorResponse' }
+              example:
+                success: false
+                message: Dịch vụ tạm thời không khả dụng.
+                error: { code: ASSESSMENT_UNAVAILABLE, field: null, details: null }
+  /api/assets/{id}/repairs:
+    get:
+      tags: [Sửa chữa tài sản]
+      operationId: listAssetRepairs
+      summary: Lịch sử sửa chữa của tài sản
+      description: >-
+        Cần repair.read trong phạm vi tài sản. Sắp xếp detectedAt và id giảm dần.
+        currentAsset chỉ trả khi có asset.read. Snapshot tình trạng lấy từ kết quả đã xác nhận.
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/RepairId' }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: status
+          in: query
+          schema: { type: string, enum: [WAITING, IN_PROGRESS, PAUSED, CLOSED, CANCELLED] }
+        - name: outcome
+          in: query
+          description: Chỉ kết hợp với status=CLOSED.
+          schema: { $ref: '#/components/schemas/RepairOutcome' }
+        - name: priority
+          in: query
+          schema: { type: string, enum: [URGENT, HIGH, NORMAL] }
+        - name: detectedFrom
+          in: query
+          description: Ngày lịch UTC+7, tính cả ngày đầu.
+          schema: { type: string, format: date }
+        - name: detectedTo
+          in: query
+          description: Ngày lịch UTC+7, tính cả ngày cuối.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Lịch sử và phân trang trong phạm vi.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RepairAssetHistoryResponse' }
+        '400': { $ref: '#/components/responses/RepairHttp400' }
+        '401': { $ref: '#/components/responses/RepairHttp401' }
+        '403': { $ref: '#/components/responses/RepairHttp403' }
+        '404': { $ref: '#/components/responses/RepairHttp404' }
+        '500': { $ref: '#/components/responses/RepairHttp500' }
+        '503': { $ref: '#/components/responses/RepairHttp503' }
   /api/repairs/{id}/claim-start:
     post:
       tags:
@@ -20052,7 +20218,12 @@ components:
         technicalActivityDeclared:
           type: boolean
         finalOutcome:
-          type: 'null'
+          anyOf:
+            - $ref: '#/components/schemas/RepairOutcome'
+            - type: 'null'
+        closedAt:
+          type: [string, 'null']
+          format: date-time
         observationId:
           $ref: '#/components/schemas/RepairId'
     RepairObservation:
@@ -20123,6 +20294,8 @@ components:
             - blockReasons
             - audit
             - auditPagination
+            - result
+            - assessmentContext
           properties:
             observations:
               type: array
@@ -20153,7 +20326,158 @@ components:
             auditPagination:
               $ref: '#/components/schemas/RepairPage'
             result:
-              type: 'null'
+              anyOf:
+                - $ref: '#/components/schemas/RepairResult'
+                - type: 'null'
+            assessmentContext:
+              anyOf:
+                - $ref: '#/components/schemas/RepairAssessmentContext'
+                - type: 'null'
+    RepairOutcome:
+      type: string
+      enum: [REPAIRED, NO_FAULT_FOUND, UNRESOLVED]
+    RepairCondition:
+      type: string
+      enum: [UNKNOWN, GOOD, DEGRADED, BROKEN]
+    RepairObservationDisposition:
+      type: object
+      additionalProperties: false
+      required: [observationId, disposition, evidence]
+      properties:
+        observationId: { $ref: '#/components/schemas/RepairId' }
+        disposition: { type: string, enum: [RESOLVED, NOT_CONFIRMED, UNRESOLVED] }
+        evidence: { type: string, minLength: 1 }
+    RepairAssessmentContext:
+      type: object
+      additionalProperties: false
+      required: [assetVersion, effectiveCondition, effectiveAssessedAt]
+      properties:
+        assetVersion: { $ref: '#/components/schemas/RepairId' }
+        effectiveCondition: { $ref: '#/components/schemas/RepairCondition' }
+        effectiveAssessedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Mốc UTC với 6 chữ số thập phân, hoặc null nếu chưa có đánh giá hiệu lực.
+    RepairConfirmResult:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, expectedAssetVersion, content, outcome, hasRepairActivity, functionalCheckPassed, observationDispositions, assessment]
+      properties:
+        expectedVersion: { $ref: '#/components/schemas/RepairId' }
+        expectedAssetVersion: { $ref: '#/components/schemas/RepairId' }
+        content: { type: string, minLength: 1, maxLength: 4000 }
+        outcome: { $ref: '#/components/schemas/RepairOutcome' }
+        hasRepairActivity: { type: boolean }
+        functionalCheckPassed: { type: boolean }
+        observationDispositions:
+          type: array
+          items: { $ref: '#/components/schemas/RepairObservationDisposition' }
+        notes: { type: string, maxLength: 2000 }
+        assessment:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [mode, conditionAfter, assessedAt, evidence]
+              properties:
+                mode: { const: NEW }
+                conditionAfter: { type: string, enum: [GOOD, DEGRADED, BROKEN] }
+                assessedAt:
+                  type: string
+                  format: date-time
+                  pattern: '^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$'
+                  description: Thời điểm ISO 8601 có múi giờ, tối đa 6 chữ số thập phân và được chuẩn hóa về UTC.
+                evidence: { type: string, minLength: 1 }
+            - type: object
+              additionalProperties: false
+              required: [mode, reason]
+              properties:
+                mode: { const: KEEP }
+                reason: { type: string, minLength: 1, maxLength: 1000 }
+    RepairResultSnapshot:
+      type: object
+      required: [confirmedBy, confirmedAt, originalOutcome, effectiveOutcome, effectiveRevisionId, assessmentMode, conditionBefore, conditionAfter, assessedAt]
+      properties:
+        confirmedBy: { $ref: '#/components/schemas/RepairId' }
+        confirmedAt: { type: string, format: date-time }
+        originalOutcome: { $ref: '#/components/schemas/RepairOutcome' }
+        effectiveOutcome: { $ref: '#/components/schemas/RepairOutcome' }
+        effectiveRevisionId: { $ref: '#/components/schemas/RepairId' }
+        assessmentMode: { type: string, enum: [NEW, KEEP] }
+        conditionBefore: { $ref: '#/components/schemas/RepairCondition' }
+        conditionAfter: { $ref: '#/components/schemas/RepairCondition' }
+        assessedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Thời điểm đánh giá UTC với 6 chữ số thập phân, hoặc null ở chế độ KEEP.
+    RepairResult:
+      allOf:
+        - $ref: '#/components/schemas/RepairResultSnapshot'
+        - type: object
+          required: [id, effectiveRevision, content, notes, hasRepairActivity, functionalCheckPassed, assessmentEvidence, assetVersionBefore, assetVersionAfter, observationDispositions]
+          properties:
+            id: { $ref: '#/components/schemas/RepairId' }
+            effectiveRevision: { const: 1 }
+            content: { type: string, minLength: 1, maxLength: 4000 }
+            notes: { type: [string, 'null'], maxLength: 2000 }
+            hasRepairActivity: { type: boolean }
+            functionalCheckPassed: { type: boolean }
+            assessmentEvidence: { type: string, minLength: 1 }
+            assetVersionBefore: { $ref: '#/components/schemas/RepairId' }
+            assetVersionAfter: { $ref: '#/components/schemas/RepairId' }
+            observationDispositions:
+              type: array
+              items: { $ref: '#/components/schemas/RepairObservationDisposition' }
+    RepairConfirmResponse:
+      type: object
+      additionalProperties: false
+      required: [success, message, data]
+      properties:
+        success: { const: true }
+        message: { type: string }
+        data:
+          type: object
+          additionalProperties: false
+          required: [repair, result]
+          properties:
+            repair: { $ref: '#/components/schemas/RepairState' }
+            result: { $ref: '#/components/schemas/RepairResult' }
+    RepairAssetHistoryResponse:
+      type: object
+      additionalProperties: false
+      required: [success, data, currentAsset, pagination]
+      properties:
+        success: { const: true }
+        data:
+          type: array
+          items:
+            type: object
+            required: [repairId, repairCode, assetId, status, priority, detectedAt, assigneeId, initialSource, previousRepairId, description, closedAt, finalOutcome, result, detailPath, auditPath]
+            properties:
+              repairId: { $ref: '#/components/schemas/RepairId' }
+              repairCode: { type: string }
+              assetId: { $ref: '#/components/schemas/RepairId' }
+              status: { type: string, enum: [WAITING, IN_PROGRESS, PAUSED, CLOSED, CANCELLED] }
+              priority: { type: string, enum: [URGENT, HIGH, NORMAL] }
+              detectedAt: { type: string, format: date-time }
+              assigneeId: { anyOf: [{ $ref: '#/components/schemas/RepairId' }, { type: 'null' }] }
+              initialSource: { const: DIRECT }
+              previousRepairId: { anyOf: [{ $ref: '#/components/schemas/RepairId' }, { type: 'null' }] }
+              description: { type: [string, 'null'] }
+              closedAt: { type: [string, 'null'], format: date-time }
+              finalOutcome: { anyOf: [{ $ref: '#/components/schemas/RepairOutcome' }, { type: 'null' }] }
+              result:
+                anyOf:
+                  - allOf:
+                      - $ref: '#/components/schemas/RepairResultSnapshot'
+                      - type: object
+                        required: [resultId]
+                        properties:
+                          resultId: { $ref: '#/components/schemas/RepairId' }
+                  - type: 'null'
+              detailPath: { type: string }
+              auditPath: { type: string }
+        currentAsset: { type: [object, 'null'] }
+        pagination: { $ref: '#/components/schemas/RepairPage' }
     RepairMutationResponse:
       type: object
       properties:

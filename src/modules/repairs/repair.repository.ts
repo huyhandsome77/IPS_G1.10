@@ -1,12 +1,19 @@
 import { Prisma, type Repair } from "@prisma/client";
 import { AppError, ConflictError } from "../../lib/errors";
 import { globalPendingConflict } from "../asset-movement/movement.rules";
-import { openStatuses } from "./repair.schema";
+import { openStatuses, type ConfirmResultInput } from "./repair.schema";
 import { stateConflict, type RepairTx } from "./repair.policy";
 
 export const repairWithInitial = {
   observations: { where: { isInitial: true }, select: { description: true } },
 } satisfies Prisma.RepairInclude;
+
+const utcMicrosecondFormat = 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"';
+type FinalResultWrite = Omit<Prisma.RepairResultUncheckedCreateInput, "id" | "assessedAt" | "confirmedAt"> & {
+  assessedAt: string | null;
+  confirmedAt: string;
+  outcome: ConfirmResultInput["outcome"];
+};
 
 export class RepairRepository {
   async assertRuntime(tx: RepairTx) {
@@ -28,7 +35,9 @@ export class RepairRepository {
   }
 
   async lockRepair(tx: RepairTx, id: bigint) {
-    await tx.$queryRaw`SELECT id FROM public.repairs WHERE id=${id} FOR UPDATE`;
+    const rows = await tx.$queryRaw<{ id: bigint }[]>`SELECT id FROM public.repairs WHERE id=${id} FOR UPDATE`;
+    if (rows.length !== 1 || rows[0].id !== id)
+      throw new AppError("Không khóa được phiếu sửa chữa.", 503, "DEPENDENCY_UNAVAILABLE");
   }
 
   async lockRequest(tx: RepairTx, actor: bigint, requestKey: string) {
@@ -41,6 +50,49 @@ export class RepairRepository {
     return row.now;
   }
 
+  async resultClock(tx: RepairTx) {
+    const [row] = await tx.$queryRaw<{ now: Date; instant: string }[]>`SELECT now,
+      to_char(now AT TIME ZONE 'UTC', ${utcMicrosecondFormat}) AS instant
+      FROM (SELECT clock_timestamp() AS now) AS clock`;
+    return row;
+  }
+
+  async insertFinalResult(tx: RepairTx, data: FinalResultWrite) {
+    // Prisma DateTime uses JavaScript Date. Bind the precise timestamps as text and cast in PostgreSQL.
+    const [saved] = await tx.$queryRaw<{ resultId: bigint; revisionId: bigint }[]>`WITH result AS (
+      INSERT INTO public.repair_results (repair_id, asset_id, content, notes, has_repair_activity,
+        functional_check_passed, assessment_mode, condition_before, condition_after, assessment_evidence,
+        assessed_at, asset_version_before, asset_version_after, confirmed_by, confirmed_at)
+      VALUES (${data.repairId}, ${data.assetId}, ${data.content}, ${data.notes ?? null}, ${data.hasRepairActivity},
+        ${data.functionalCheckPassed}, ${data.assessmentMode}, ${data.conditionBefore}, ${data.conditionAfter},
+        ${data.assessmentEvidence}, ${data.assessedAt}::timestamptz, ${data.assetVersionBefore}, ${data.assetVersionAfter},
+        ${data.confirmedBy}, ${data.confirmedAt}::timestamptz)
+      RETURNING id, repair_id, confirmed_by, confirmed_at
+    )
+    INSERT INTO public.repair_result_revisions (result_id, repair_id, revision_no, outcome, created_by, created_at)
+    SELECT id, repair_id, 1, ${data.outcome}, confirmed_by, confirmed_at FROM result
+    RETURNING result_id AS "resultId", id AS "revisionId"`;
+    return saved;
+  }
+
+  async resultAssessmentTimes(tx: RepairTx, ids: bigint[]) {
+    if (!ids.length) return new Map<bigint, string | null>();
+    const rows = await tx.$queryRaw<{ id: bigint; assessedAt: string | null }[]>`SELECT id,
+      to_char(assessed_at AT TIME ZONE 'UTC', ${utcMicrosecondFormat}) AS "assessedAt"
+      FROM public.repair_results WHERE id IN (${Prisma.join(ids)})`;
+    if (rows.length !== ids.length) throw new AppError("Không đọc được mốc đánh giá đã lưu.", 503, "DEPENDENCY_UNAVAILABLE");
+    return new Map(rows.map(row => [row.id, row.assessedAt]));
+  }
+
+  async closeWithResult(tx: RepairTx, repair: Repair, instant: string) {
+    if (repair.lockVersion === BigInt("9223372036854775807")) throw stateConflict();
+    const updated = await tx.$executeRaw`UPDATE public.repairs SET status='CLOSED',
+      closed_at=${instant}::timestamptz, updated_at=${instant}::timestamptz,
+      technical_activity_declared=true, lock_version=lock_version+1
+      WHERE id=${repair.id} AND status='IN_PROGRESS' AND lock_version=${repair.lockVersion}`;
+    if (updated !== 1) throw new ConflictError("Phiếu đã thay đổi. Vui lòng tải lại.", "VERSION_CONFLICT");
+    return tx.repair.findUniqueOrThrow({ where: { id: repair.id } });
+  }
 
   private async hasCompleteRead(tx: RepairTx, tables: string[]) {
     // A missing or filtering RLS policy must not turn an invisible conflict into CLEAR.
@@ -59,6 +111,11 @@ export class RepairRepository {
       WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relname=ANY(${tables}::text[])
       GROUP BY c.oid`;
     return rows.length === tables.length && rows.every(row => row.complete);
+  }
+
+  async requireCompleteObservations(tx: RepairTx) {
+    if (!await this.hasCompleteRead(tx, ["repair_observations"]))
+      throw new AppError("Không xác minh được toàn bộ phát hiện.", 503, "DEPENDENCY_UNAVAILABLE");
   }
 
   // Internal cross-module status. Run inside the caller's business transaction and fail closed on UNKNOWN.
