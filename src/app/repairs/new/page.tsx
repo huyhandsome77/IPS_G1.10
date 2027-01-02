@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -8,6 +9,7 @@ import {
 } from "react";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import {
   ArrowLeft,
@@ -45,7 +47,6 @@ import type {
 
 import {
   card,
-  input,
   primary,
   secondary,
   inputClass,
@@ -57,6 +58,7 @@ import {
   RepairErrorMessage,
   RepairLoading,
 } from "@/components/repairs/RepairCommon";
+import { isCanonicalRepairId } from "@/lib/api/repairs";
 
 type RepairFormValues = {
   assetId: string;
@@ -75,10 +77,13 @@ type AssetLookup = {
   error: string;
 };
 
-function getInitialValues(): RepairFormValues {
+function getInitialValues(
+  initialAssetId = "",
+  initialDescription = ""
+): RepairFormValues {
   return {
-    assetId: "",
-    description: "",
+    assetId: initialAssetId,
+    description: initialDescription,
     detectedAt: new Date().toISOString(),
     priority: "NORMAL",
     reporterName: "",
@@ -119,13 +124,19 @@ function RepairInfoItem({
 
 function RepairCreateForm({
   access,
+  initialAssetId = "",
+  initialDescription = "",
   onLeave,
 }: {
   access: RepairContext;
+  initialAssetId?: string;
+  initialDescription?: string;
   onLeave: () => void;
 }) {
   const [values, setValues] =
-    useState<RepairFormValues>(getInitialValues);
+    useState<RepairFormValues>(() =>
+      getInitialValues(initialAssetId, initialDescription)
+    );
 
   const [errors, setErrors] =
     useState<Record<string, string>>({});
@@ -434,14 +445,11 @@ function RepairCreateForm({
 
     if (
       isManager &&
-      values.assigneeId &&
-      !access.technicians.some(
-        (user) =>
-          user.id === values.assigneeId
-      )
+      values.assigneeId.trim() &&
+      !isCanonicalRepairId(values.assigneeId)
     ) {
       nextErrors.assigneeId =
-        "Người thực hiện không hợp lệ.";
+        "ID nhân viên kỹ thuật phải là số nguyên dương hợp lệ (VD: 14).";
     }
 
     setErrors(nextErrors);
@@ -835,43 +843,53 @@ function RepairCreateForm({
 
         {isManager && (
           <RepairField
-            label="Người thực hiện"
+            label="Người thực hiện (tùy chọn — nhập ID NVKT)"
             htmlFor="repair-create-assignee"
             error={errors.assigneeId}
           >
-            <select
+            <input
               id="repair-create-assignee"
+              type="text"
+              inputMode="numeric"
               className={inputClass(
                 errors.assigneeId
               )}
               value={values.assigneeId}
               disabled={isSaving}
+              placeholder="Để trống nếu chưa phân công, hoặc nhập users.id của NVKT (VD: 14)"
               onChange={(event) =>
                 updateField(
                   "assigneeId",
                   event.target.value
                 )
               }
-            >
-              <option value="">
-                Chưa phân công
-              </option>
+            />
 
-              {access.technicians.map(
-                (user) => (
-                  <option
+            {access.technicians.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {access.technicians.map((user) => (
+                  <button
                     key={user.id}
-                    value={user.id}
+                    type="button"
+                    disabled={isSaving}
+                    onClick={() =>
+                      updateField("assigneeId", user.id)
+                    }
+                    className={`rounded-md border px-2.5 py-1 text-xs transition-colors ${
+                      values.assigneeId === user.id
+                        ? "border-blue-500 bg-blue-50 font-medium text-blue-700"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:bg-blue-50"
+                    }`}
                   >
-                    {user.name}
-                  </option>
-                )
-              )}
-            </select>
+                    #{user.id} · {user.name}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <p className="text-xs text-slate-500">
-              Có thể phân công ngay hoặc để
-              phân công sau khi lập phiếu.
+              Có thể phân công ngay hoặc để phân công sau khi lập phiếu. Backend sẽ
+              xác minh quyền và phạm vi của NVKT được chọn.
             </p>
           </RepairField>
         )}
@@ -1027,6 +1045,9 @@ function RepairCreateForm({
 }
 
 function RepairCreateContent() {
+  const searchParams = useSearchParams();
+  const initialAssetId = searchParams.get("assetId") ?? "";
+  const initialDescription = searchParams.get("description") ?? "";
   const access = useRepairAccess();
 
   const [previewError, setPreviewError] =
@@ -1117,8 +1138,10 @@ function RepairCreateContent() {
         </section>
       ) : (
         <RepairCreateForm
-          key={`${access.actorId}-${formVersion}`}
+          key={`${access.actorId}-${initialAssetId}-${formVersion}`}
           access={access}
+          initialAssetId={initialAssetId}
+          initialDescription={initialDescription}
           onLeave={resetCreateForm}
         />
       )}
@@ -1128,8 +1151,16 @@ function RepairCreateContent() {
 
 export default function RepairCreatePage() {
   return (
-    <AssetLayout>
-      <RepairCreateContent />
-    </AssetLayout>
+    <Suspense
+      fallback={
+        <div className="p-6 text-center text-sm text-slate-500">
+          Đang tải biểu mẫu lập phiếu sửa chữa...
+        </div>
+      }
+    >
+      <AssetLayout>
+        <RepairCreateContent />
+      </AssetLayout>
+    </Suspense>
   );
 }

@@ -34,6 +34,7 @@ import {
   emitNotificationsChanged,
   fetchMaintenanceDeadlineAlerts,
   fetchNotifications,
+  fetchRepairAttentionAlerts,
   fetchUnreadNotificationCount,
   formatNotificationRelativeTime,
   getNotificationIconKind,
@@ -43,6 +44,7 @@ import {
   subscribeNotificationsChanged,
   type MaintenanceDeadlineAlertItem,
   type NotificationDto,
+  type RepairAttentionAlertItem,
 } from "@/lib/api/notifications";
 
 const getServerAuthSnapshot = (): AuthSession | null => null;
@@ -59,6 +61,7 @@ function NotificationIcon({ eventType }: { eventType: string }) {
     case "recovery":
       return <RotateCcw {...iconProps} />;
     case "maintenance_work":
+    case "repair":
       return <Wrench {...iconProps} />;
     case "maintenance_alert":
       return <AlertTriangle {...iconProps} />;
@@ -79,12 +82,14 @@ function getNotificationIconTone(eventType: string): string {
 interface BellInnerProps {
   userId: string;
   canReadMaintenance: boolean;
+  canReadRepair: boolean;
   canReadAsset: boolean;
 }
 
 function NotificationBellInner({
   userId,
   canReadMaintenance,
+  canReadRepair,
   canReadAsset,
 }: BellInnerProps) {
   const router = useRouter();
@@ -96,6 +101,9 @@ function NotificationBellInner({
   const [items, setItems] = useState<NotificationDto[]>([]);
   const [deadlineAlerts, setDeadlineAlerts] = useState<
     MaintenanceDeadlineAlertItem[]
+  >([]);
+  const [repairAlerts, setRepairAlerts] = useState<
+    RepairAttentionAlertItem[]
   >([]);
   const [loadingList, setLoadingList] = useState(false);
   const [listError, setListError] = useState("");
@@ -112,26 +120,38 @@ function NotificationBellInner({
     });
   }, []);
 
-  // Tải số chưa đọc cho tài khoản hiện tại (không reset về 0 khi đang tải lại cùng tài khoản)
+  // Tải số chưa đọc + cảnh báo kỳ hạn bảo trì & sửa chữa khẩn cấp ngay khi mount
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
 
-    fetchUnreadNotificationCount(controller.signal)
-      .then((count) => {
-        if (active) {
-          setUnreadCount(count);
-        }
-      })
-      .catch(() => {
-        // Giữ nguyên giá trị hiện có của cùng tài khoản khi mạng chập chờn
-      });
+    Promise.all([
+      fetchUnreadNotificationCount(controller.signal).catch(() => null),
+      canReadMaintenance
+        ? fetchMaintenanceDeadlineAlerts({
+            includeAsset: canReadAsset,
+            limitPerStatus: 3,
+            signal: controller.signal,
+          }).catch(() => null)
+        : Promise.resolve([]),
+      canReadRepair
+        ? fetchRepairAttentionAlerts({
+            limit: 3,
+            signal: controller.signal,
+          }).catch(() => null)
+        : Promise.resolve([]),
+    ]).then(([count, alerts, rAlerts]) => {
+      if (!active) return;
+      if (count !== null) setUnreadCount(count);
+      if (alerts !== null) setDeadlineAlerts(alerts);
+      if (rAlerts !== null) setRepairAlerts(rAlerts);
+    });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [userId, pathname, refreshTick]);
+  }, [userId, pathname, refreshTick, canReadMaintenance, canReadRepair, canReadAsset]);
 
   // Tải 5 thông báo gần nhất khi mở dropdown
   useEffect(() => {
@@ -146,7 +166,7 @@ function NotificationBellInner({
       setActionError("");
 
       try {
-        const [listRes, count, alerts] = await Promise.all([
+        const [listRes, count, alerts, rAlerts] = await Promise.all([
           fetchNotifications({
             page: 1,
             limit: 5,
@@ -161,6 +181,12 @@ function NotificationBellInner({
                 signal: controller.signal,
               }).catch(() => [])
             : Promise.resolve([]),
+          canReadRepair
+            ? fetchRepairAttentionAlerts({
+                limit: 3,
+                signal: controller.signal,
+              }).catch(() => [])
+            : Promise.resolve([]),
         ]);
 
         if (!active) return;
@@ -168,6 +194,7 @@ function NotificationBellInner({
         setItems(listRes.data);
         setUnreadCount(count);
         setDeadlineAlerts(alerts);
+        setRepairAlerts(rAlerts);
       } catch (err) {
         if (!active) return;
         if (err instanceof Error && err.name === "AbortError") return;
@@ -189,7 +216,7 @@ function NotificationBellInner({
       active = false;
       controller.abort();
     };
-  }, [isOpen, userId, refreshTick, canReadMaintenance, canReadAsset]);
+  }, [isOpen, userId, refreshTick, canReadMaintenance, canReadRepair, canReadAsset]);
 
   // Đóng dropdown khi bấm ra ngoài hoặc nhấn ESC
   useEffect(() => {
@@ -292,12 +319,15 @@ function NotificationBellInner({
     [markingId, router]
   );
 
+  const activeAlertCount = deadlineAlerts.length + repairAlerts.length;
+  const totalBadgeCount = unreadCount + activeAlertCount;
+
   return (
     <div ref={containerRef} className="relative shrink-0">
       <button
         type="button"
         onClick={handleToggle}
-        aria-label={`Thông báo, ${unreadCount} chưa đọc`}
+        aria-label={`Thông báo, ${unreadCount} chưa đọc, ${activeAlertCount} cảnh báo`}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
         className={`relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors ${
@@ -308,9 +338,13 @@ function NotificationBellInner({
       >
         <Bell size={22} strokeWidth={1.8} />
 
-        {unreadCount > 0 && (
-          <span className="absolute right-0.5 top-0.5 flex min-h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-white bg-[#EF4444] px-0.5 text-[9px] font-bold leading-none text-white">
-            {unreadCount > 9 ? "9+" : unreadCount}
+        {totalBadgeCount > 0 && (
+          <span
+            className={`absolute right-0.5 top-0.5 flex min-h-[17px] min-w-[17px] items-center justify-center rounded-full border-2 border-white px-0.5 text-[9px] font-bold leading-none text-white ${
+              unreadCount > 0 ? "bg-[#EF4444]" : "bg-amber-600"
+            }`}
+          >
+            {totalBadgeCount > 9 ? "9+" : totalBadgeCount}
           </span>
         )}
       </button>
@@ -395,6 +429,48 @@ function NotificationBellInner({
                             : "bg-amber-100 text-amber-800"
                       }`}
                     >
+                      {alert.eventCode}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs font-semibold text-slate-900">
+                        {alert.title}
+                      </span>
+                      <span className="block truncate text-[11px] text-slate-600">
+                        {alert.message}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {repairAlerts.length > 0 && (
+              <div className="border-b border-rose-200 bg-rose-50/70">
+                <div className="flex items-center justify-between px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-rose-800">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Wrench size={13} />
+                    Cảnh báo sửa chữa ({repairAlerts.length})
+                  </span>
+                  <Link
+                    href="/repairs"
+                    onClick={() => setIsOpen(false)}
+                    className="text-blue-600 hover:underline"
+                  >
+                    Xem sửa chữa
+                  </Link>
+                </div>
+
+                {repairAlerts.slice(0, 3).map((alert) => (
+                  <button
+                    key={alert.key}
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      router.push(alert.href);
+                    }}
+                    className="flex w-full items-start gap-2.5 border-t border-rose-100 px-4 py-2.5 text-left transition-colors hover:bg-rose-100/60"
+                  >
+                    <span className="mt-0.5 inline-flex shrink-0 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
                       {alert.eventCode}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -526,6 +602,7 @@ export default function NotificationBell() {
       key={session.user.id}
       userId={session.user.id}
       canReadMaintenance={perms.includes("maintenance.read")}
+      canReadRepair={perms.includes("repair.read")}
       canReadAsset={perms.includes("asset.read")}
     />
   );

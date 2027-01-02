@@ -59,6 +59,8 @@ function QRResultContent() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const canReadAssets = hasPermission("asset.read");
+  const canCreateRepair = hasPermission("repair.create");
+  const canReadRepair = hasPermission("repair.read");
   const safeHomeHref = canReadAssets ? "/assets" : "/permissions";
   const scanOrHomeHref = canReadAssets ? "/qr/scan" : "/permissions";
 
@@ -246,6 +248,24 @@ function QRResultContent() {
                 >
                   Xem hồ sơ tài sản
                 </Link>
+
+                {canCreateRepair && asset.lifecycle_status !== "RETIRED" && (
+                  <Link
+                    href={`/repairs/new?assetId=${encodeURIComponent(asset.id)}`}
+                    className="inline-flex h-10 min-w-[180px] items-center justify-center rounded-lg border border-amber-300 bg-amber-50 px-5 text-sm font-medium text-amber-800 hover:bg-amber-100"
+                  >
+                    Báo hỏng / Lập sửa chữa
+                  </Link>
+                )}
+
+                {canReadRepair && (
+                  <Link
+                    href={`/assets/${encodeURIComponent(asset.id)}?tab=repair-history`}
+                    className="inline-flex h-10 min-w-[180px] items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    Lịch sử sửa chữa
+                  </Link>
+                )}
 
                 <Link
                   href="/qr/scan"

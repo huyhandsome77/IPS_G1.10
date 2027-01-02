@@ -126,6 +126,8 @@ function WorkDetailScreen() {
   const canExecute = access.hasPermission("maintenance.work.execute");
   const canRecordResult = access.hasPermission("maintenance.result.create");
   const canReadAsset = access.hasPermission("asset.read");
+  const canReadRepair = access.hasPermission("repair.read");
+  const canCreateRepair = access.hasPermission("repair.create");
 
   const [auditPage, setAuditPage] = useState(1);
   const [resultPage, setResultPage] = useState(1);
@@ -433,6 +435,26 @@ function WorkDetailScreen() {
               <li key={code}>{BLOCK_REASON_LABELS[code] || code}</li>
             ))}
           </ul>
+          <div className="flex flex-wrap gap-2 pt-1.5">
+            {canReadRepair && work.repairStatus === "OPEN" && (
+              <Link
+                href={`/assets/${encodeURIComponent(work.assetId)}?tab=repair-history`}
+                className="inline-flex items-center rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
+              >
+                Xem phiếu sửa chữa đang mở →
+              </Link>
+            )}
+            {canCreateRepair &&
+              work.repairStatus !== "OPEN" &&
+              work.blockReasons.includes("UNRESOLVED_REPAIR_FINDING") && (
+                <Link
+                  href={`/repairs/new?assetId=${encodeURIComponent(work.assetId)}`}
+                  className="inline-flex items-center rounded-md bg-amber-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-800"
+                >
+                  Lập phiếu sửa chữa (FR-07)
+                </Link>
+              )}
+          </div>
         </div>
       )}
 

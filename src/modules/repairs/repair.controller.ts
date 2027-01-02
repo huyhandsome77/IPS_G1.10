@@ -8,6 +8,7 @@ import { readBoundedJsonBody } from "../../lib/http-body";
 import { createSupabaseIdentityProvider, type IdentityProvider } from "../../lib/security/supabase";
 import { RepairId, Empty, RequestKey } from "./repair.schema";
 import { type RepairActor } from "./repair.policy";
+import { createPrismaRepairAssessment } from "./repair-assessment";
 import { RepairService, type RepairAction } from "./repair.service";
 
 type Context = { params: Promise<{ id?: string; oid?: string }> };
@@ -92,4 +93,11 @@ export function createRepairController(service: RepairService, authenticate = cr
   };
 }
 
-export const repairController = createRepairController(new RepairService(prisma));
+const defaultRepairAssessment =
+  process.env.REPAIR_ASSESSMENT_ENABLED === "true"
+    ? createPrismaRepairAssessment()
+    : undefined;
+
+export const repairController = createRepairController(
+  new RepairService(prisma, undefined, undefined, defaultRepairAssessment)
+);

@@ -143,7 +143,7 @@ export class RepairService {
 
   private async assertStart(tx: RepairTx, assetId: bigint) {
     const block = await this.repo.startBlock(tx, assetId);
-    if (block === "DEPENDENCY_UNAVAILABLE") throw new AppError("Kh?ng th? x?c minh xung ??t nghi?p v?.", 503, block);
+    if (block === "DEPENDENCY_UNAVAILABLE") throw new AppError("Không thể xác minh xung đột nghiệp vụ.", 503, block);
     if (block) throw new ConflictError(block === "HANDOVER_PENDING"
       ? "Tài sản còn giao nhận hoặc đối chiếu chưa xử lý." : "Chưa xác minh bảo trì đã dừng kỹ thuật.", block);
   }
@@ -195,7 +195,7 @@ export class RepairService {
       }
       eligible(asset);
       const repairState = await this.repo.inspect(tx, assetId);
-      if (repairState === "UNKNOWN") throw new AppError("Kh?ng th? x?c minh phi?u s?a ch?a.", 503, "DEPENDENCY_UNAVAILABLE");
+      if (repairState === "UNKNOWN") throw new AppError("Không thể xác minh phiếu sửa chữa.", 503, "DEPENDENCY_UNAVAILABLE");
       if (repairState === "OPEN")
         throw new ConflictError("Tài sản đang có phiếu sửa chữa mở.", "OPEN_REPAIR_EXISTS");
       const previousRepairId = body.previousRepairId ? BigInt(body.previousRepairId) : null;

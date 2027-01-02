@@ -8,6 +8,10 @@ import { databaseUnavailableError } from "../../lib/prisma-errors";
 import { MaintenanceId, EmptyQuery, MAINTENANCE_BODY_BYTES } from "./maintenance.schema";
 import { protectMaintenanceResponse } from "./maintenance.controller";
 import { resolveWorkActor, type WorkActor } from "./maintenance-work.identity";
+import {
+  createPrismaMaintenanceRepairSource,
+  unavailableMaintenanceRepair,
+} from "./maintenance-repair";
 import { MaintenanceWorkService } from "./maintenance-work.service";
 
 type Context = { params: Promise<{ id: string }> };
@@ -63,4 +67,11 @@ export function createMaintenanceWorkController(service = new MaintenanceWorkSer
     resultDetail: endpoint(false, async (a, r, c) => { EmptyQuery.parse(query(r)); return successResponse(await service.resultDetail(a, await key(c))); }),
   };
 }
-export const maintenanceWorkController = createMaintenanceWorkController();
+const defaultMaintenanceRepairSource =
+  process.env.MAINTENANCE_REPAIR_INTEGRATION_ENABLED === "true"
+    ? createPrismaMaintenanceRepairSource()
+    : unavailableMaintenanceRepair;
+
+export const maintenanceWorkController = createMaintenanceWorkController(
+  new MaintenanceWorkService(prisma, defaultMaintenanceRepairSource)
+);
