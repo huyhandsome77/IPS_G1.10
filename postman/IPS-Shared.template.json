@@ -1299,6 +1299,62 @@
       "value": "",
       "type": "default",
       "enabled": true
+    },
+    {
+      "key": "repairAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID tài sản cô lập dùng cho luồng sửa chữa trực tiếp."
+    },
+    {
+      "key": "repairClaimAssetId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID tài sản cô lập thứ hai, chưa có phiếu mở, dành cho claim-start."
+    },
+    {
+      "key": "repairTechnicianId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID nội bộ của NVKT dùng trong kịch bản phân công."
+    },
+    {
+      "key": "repairId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID phiếu được trả từ API Repair."
+    },
+    {
+      "key": "repairVersion",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Phiên bản phiếu được trả sau thao tác ghi."
+    },
+    {
+      "key": "repairObservationId",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "ID phát hiện sửa chữa được lưu để kiểm thử loại trừ."
+    },
+    {
+      "key": "repairRunKey",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Khóa ngẫu nhiên theo lần chạy collection Repair."
+    },
+    {
+      "key": "repairReviewDate",
+      "value": "",
+      "enabled": true,
+      "type": "default",
+      "description": "Ngày xem lại sinh trong lần chạy collection Repair."
     }
   ],
   "_postman_variable_scope": "environment"

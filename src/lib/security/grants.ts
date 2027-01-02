@@ -18,6 +18,8 @@ export const PERMISSIONS = [
   "maintenance.work.read", "maintenance.inspection.create", "maintenance.work.create",
   "maintenance.work.assign", "maintenance.work.cancel", "maintenance.work.replace",
   "maintenance.work.execute", "maintenance.result.create", "maintenance.condition.update",
+  "repair.read", "repair.create", "repair.claim", "repair.assign", "repair.cancel",
+  "repair.execute", "repair.observe", "repair.observe.exclude", "repair.edit", "repair.coordinate",
 ] as const;
 export type Permission = typeof PERMISSIONS[number];
 export type ScopeType = "ALL" | "DEPARTMENT_TREE" | "DEPARTMENT" | "LOCATION_TREE" | "LOCATION" | "SELF";

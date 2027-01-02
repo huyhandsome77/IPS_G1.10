@@ -114,6 +114,15 @@ model User {
   maintenanceAuditActions MaintenanceAuditLog[]     @relation("MaintenanceAuditActor")
   resumeOperationsInitiated MaintenanceResumeOperation[] @relation("MaintenanceResumeInitiator")
   resumeOperationsCancelled MaintenanceResumeOperation[] @relation("MaintenanceResumeCanceller")
+  repairsCreated Repair[] @relation("RepairCreator")
+  repairsAssigned Repair[] @relation("RepairAssignee")
+  repairsAssignedBy Repair[] @relation("RepairAssigner")
+  repairsCancelled Repair[] @relation("RepairCanceller")
+  repairReports RepairObservation[] @relation("RepairReporter")
+  repairObservationsRecorded RepairObservation[] @relation("RepairRecorder")
+  repairObservationsExcluded RepairObservation[] @relation("RepairExcluder")
+  repairAudits RepairAuditLog[] @relation("RepairAuditActor")
+  repairRequests RepairRequest[] @relation("RepairRequestActor")
 }
 
 // V1 event/reference vocabulary and positive-ID/read-time CHECKs are SQL-only.
@@ -326,6 +335,7 @@ model Asset {
   // Maintenance foundation reverse relations.
   maintenancePlans       MaintenancePlan[]       @relation("MaintenancePlanAsset")
   maintenanceWorks       MaintenanceWork[]       @relation("MaintenanceWorkAsset")
+  repairs Repair[]
   maintenanceInspections MaintenanceInspection[] @relation("MaintenanceInspectionAsset")
   maintenanceAuditLogs   MaintenanceAuditLog[]   @relation("MaintenanceAuditAsset")
 }
@@ -745,4 +755,113 @@ model MaintenanceAuditLog {
   @@index([planId, createdAt, id])
   @@index([assetId])
   @@map("maintenance_audit_logs")
+}
+
+model Repair {
+  id BigInt @id @default(autoincrement())
+  repairCode String @unique(map: "repairs_repair_code_key") @map("repair_code") @db.VarChar(50)
+  assetId BigInt @map("asset_id")
+  previousRepairId BigInt? @map("previous_repair_id")
+  status String @default("WAITING") @db.VarChar(20)
+  priority String @default("NORMAL") @db.VarChar(10)
+  initialSource String @default("DIRECT") @map("initial_source") @db.VarChar(20)
+  detectedAt DateTime @map("detected_at") @db.Timestamptz(6)
+  assigneeId BigInt? @map("assignee_id")
+  assignedBy BigInt? @map("assigned_by")
+  assignedAt DateTime? @map("assigned_at") @db.Timestamptz(6)
+  createdBy BigInt @map("created_by")
+  creationContext Json @map("creation_context") @db.JsonB
+  startedAt DateTime? @map("started_at") @db.Timestamptz(6)
+  pausedAt DateTime? @map("paused_at") @db.Timestamptz(6)
+  reviewDate DateTime? @map("review_date") @db.Date
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy BigInt? @map("cancelled_by")
+  cancelReason String? @map("cancel_reason") @db.VarChar(1000)
+  technicalActivityDeclared Boolean @default(false) @map("technical_activity_declared")
+  lockVersion BigInt @default(1) @map("lock_version")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  previous Repair? @relation("PriorRepair", fields: [previousRepairId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict, map: "repair_previous_asset_fk")
+  later Repair[] @relation("PriorRepair")
+  assignee User? @relation("RepairAssignee", fields: [assigneeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assigner User? @relation("RepairAssigner", fields: [assignedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  creator User @relation("RepairCreator", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  canceller User? @relation("RepairCanceller", fields: [cancelledBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  observations RepairObservation[]
+  auditLogs RepairAuditLog[]
+  requests RepairRequest[]
+
+  // Open-repair partial uniqueness and transition constraints are SQL-managed.
+  @@unique([id, assetId], map: "repairs_id_asset_key")
+  @@index([assetId, status], map: "repair_asset_status_idx")
+  @@index([assigneeId, status], map: "repair_assignee_status_idx")
+  @@index([status, priority, detectedAt, id], map: "repair_queue_idx")
+  @@index([status, reviewDate], map: "repair_review_idx")
+  @@map("repairs")
+}
+
+model RepairObservation {
+  id BigInt @id @default(autoincrement())
+  repairId BigInt @map("repair_id")
+  assetId BigInt @map("asset_id")
+  isInitial Boolean @default(false) @map("is_initial")
+  sourceType String @default("DIRECT") @map("source_type") @db.VarChar(20)
+  description String
+  detectedAt DateTime @map("detected_at") @db.Timestamptz(6)
+  reporterName String? @map("reporter_name") @db.VarChar(200)
+  reporterUserId BigInt? @map("reporter_user_id")
+  recordedBy BigInt @map("recorded_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  excludedAt DateTime? @map("excluded_at") @db.Timestamptz(6)
+  excludedBy BigInt? @map("excluded_by")
+  excludeReason String? @map("exclude_reason") @db.VarChar(1000)
+  duplicateOfId BigInt? @map("duplicate_of_id")
+  repair Repair @relation(fields: [repairId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict, map: "repair_observation_asset_fk")
+  reporter User? @relation("RepairReporter", fields: [reporterUserId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recorder User @relation("RepairRecorder", fields: [recordedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  excluder User? @relation("RepairExcluder", fields: [excludedBy], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  duplicateOf RepairObservation? @relation("DuplicateRepairObservation", fields: [duplicateOfId, repairId], references: [id, repairId], onDelete: Restrict, onUpdate: Restrict, map: "repair_observation_duplicate_fk")
+  duplicates RepairObservation[] @relation("DuplicateRepairObservation")
+
+  @@unique([id, repairId], map: "repair_observation_id_repair_key")
+  @@index([repairId, detectedAt, id], map: "repair_observation_history_idx")
+  @@map("repair_observations")
+}
+
+model RepairAuditLog {
+  id BigInt @id @default(autoincrement())
+  repairId BigInt @map("repair_id")
+  assetId BigInt @map("asset_id")
+  actorId BigInt @map("actor_id")
+  action String @db.VarChar(50)
+  entityType String @map("entity_type") @db.VarChar(30)
+  entityId BigInt @map("entity_id")
+  beforeData Json? @map("before_data") @db.JsonB
+  afterData Json @map("after_data") @db.JsonB
+  reason String?
+  requestKey String @map("request_key") @db.VarChar(128)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  repair Repair @relation(fields: [repairId, assetId], references: [id, assetId], onDelete: Restrict, onUpdate: Restrict, map: "repair_audit_asset_fk")
+  actor User @relation("RepairAuditActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([repairId, createdAt, id], map: "repair_audit_history_idx")
+  @@map("repair_audit_logs")
+}
+
+model RepairRequest {
+  id BigInt @id @default(autoincrement())
+  actorId BigInt @map("actor_id")
+  requestKey String @map("request_key") @db.VarChar(128)
+  operation String @db.VarChar(50)
+  requestHash String @map("request_hash") @db.VarChar(64)
+  repairId BigInt @map("repair_id")
+  receipt Json @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  repair Repair @relation(fields: [repairId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor User @relation("RepairRequestActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([actorId, requestKey], map: "repair_actor_request_key")
+  @@index([repairId], map: "repair_request_repair_idx")
+  @@map("repair_requests")
 }

@@ -55,12 +55,14 @@ test('Documented request examples pass actual Zod and OpenAPI; malformed IDs and
  assert.equal(input.ConditionWorkInput.safeParse(invalidChecklist).success,false);
  assert.equal(validate('MaintenanceConditionWorkInput')(invalidChecklist),false);
 });
-test('Production execution blockers and independent permissions are explicit without fictional Repair endpoints',()=>{
+test('Maintenance keeps the execution blocker with Repair core present and handoff unavailable',()=>{
  for(const path of ['/works/{id}/start','/works/{id}/continue','/works/{id}/results'])assert.equal(spec.paths['/api/maintenance'+path].post['x-production-repair-status'],'BLOCKED_FR07');
  const result=spec.paths['/api/maintenance/works/{id}/results'].post;
  assert.deepEqual(result['x-required-permissions-all'],['maintenance.work.execute','maintenance.result.create']);
  assert.equal(result.parameters.find(x=>x.in==='header').name,'Idempotency-Key');
- assert.ok(!Object.keys(spec.paths).some(p=>/^\/api\/repairs(?:\/|$)/.test(p)));
+ assert.ok(spec.paths['/api/repairs']?.post);
+ assert.equal(spec.paths['/api/repairs/maintenance-handoffs'], undefined);
+ assert.equal(spec.paths['/api/repairs/{id}/results'], undefined);
 });
 test('The repair finding branch accepts source-only data and rejects technical effects', () => {
  const accepts = validate('MaintenanceResultInput');
