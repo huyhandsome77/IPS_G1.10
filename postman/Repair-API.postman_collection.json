@@ -1,0 +1,1717 @@
+{
+  "info": {
+    "name": "Sửa chữa tài sản",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "**Môi trường dùng chung:** import IPS-Shared.postman_environment.json và điền authEmail/authPassword ở giá trị local. Tự đăng nhập trước request, dùng lại token còn hạn; tài khoản khác dùng cặp email/mật khẩu tương ứng. Xem postman/README.md. Không nhập token thủ công nếu đã điền tài khoản. Mặc định chặn ghi nghiệp vụ; chỉ bật trên DB localhost cô lập đã xác nhận. Các ca noauth/token sai giữ nguyên.\n\nKịch bản 14 API Repair core trên PostgreSQL cô lập. Điền repairAssetId và repairClaimAssetId là hai tài sản đủ điều kiện, chưa có phiếu mở, cùng phạm vi NVQLTS và NVKT. repairTechnicianId là ID nội bộ của tài khoản NVKT. Dùng hai token profile NVKT/NVQLTS của environment chung.\\n\\nKịch bản gồm 14 API Core và hai API kết quả/lịch sử. Hai tài sản cô lập cùng phạm vi NVKT/NVQLTS. Mặc định kịch bản xác nhận kiểm 503 ASSESSMENT_UNAVAILABLE. Chọn repairResultExpectedStatus=201 trên fixture có Common Assessment."
+  },
+  "item": [
+    {
+      "name": "REPAIR-01: POST | Ghi nhận phiếu chờ",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-01"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetId\": \"{{repairAssetId}}\",\n  \"mode\": \"WAIT\",\n  \"description\": \"Ghi nhận thiết bị mất tín hiệu\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.environment.set('repairRunKey', pm.variables.replaceIn('{{$guid}}'));",
+              "pm.environment.set('repairReviewDate', new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 201\", () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('WAITING'));",
+              "if (response.success)",
+              "    pm.environment.set('repairId', response.data.id);",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-02: POST | Gửi lặp phiếu vừa tạo",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-01"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetId\": \"{{repairAssetId}}\",\n  \"mode\": \"WAIT\",\n  \"description\": \"Ghi nhận thiết bị mất tín hiệu\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('WAITING'));",
+              "if (response.success)",
+              "    pm.environment.set('repairId', response.data.id);",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-03: GET | Danh sách phiếu",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs?assetId={{repairAssetId}}&page=1&limit=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs"
+          ],
+          "query": [
+            {
+              "key": "assetId",
+              "value": "{{repairAssetId}}"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-04: GET | Chi tiết phiếu",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('WAITING'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-05: PATCH | Sửa mô tả",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-05"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"description\": \"Mất tín hiệu màn hình\",\n  \"reason\": \"Bổ sung mô tả chính xác\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('WAITING'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-06: POST | Bổ sung phát hiện",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/observations",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "observations"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-06"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"description\": \"Hiện tượng ghi nhận trùng\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 201\", () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "if (response.success)",
+              "    pm.environment.set('repairObservationId', response.data.observationId);",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-07: PATCH | Phân công",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvqltsToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/assignment",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "assignment"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-07"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"assigneeId\": \"{{repairTechnicianId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('WAITING'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-08: POST | Bắt đầu",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/start",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "start"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-08"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('IN_PROGRESS'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-09: POST | Tạm dừng",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/pause",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "pause"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-09"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"reason\": \"Chờ tiếp cận\",\n  \"remainingWork\": \"Chưa thao tác kỹ thuật\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('PAUSED'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-10: PATCH | Đổi ngày xem lại",
+      "request": {
+        "method": "PATCH",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/review-date",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "review-date"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-10"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"reviewDate\": \"{{repairReviewDate}}\",\n  \"reason\": \"Chốt lịch tiếp cận\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('PAUSED'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-11: POST | Tiếp tục",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/resume",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "resume"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-11"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('IN_PROGRESS'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-12: POST | Loại phát hiện trùng",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/observations/{{repairObservationId}}/exclude",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "observations",
+            "{{repairObservationId}}",
+            "exclude"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-12"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"reason\": \"Phát hiện nhập trùng\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-13: POST | Xác nhận bắt đầu nhầm",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/reset-start",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "reset-start"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-13"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"reason\": \"Chưa thực hiện\",\n  \"noTechnicalActivity\": true,\n  \"verificationEvidence\": \"Đã kiểm tra thực tế, chưa thao tác thiết bị.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('WAITING'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-14: POST | Hủy phiếu chờ",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvqltsToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/cancel",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "cancel"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-14"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"reason\": \"Dữ liệu thử nghiệm\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('CANCELLED'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-15: POST | Tạo phiếu để tự nhận",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-15"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assetId\": \"{{repairClaimAssetId}}\",\n  \"mode\": \"WAIT\",\n  \"description\": \"Ghi nhận thiết bị mất tín hiệu\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 201\", () => pm.response.to.have.status(201));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('WAITING'));",
+              "if (response.success)",
+              "    pm.environment.set('repairId', response.data.id);",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-16: POST | Tự nhận và bắt đầu",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/claim-start",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "claim-start"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-16"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Envelope th\\u00E0nh c\\u00F4ng\", () => pm.expect(response.success).to.eql(true));",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('IN_PROGRESS'));",
+              "if (response.success)",
+              "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-17: GET | Chi tiết chuẩn bị xác nhận kết quả",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const detail = pm.response.json().data;",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Phiếu đang xử lý và có phát hiện ban đầu\", () => { pm.expect(detail.status).to.eql('IN_PROGRESS'); pm.expect(detail.observations).to.have.lengthOf(1); });",
+              "if (detail?.observations?.length === 1)",
+              "    pm.environment.set('repairResultObservationId', detail.observations[0].id);",
+              "if (detail?.version)",
+              "    pm.environment.set('repairVersion', detail.version);",
+              "pm.environment.set('repairResultAssetVersion', detail?.assessmentContext?.assetVersion ?? '1');",
+              "pm.environment.set('repairResultAssessedAt', new Date(Date.now() - 2000).toISOString());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-18: POST | Xác nhận kết quả sửa chữa",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/results",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "results"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-18"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"expectedAssetVersion\": \"{{repairResultAssetVersion}}\",\n  \"content\": \"Khắc phục đầu nối, kiểm tra chức năng đạt.\",\n  \"outcome\": \"REPAIRED\",\n  \"hasRepairActivity\": true,\n  \"functionalCheckPassed\": true,\n  \"observationDispositions\": [\n    {\n      \"observationId\": \"{{repairResultObservationId}}\",\n      \"disposition\": \"RESOLVED\",\n      \"evidence\": \"Kiểm tra tín hiệu đạt.\"\n    }\n  ],\n  \"assessment\": {\n    \"mode\": \"NEW\",\n    \"conditionAfter\": \"GOOD\",\n    \"assessedAt\": \"{{repairResultAssessedAt}}\",\n    \"evidence\": \"Tín hiệu ổn định khi kiểm tra.\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const expected = Number(pm.environment.get('repairResultExpectedStatus') || 503);",
+              "pm.test(\"[HTTP] HTTP đúng trạng thái Common Assessment\", () => pm.response.to.have.status(expected));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Kết quả hoặc lý do bị chặn\", () => {",
+              "    if (expected === 201) {",
+              "        pm.expect(response.data.repair.status).to.eql('CLOSED');",
+              "        pm.expect(response.data.result.effectiveOutcome).to.eql('REPAIRED');",
+              "    }",
+              "    else {",
+              "        pm.expect(response.error.code).to.eql('ASSESSMENT_UNAVAILABLE');",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-19: GET | Lịch sử sửa chữa theo tài sản",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{repairClaimAssetId}}/repairs?page=1&limit=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{repairClaimAssetId}}",
+            "repairs"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Phân trang và phiếu thuộc đúng tài sản\", () => { pm.expect(response.pagination.total).to.eql(1); pm.expect(response.data[0].assetId).to.eql(pm.environment.get('repairClaimAssetId')); pm.expect(response.data[0].repairId).to.eql(pm.environment.get('repairId')); });"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }, { \"id\": \"notificationExpired\", \"email\": \"notificationExpiredEmail\", \"password\": \"notificationExpiredPassword\", \"tokens\": [\"notificationExpiredToken\"] }, { \"id\": \"notificationInactive\", \"email\": \"notificationInactiveEmail\", \"password\": \"notificationInactivePassword\", \"tokens\": [\"notificationInactiveToken\"] }, { \"id\": \"notificationUnmapped\", \"email\": \"notificationUnmappedEmail\", \"password\": \"notificationUnmappedPassword\", \"tokens\": [\"notificationUnmappedToken\"] }];",
+          "    const env = key => pm.environment.get(key);",
+          "    const variable = key => pm.variables.get(key);",
+          "    const empty = value => value === undefined || value === null || String(value).trim() === '' || /\\{\\{.+?\\}\\}/.test(String(value));",
+          "    const rawJwt = value => typeof value === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(value);",
+          "    function skip(reason) {",
+          "        console.warn('[BỎ QUA] ' + reason);",
+          "        if (typeof pm.execution?.skipRequest !== 'function')",
+          "            throw new Error('Cần Postman hỗ trợ pm.execution.skipRequest.');",
+          "        pm.execution.skipRequest();",
+          "    }",
+          "    // Works in Postman/Newman sandboxes that do not expose the browser URL global.",
+          "    function origin(value) {",
+          "        const match = String(value || '').match(/^(https?):\\/\\/(\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::([0-9]{1,5}))?\\/?$/i);",
+          "        if (!match || (match[3] && (Number(match[3]) < 1 || Number(match[3]) > 65535)))",
+          "            throw new Error('Invalid origin');",
+          "        const protocol = match[1].toLowerCase() + ':';",
+          "        const hostname = match[2].toLowerCase();",
+          "        const port = match[3] && !((protocol === 'http:' && Number(match[3]) === 80) || (protocol === 'https:' && Number(match[3]) === 443)) ? ':' + Number(match[3]) : '';",
+          "        return { origin: protocol + '//' + hostname + port, protocol, hostname };",
+          "    }",
+          "    const method = pm.request.method.toUpperCase();",
+          "    pm.variables.unset('ipsAuthProfileId');",
+          "    pm.variables.unset('ipsAuthRequestContext');",
+          "    pm.variables.unset('ipsBaseOrigin');",
+          "    pm.variables.unset('ipsRequestPath');",
+          "    const rawUrl = pm.request.url.toString();",
+          "    const authSession = /^(?:\\{\\{baseUrl\\}\\}|https?:\\/\\/[^/?#]+)\\/api\\/auth\\/(login|refresh|logout)(?:\\?|$)/.test(rawUrl);",
+          "    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method) && !authSession) {",
+          "        let isolated = false;",
+          "        try {",
+          "            const base = origin(variable('baseUrl'));",
+          "            const target = origin(variable('isolatedTestBaseUrl'));",
+          "            isolated = base.origin === target.origin && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);",
+          "        }",
+          "        catch {",
+          "            isolated = false;",
+          "        }",
+          "        if (variable('allowWriteTests') !== 'true' || variable('databaseIsolatedConfirmed') !== 'true' ||",
+          "            variable('testTarget') !== 'isolated-test' || !isolated) {",
+          "            return skip('Thao tác ghi chỉ chạy khi đủ ba cờ xác nhận và đúng máy chủ localhost dùng DB cô lập.');",
+          "        }",
+          "    }",
+          "    let base;",
+          "    let endpoint;",
+          "    try {",
+          "        base = origin(variable('baseUrl'));",
+          "        if (!(base.protocol === 'https:' || (base.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname))))",
+          "            throw new Error('Invalid origin');",
+          "        const requestUrl = rawUrl.replace(/^\\{\\{baseUrl\\}\\}/, base.origin);",
+          "        const match = requestUrl.match(/^(https?:\\/\\/(?:\\[[0-9a-f:]+\\]|[a-z0-9.-]+)(?::[0-9]{1,5})?)(\\/[^#]*)?$/i);",
+          "        if (!match || requestUrl.includes('\\\\') || origin(match[1]).origin !== base.origin)",
+          "            throw new Error('Wrong origin');",
+          "        endpoint = (match[2] || '/').split('?')[0];",
+          "        pm.variables.set('ipsBaseOrigin', base.origin);",
+          "        pm.variables.set('ipsRequestPath', endpoint);",
+          "    }",
+          "    catch {",
+          "        return skip('baseUrl phải là gốc URL HTTPS hoặc localhost và yêu cầu phải cùng máy chủ.');",
+          "    }",
+          "    const code = variable('assetCode');",
+          "    if (code)",
+          "        pm.variables.set('lowercaseAssetCode', String(code).toLowerCase());",
+          "    const runId = variable('testRunId');",
+          "    if (empty(runId) || runId === '{{$timestamp}}')",
+          "        pm.variables.set('testRunId', pm.variables.replaceIn('{{$timestamp}}'));",
+          "    const required = [...rawUrl.matchAll(/\\{\\{(\\w+)\\}\\}/g)].map(match => match[1]);",
+          "    const missing = required.filter(key => empty(variable(key)));",
+          "    if (missing.length)",
+          "        return skip('Thiếu biến dữ liệu: ' + [...new Set(missing)].join(', ') + '.');",
+          "    if (endpoint === '/api/auth/login') {",
+          "        if (empty(env('authEmail')) || empty(env('authPassword')))",
+          "            return skip('Điền authEmail và authPassword trong giá trị local của environment.');",
+          "        const previous = env('accessTokenAuthContext');",
+          "        for (const item of profiles) {",
+          "            const key = item.tokens[0];",
+          "            if (item.id === 'default' || (previous && env(key + 'AuthContext') === previous)) {",
+          "                for (const token of item.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "        pm.variables.set('ipsAuthRequestContext', base.origin + '\\n' + String(env('authEmail')).trim());",
+          "        pm.request.body.update(JSON.stringify({ email: String(env('authEmail')).trim(), password: String(env('authPassword')) }));",
+          "        return;",
+          "    }",
+          "    if (endpoint === '/api/auth/refresh') {",
+          "        if (empty(env('refreshToken')))",
+          "            return skip('Chưa có refreshToken; đăng nhập trước khi làm mới phiên.');",
+          "        pm.request.body.update(JSON.stringify({ refreshToken: env('refreshToken') }));",
+          "        return;",
+          "    }",
+          "    const auth = pm.request.auth;",
+          "    if (auth?.type === 'noauth')",
+          "        return;",
+          "    let tokenRef = '{{accessToken}}';",
+          "    if (auth?.type === 'bearer') {",
+          "        const entries = auth.bearer;",
+          "        tokenRef = Array.isArray(entries) ? entries.find(entry => entry.key === 'token')?.value : entries?.get?.('token');",
+          "        if (!tokenRef)",
+          "            tokenRef = auth.parameters?.().get?.('token');",
+          "    }",
+          "    const match = String(tokenRef ?? '').match(/^\\{\\{(\\w+)\\}\\}$/);",
+          "    // Literal tokens are intentional invalid-token cases. Never replace them with a login.",
+          "    if (!match)",
+          "        return;",
+          "    const tokenKey = match[1];",
+          "    const profile = profiles.find(item => item.tokens.includes(tokenKey));",
+          "    if (!profile)",
+          "        return skip('Chưa khai báo cấu hình tài khoản cho ' + tokenKey + '.');",
+          "    pm.variables.set('ipsAuthProfileId', profile.id);",
+          "    const contextKey = item => item.tokens[0] + 'AuthContext';",
+          "    const expiryKey = item => item.tokens[0] + 'ExpiresAt';",
+          "    function clear(item) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.unset(key);",
+          "            pm.variables.unset(key);",
+          "        }",
+          "        pm.environment.unset(contextKey(item));",
+          "        pm.environment.unset(expiryKey(item));",
+          "        if (item.id === 'default')",
+          "            pm.environment.unset('refreshToken');",
+          "    }",
+          "    function use(item, token, context, expiresAt) {",
+          "        for (const key of item.tokens) {",
+          "            pm.environment.set(key, token);",
+          "            pm.variables.set(key, token);",
+          "        }",
+          "        pm.environment.set(contextKey(item), context);",
+          "        pm.environment.set(expiryKey(item), String(expiresAt));",
+          "    }",
+          "    let email = env(profile.email);",
+          "    let password = env(profile.password);",
+          "    if (profile.defaultCredentials && empty(email) && empty(password)) {",
+          "        email = env('authEmail');",
+          "        password = env('authPassword');",
+          "    }",
+          "    const existing = env(tokenKey) || profile.tokens.map(env).find(value => !empty(value));",
+          "    const previousContext = env(contextKey(profile));",
+          "    if (endpoint === '/api/auth/logout' || variable('autoLogin') === 'false' || (empty(email) && empty(password))) {",
+          "        if (!rawJwt(existing))",
+          "            return skip('Thiếu JWT thô hợp lệ cho ' + tokenKey + '; điền tài khoản local tương ứng.');",
+          "        if (previousContext && !String(previousContext).startsWith(base.origin + '\\n')) {",
+          "            clear(profile);",
+          "            return skip('Máy chủ đã đổi; cần đăng nhập lại tài khoản tương ứng.');",
+          "        }",
+          "        if (!previousContext || previousContext === base.origin + '\\n[manual]')",
+          "            pm.environment.set(contextKey(profile), base.origin + '\\n[manual:' + profile.id + ']');",
+          "        for (const key of profile.tokens)",
+          "            pm.variables.set(key, existing);",
+          "        return;",
+          "    }",
+          "    if (empty(email) || empty(password)) {",
+          "        clear(profile);",
+          "        return skip('Điền đủ ' + profile.email + ' và ' + profile.password + '; không thay bằng tài khoản khác.');",
+          "    }",
+          "    const context = base.origin + '\\n' + String(email).trim();",
+          "    const now = Math.floor(Date.now() / 1000);",
+          "    const cached = profiles.find(item => env(contextKey(item)) === context && Number(env(expiryKey(item))) > now + 30 && rawJwt(env(item.tokens[0])));",
+          "    if (cached) {",
+          "        use(profile, env(cached.tokens[0]), context, env(expiryKey(cached)));",
+          "        return;",
+          "    }",
+          "    clear(profile);",
+          "    // pm.sendRequest callbacks complete before request-level pre-request scripts run.",
+          "    pm.sendRequest({",
+          "        url: base.origin + '/api/auth/login', method: 'POST',",
+          "        header: { 'Content-Type': 'application/json', Accept: 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify({ email: String(email).trim(), password: String(password) }) }",
+          "    }, (error, response) => {",
+          "        let body;",
+          "        try {",
+          "            body = response?.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || now + Number(session?.expiresIn);",
+          "        if (error || response?.code !== 200 || body?.success !== true || session?.tokenType !== 'Bearer' ||",
+          "            !rawJwt(session?.accessToken) || typeof session?.refreshToken !== 'string' || !session.refreshToken ||",
+          "            typeof session?.user?.id !== 'string' || !Number.isFinite(expiresAt) || expiresAt <= now + 30) {",
+          "            clear(profile);",
+          "            return skip('Không lấy được phiên hợp lệ cho ' + profile.id + '. Kiểm tra tài khoản local và cấu hình máy chủ.');",
+          "        }",
+          "        use(profile, session.accessToken, context, expiresAt);",
+          "        if (profile.id === 'default')",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "    });",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generated into every collection by scripts/sync-postman.mjs. Edit this source.",
+          "/* global pm, __IPS_AUTH_PROFILES__ */",
+          "(() => {",
+          "    const profiles = [{ \"id\": \"default\", \"email\": \"authEmail\", \"password\": \"authPassword\", \"tokens\": [\"accessToken\"] }, { \"id\": \"nvqlts\", \"email\": \"nvqltsEmail\", \"password\": \"nvqltsPassword\", \"tokens\": [\"nvqltsToken\"], \"defaultCredentials\": true }, { \"id\": \"nvkt\", \"email\": \"nvktEmail\", \"password\": \"nvktPassword\", \"tokens\": [\"nvktToken\"] }, { \"id\": \"npt\", \"email\": \"nptEmail\", \"password\": \"nptPassword\", \"tokens\": [\"nptToken\"] }, { \"id\": \"nql\", \"email\": \"nqlEmail\", \"password\": \"nqlPassword\", \"tokens\": [\"nqlToken\"] }, { \"id\": \"admin\", \"email\": \"adminEmail\", \"password\": \"adminPassword\", \"tokens\": [\"adminToken\", \"adminAccessToken\"] }, { \"id\": \"dualRole\", \"email\": \"dualRoleEmail\", \"password\": \"dualRolePassword\", \"tokens\": [\"dualRoleToken\"] }, { \"id\": \"outsideScope\", \"email\": \"outsideScopeEmail\", \"password\": \"outsideScopePassword\", \"tokens\": [\"otherUserToken\", \"outsideScopeAccessToken\"] }, { \"id\": \"creator\", \"email\": \"creatorEmail\", \"password\": \"creatorPassword\", \"tokens\": [\"creatorAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"handover\", \"email\": \"handoverEmail\", \"password\": \"handoverPassword\", \"tokens\": [\"handoverAccessToken\"], \"defaultCredentials\": true }, { \"id\": \"recipient\", \"email\": \"recipientEmail\", \"password\": \"recipientPassword\", \"tokens\": [\"recipientAccessToken\", \"receiverToken\"] }, { \"id\": \"assetReadOnly\", \"email\": \"assetReadOnlyEmail\", \"password\": \"assetReadOnlyPassword\", \"tokens\": [\"assetReadOnlyToken\"] }, { \"id\": \"qrOnly\", \"email\": \"qrOnlyEmail\", \"password\": \"qrOnlyPassword\", \"tokens\": [\"qrOnlyAccessToken\"] }, { \"id\": \"qrScopeOutside\", \"email\": \"qrScopeOutsideEmail\", \"password\": \"qrScopeOutsidePassword\", \"tokens\": [\"qrScopeOutsideAccessToken\"] }, { \"id\": \"disjointScope\", \"email\": \"disjointScopeEmail\", \"password\": \"disjointScopePassword\", \"tokens\": [\"disjointScopeAccessToken\"] }, { \"id\": \"createReadOnly\", \"email\": \"createReadOnlyEmail\", \"password\": \"createReadOnlyPassword\", \"tokens\": [\"createReadOnlyAccessToken\"] }, { \"id\": \"createQrScoped\", \"email\": \"createQrScopedEmail\", \"password\": \"createQrScopedPassword\", \"tokens\": [\"createQrScopedAccessToken\"] }, { \"id\": \"notificationExpired\", \"email\": \"notificationExpiredEmail\", \"password\": \"notificationExpiredPassword\", \"tokens\": [\"notificationExpiredToken\"] }, { \"id\": \"notificationInactive\", \"email\": \"notificationInactiveEmail\", \"password\": \"notificationInactivePassword\", \"tokens\": [\"notificationInactiveToken\"] }, { \"id\": \"notificationUnmapped\", \"email\": \"notificationUnmappedEmail\", \"password\": \"notificationUnmappedPassword\", \"tokens\": [\"notificationUnmappedToken\"] }];",
+          "    const contentType = pm.response.headers.get('Content-Type') || '';",
+          "    if (/\\bapplication\\/json\\b/i.test(contentType)) {",
+          "        pm.test('[Chung] Phản hồi JSON hợp lệ', () => {",
+          "            pm.expect(pm.response.json()).to.be.an('object');",
+          "        });",
+          "    }",
+          "    const endpoint = pm.variables.get('ipsRequestPath');",
+          "    if (pm.response.code === 401) {",
+          "        const selected = profiles.find(item => item.id === pm.variables.get('ipsAuthProfileId'));",
+          "        const context = selected && pm.environment.get(selected.tokens[0] + 'AuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (selected && (profile.id === selected.id || (context && pm.environment.get(key + 'AuthContext') === context))) {",
+          "                for (const token of profile.tokens) {",
+          "                    pm.environment.unset(token);",
+          "                    pm.variables.unset(token);",
+          "                }",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                if (profile.id === 'default')",
+          "                    pm.environment.unset('refreshToken');",
+          "            }",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/login' || endpoint === '/api/auth/refresh') {",
+          "        let body;",
+          "        try {",
+          "            body = pm.response.json();",
+          "        }",
+          "        catch {",
+          "            body = null;",
+          "        }",
+          "        const session = body?.data;",
+          "        const expiresAt = Number(session?.expiresAt) || Math.floor(Date.now() / 1000) + Number(session?.expiresIn);",
+          "        const valid = pm.response.code === 200 && body?.success === true && session?.tokenType === 'Bearer' &&",
+          "            typeof session?.accessToken === 'string' && /^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$/.test(session.accessToken) &&",
+          "            typeof session?.refreshToken === 'string' && session.refreshToken && typeof session?.user?.id === 'string' &&",
+          "            Number.isFinite(expiresAt) && expiresAt > Math.floor(Date.now() / 1000) + 30;",
+          "        if (pm.response.code === 200)",
+          "            pm.test('[Bảo mật] Phiên đăng nhập hợp lệ', () => pm.expect(Boolean(valid)).to.equal(true));",
+          "        if (valid) {",
+          "            pm.environment.set('accessToken', session.accessToken);",
+          "            pm.environment.set('refreshToken', session.refreshToken);",
+          "            pm.environment.set('accessTokenExpiresAt', String(expiresAt));",
+          "            const context = endpoint === '/api/auth/refresh'",
+          "                ? pm.environment.get('accessTokenAuthContext')",
+          "                : pm.variables.get('ipsAuthRequestContext');",
+          "            pm.environment.set('accessTokenAuthContext', context || pm.variables.get('ipsBaseOrigin') + '\\n[manual]');",
+          "        }",
+          "        else {",
+          "            const context = pm.environment.get('accessTokenAuthContext');",
+          "            for (const profile of profiles) {",
+          "                const key = profile.tokens[0];",
+          "                if (context && pm.environment.get(key + 'AuthContext') === context) {",
+          "                    for (const token of profile.tokens)",
+          "                        pm.environment.unset(token);",
+          "                    pm.environment.unset(key + 'AuthContext');",
+          "                    pm.environment.unset(key + 'ExpiresAt');",
+          "                }",
+          "            }",
+          "            for (const key of ['accessToken', 'refreshToken', 'accessTokenExpiresAt', 'accessTokenAuthContext'])",
+          "                pm.environment.unset(key);",
+          "        }",
+          "    }",
+          "    if (endpoint === '/api/auth/logout' && pm.response.code === 200) {",
+          "        const context = pm.environment.get('accessTokenAuthContext');",
+          "        for (const profile of profiles) {",
+          "            const key = profile.tokens[0];",
+          "            if (profile.id === 'default' || (context && pm.environment.get(key + 'AuthContext') === context)) {",
+          "                for (const token of profile.tokens)",
+          "                    pm.environment.unset(token);",
+          "                pm.environment.unset(key + 'ExpiresAt');",
+          "                pm.environment.unset(key + 'AuthContext');",
+          "            }",
+          "        }",
+          "        pm.environment.unset('refreshToken');",
+          "    }",
+          "})();"
+        ]
+      }
+    }
+  ]
+}

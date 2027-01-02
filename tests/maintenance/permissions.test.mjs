@@ -11,13 +11,28 @@ const { matches } = require('../allocation/where.cjs');
 const added = ['maintenance.read', 'maintenance.plan.manage', 'maintenance.progress.read'];
 const scopes = ['ALL', 'DEPARTMENT_TREE', 'DEPARTMENT', 'LOCATION_TREE', 'LOCATION', 'SELF'];
 
-test('Contract 1.5.0 preserves exact 1.4.0 and historical 1.3.0 after removing only approved additions', () => {
-  assert.equal(c.version, '1.5.0');
-  assert.equal(Object.keys(c.permissions).length, 46);
-  assert.equal(ENABLED_RUNTIME_PERMISSIONS.length, 41); assert.equal(BLOCKED_RUNTIME_PERMISSIONS.length, 5);
-  assert.equal(PERMISSIONS.length, 46); assert.equal(new Set(PERMISSIONS).size, 46);
+test('Contract 1.7.0 preserves the exact historical contracts after removing the approved additions', () => {
+  assert.equal(c.version, '1.7.0');
+  const resultKeys = ['repair.result.create', 'repair.assessment.update'];
+  assert.equal(PERMISSIONS.filter(code => code.startsWith('repair.')).length, 12);
+  assert.equal(Object.keys(c.permissions).length, 58);
+  assert.equal(ENABLED_RUNTIME_PERMISSIONS.length, 53); assert.equal(BLOCKED_RUNTIME_PERMISSIONS.length, 5);
+  assert.equal(PERMISSIONS.length, 58); assert.equal(new Set(PERMISSIONS).size, 58);
   assert.deepEqual([...CODES].sort(), [...ENABLED_RUNTIME_PERMISSIONS].sort());
-  const prior = structuredClone(c); prior.version = '1.4.0';
+  const prior = structuredClone(c); prior.version = '1.6.0';
+  for (const key of resultKeys) {
+    for (const role of Object.keys(c.roles)) for (const scope of scopes)
+      assert.equal(isRoleGrantAllowed(role, key, scope), role === 'NVKT' && scope !== 'SELF');
+    delete prior.permissions[key];
+    for (const role of Object.values(prior.roles)) delete role.allowedPermissions[key];
+  }
+  assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'), 'ccbd22934a2ec72001f7b3d22255cd900d2fee5c6e5b082cae807a6909a368e3');
+  const repairKeys = Object.keys(prior.permissions).filter(code => code.startsWith('repair.'));
+  assert.equal(repairKeys.length, 10);
+  prior.version = '1.5.0';
+  for (const key of repairKeys) { delete prior.permissions[key]; for (const role of Object.values(prior.roles)) delete role.allowedPermissions[key]; }
+  assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'), 'a180c5b992996d9619b91f5c2df9beb8ca1917b2793eca138c04d5b99c67aa19');
+  prior.version = '1.4.0';
   const workKeys=['maintenance.work.read','maintenance.inspection.create','maintenance.work.create',
     'maintenance.work.assign','maintenance.work.cancel','maintenance.work.replace','maintenance.work.execute',
     'maintenance.result.create','maintenance.condition.update'];
