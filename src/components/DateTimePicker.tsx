@@ -1,6 +1,12 @@
+
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 type DateTimePickerProps = {
   id: string;
@@ -12,6 +18,8 @@ type DateTimePickerProps = {
   clearable?: boolean;
   minDate?: string;
   maxDate?: string;
+  disableFuture?: boolean;
+  placement?: "top" | "bottom";
 };
 
 const weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -110,9 +118,13 @@ function getVietnamDate(value: string): Date | null {
 
   const [, year, month, day, hour, minute] = match;
 
-  return new Date(
+  const date = new Date(
     `${year}-${month}-${day}T${hour}:${minute}:00+07:00`
   );
+
+  return Number.isNaN(date.getTime())
+    ? null
+    : date;
 }
 
 function formatValue(
@@ -150,18 +162,30 @@ export default function DateTimePicker({
   clearable = false,
   minDate,
   maxDate,
+  disableFuture = false,
+  placement,
 }: DateTimePickerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const [isOpen, setIsOpen] = useState(false);
+  const [floating, setFloating] = useState(false);
+
   const [viewDate, setViewDate] = useState(
     () => new Date()
   );
 
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedHour, setSelectedHour] = useState("00");
-  const [selectedMinute, setSelectedMinute] = useState("00");
+  const [selectedDate, setSelectedDate] =
+    useState("");
+
+  const [selectedHour, setSelectedHour] =
+    useState("00");
+
+  const [selectedMinute, setSelectedMinute] =
+    useState("00");
+
+  const [, setClockTick] = useState(0);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -181,12 +205,22 @@ export default function DateTimePicker({
   const calendarDays = Array.from(
     { length: totalCells },
     (_, index) =>
-      new Date(year, month, index - firstDay + 1)
+      new Date(
+        year,
+        month,
+        index - firstDay + 1
+      )
   );
 
-  const today = getDateValue(new Date());
+  const now = new Date();
 
-  const displayValue = formatValue(value, dateOnly);
+  const today = getDateValue(now);
+
+  const currentParts =
+    getVietnamDateParts(now);
+
+  const displayValue =
+    formatValue(value, dateOnly);
 
   const dialogLabel = dateOnly
     ? "Chọn ngày"
@@ -202,13 +236,225 @@ export default function DateTimePicker({
       ? maxDate
       : undefined;
 
-  // Giới hạn khoảng ngày khi lọc dữ liệu.
+  const canGoNextMonth =
+    !disableFuture ||
+    year * 12 + month <
+      currentParts.year * 12 +
+        currentParts.month -
+        1;
+
   function isDateAllowed(dateValue: string) {
-    if (min && dateValue < min) return false;
-    if (max && dateValue > max) return false;
+    if (!dateValue) return false;
+
+    if (min && dateValue < min) {
+      return false;
+    }
+
+    if (max && dateValue > max) {
+      return false;
+    }
+
+    if (
+      disableFuture &&
+      dateValue > getDateValue(new Date())
+    ) {
+      return false;
+    }
 
     return true;
   }
+
+  function isTimeAllowed(
+    dateValue: string,
+    hour: string,
+    minute: string
+  ) {
+    if (dateOnly || !disableFuture) {
+      return true;
+    }
+
+    const date = getVietnamDate(
+      `${dateValue}T${hour}:${minute}`
+    );
+
+    if (!date) return false;
+
+    return date.getTime() <= Date.now();
+  }
+
+  function isHourAllowed(hour: string) {
+    return isTimeAllowed(
+      selectedDate,
+      hour,
+      "00"
+    );
+  }
+
+  function isMinuteAllowed(minute: string) {
+    return isTimeAllowed(
+      selectedDate,
+      selectedHour,
+      minute
+    );
+  }
+
+  useEffect(() => {
+    if (!isOpen || !disableFuture) return;
+
+    const timer = window.setInterval(() => {
+      setClockTick((current) => current + 1);
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [isOpen, disableFuture]);
+
+  // Tính vị trí lịch khi hiển thị trong modal.
+  useLayoutEffect(() => {
+    if (!isOpen || !floating || disabled) return;
+
+    const popup = popupRef.current;
+    const anchor = buttonRef.current;
+
+    if (!popup || !anchor) return;
+
+    function positionPopup() {
+      if (!popup || !anchor) return;
+
+      const margin = 12;
+      const gap = 8;
+
+      const viewportWidth =
+        document.documentElement.clientWidth;
+
+      const viewportHeight =
+        document.documentElement.clientHeight;
+
+      const anchorRect =
+        anchor.getBoundingClientRect();
+
+      const popupRect =
+        popup.getBoundingClientRect();
+
+      const fitsAbove =
+        anchorRect.top - gap - margin >=
+        popupRect.height;
+
+      const fitsBelow =
+        viewportHeight -
+          margin -
+          anchorRect.bottom -
+          gap >=
+        popupRect.height;
+
+      const preferAbove =
+        placement === "top" ||
+        (placement === undefined && !dateOnly);
+
+      let above = preferAbove;
+
+      if (
+        preferAbove &&
+        !fitsAbove &&
+        fitsBelow
+      ) {
+        above = false;
+      } else if (
+        !preferAbove &&
+        !fitsBelow &&
+        fitsAbove
+      ) {
+        above = true;
+      } else if (!fitsAbove && !fitsBelow) {
+        above =
+          anchorRect.top >
+          viewportHeight - anchorRect.bottom;
+      }
+
+      const preferredTop = above
+        ? anchorRect.top - gap - popupRect.height
+        : anchorRect.bottom + gap;
+
+      const preferredLeft = dateOnly
+        ? anchorRect.left
+        : anchorRect.right - popupRect.width;
+
+      const top = Math.max(
+        margin,
+        Math.min(
+          preferredTop,
+          viewportHeight -
+            popupRect.height -
+            margin
+        )
+      );
+
+      const left = Math.max(
+        margin,
+        Math.min(
+          preferredLeft,
+          viewportWidth -
+            popupRect.width -
+            margin
+        )
+      );
+
+      popup.style.top = `${top}px`;
+      popup.style.left = `${left}px`;
+      popup.style.visibility = "visible";
+    }
+
+    popup.showPopover();
+
+    positionPopup();
+
+    const observer = new ResizeObserver(
+      positionPopup
+    );
+
+    observer.observe(popup);
+    observer.observe(anchor);
+
+    window.addEventListener(
+      "resize",
+      positionPopup
+    );
+
+    window.addEventListener(
+      "scroll",
+      positionPopup,
+      true
+    );
+
+    return () => {
+      observer.disconnect();
+
+      window.removeEventListener(
+        "resize",
+        positionPopup
+      );
+
+      window.removeEventListener(
+        "scroll",
+        positionPopup,
+        true
+      );
+
+      if (
+        popup.isConnected &&
+        popup.matches(":popover-open")
+      ) {
+        popup.hidePopover();
+      }
+    };
+  }, [
+    isOpen,
+    floating,
+    disabled,
+    placement,
+    dateOnly,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -226,6 +472,11 @@ export default function DateTimePicker({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        if (floating) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+
         setIsOpen(false);
         buttonRef.current?.focus();
       }
@@ -252,7 +503,7 @@ export default function DateTimePicker({
         handleKeyDown
       );
     };
-  }, [isOpen]);
+  }, [isOpen, floating]);
 
   function handleOpen() {
     if (disabled) return;
@@ -261,6 +512,14 @@ export default function DateTimePicker({
       setIsOpen(false);
       return;
     }
+
+    setFloating(
+      Boolean(
+        containerRef.current?.closest("dialog[open]")
+      ) &&
+        typeof HTMLElement.prototype.showPopover ===
+          "function"
+    );
 
     if (dateOnly) {
       let dateValue = parseDateOnly(value)
@@ -273,6 +532,13 @@ export default function DateTimePicker({
 
       if (max && dateValue > max) {
         dateValue = max;
+      }
+
+      if (
+        disableFuture &&
+        dateValue > today
+      ) {
+        dateValue = today;
       }
 
       const date = parseDateOnly(dateValue);
@@ -291,8 +557,18 @@ export default function DateTimePicker({
       return;
     }
 
-    const date = getVietnamDate(value) || new Date();
-    const parts = getVietnamDateParts(date);
+    let date =
+      getVietnamDate(value) || new Date();
+
+    if (
+      disableFuture &&
+      date.getTime() > Date.now()
+    ) {
+      date = new Date();
+    }
+
+    const parts =
+      getVietnamDateParts(date);
 
     const calendarDate = new Date(
       parts.year,
@@ -313,6 +589,13 @@ export default function DateTimePicker({
   }
 
   function handleMonthChange(amount: number) {
+    if (
+      amount > 0 &&
+      !canGoNextMonth
+    ) {
+      return;
+    }
+
     setViewDate(
       (current) =>
         new Date(
@@ -324,21 +607,71 @@ export default function DateTimePicker({
   }
 
   function handleDateChange(date: Date) {
-    const dateValue = dateOnly
-      ? getCalendarDateValue(date)
-      : getDateValue(date);
+    const dateValue =
+      dateOnly || disableFuture
+        ? getCalendarDateValue(date)
+        : getDateValue(date);
 
-    if (!isDateAllowed(dateValue)) return;
+    if (!isDateAllowed(dateValue)) {
+      return;
+    }
 
     setSelectedDate(dateValue);
     setViewDate(date);
+
+    if (
+      disableFuture &&
+      !dateOnly &&
+      !isTimeAllowed(
+        dateValue,
+        selectedHour,
+        selectedMinute
+      )
+    ) {
+      const parts =
+        getVietnamDateParts(new Date());
+
+      setSelectedHour(pad(parts.hour));
+      setSelectedMinute(pad(parts.minute));
+    }
+  }
+
+  function handleHourChange(hour: string) {
+    if (!isHourAllowed(hour)) return;
+
+    setSelectedHour(hour);
+
+    if (
+      disableFuture &&
+      !isTimeAllowed(
+        selectedDate,
+        hour,
+        selectedMinute
+      )
+    ) {
+      const parts =
+        getVietnamDateParts(new Date());
+
+      setSelectedMinute(pad(parts.minute));
+    }
+  }
+
+  function handleMinuteChange(minute: string) {
+    if (!isMinuteAllowed(minute)) return;
+
+    setSelectedMinute(minute);
   }
 
   function handleToday() {
-    if (!isDateAllowed(today)) return;
-
     const date = new Date();
-    const parts = getVietnamDateParts(date);
+
+    const todayValue =
+      getDateValue(date);
+
+    if (!isDateAllowed(todayValue)) return;
+
+    const parts =
+      getVietnamDateParts(date);
 
     const calendarDate = new Date(
       parts.year,
@@ -346,11 +679,9 @@ export default function DateTimePicker({
       parts.day
     );
 
-    setSelectedDate(
-      `${parts.year}-${pad(parts.month)}-${pad(parts.day)}`
-    );
-
+    setSelectedDate(todayValue);
     setViewDate(calendarDate);
+
     setSelectedHour(pad(parts.hour));
     setSelectedMinute(pad(parts.minute));
   }
@@ -369,7 +700,12 @@ export default function DateTimePicker({
   function handleApply() {
     if (
       !selectedDate ||
-      !isDateAllowed(selectedDate)
+      !isDateAllowed(selectedDate) ||
+      !isTimeAllowed(
+        selectedDate,
+        selectedHour,
+        selectedMinute
+      )
     ) {
       return;
     }
@@ -384,15 +720,34 @@ export default function DateTimePicker({
     buttonRef.current?.focus();
   }
 
+  const canApply =
+    Boolean(selectedDate) &&
+    isDateAllowed(selectedDate) &&
+    isTimeAllowed(
+      selectedDate,
+      selectedHour,
+      selectedMinute
+    );
+
   const navigationClass =
-    "flex h-8 w-8 items-center justify-center rounded-md text-[#64748B] hover:bg-slate-100 hover:text-[#2563EB]";
+    "flex h-8 w-8 items-center justify-center rounded-md text-[#64748B] hover:bg-slate-100 hover:text-[#2563EB] disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent";
 
   const selectClass =
     "h-10 w-full rounded-md border border-[#CBD5E1] bg-white px-3 text-sm text-[#334155] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-100";
 
-  const popupClass = dateOnly
-    ? "top-full left-0 mt-2 w-[320px] max-w-[calc(100vw-2rem)]"
-    : "bottom-full right-0 mb-2 w-[340px] max-w-full";
+  const openAbove =
+    placement === "top" ||
+    (placement === undefined && !dateOnly);
+
+  const popupClass = `${
+    openAbove
+      ? "bottom-full mb-2"
+      : "top-full mt-2"
+  } ${
+    dateOnly
+      ? "left-0 w-[320px] max-w-[calc(100vw-2rem)]"
+      : "right-0 w-[340px] max-w-full"
+  }`;
 
   return (
     <div
@@ -449,22 +804,45 @@ export default function DateTimePicker({
             height="16"
             rx="2"
           />
+
           <path d="M7 3v4M17 3v4M3 10h18" />
         </svg>
       </button>
 
       {isOpen && !disabled && (
         <div
+          ref={popupRef}
           id={`${id}-picker`}
           role="dialog"
           aria-label={dialogLabel}
-          className={`absolute z-50 rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-lg ${popupClass}`}
+          popover={floating ? "manual" : undefined}
+          style={
+            floating
+              ? {
+                  position: "fixed",
+                  inset: "auto",
+                  margin: 0,
+                  visibility: "hidden",
+                  maxHeight: "calc(100dvh - 24px)",
+                  overflowY: "auto",
+                }
+              : undefined
+          }
+          className={`z-50 rounded-lg border border-[#E2E8F0] bg-white p-4 shadow-lg ${
+            floating
+              ? dateOnly
+                ? "w-[320px] max-w-[calc(100vw-24px)]"
+                : "w-[340px] max-w-[calc(100vw-24px)]"
+              : `absolute ${popupClass}`
+          }`}
         >
           <div className="mb-4 flex items-center justify-between gap-2">
             <button
               type="button"
               aria-label="Tháng trước"
-              onClick={() => handleMonthChange(-1)}
+              onClick={() =>
+                handleMonthChange(-1)
+              }
               className={navigationClass}
             >
               <svg
@@ -487,7 +865,10 @@ export default function DateTimePicker({
             <button
               type="button"
               aria-label="Tháng sau"
-              onClick={() => handleMonthChange(1)}
+              disabled={!canGoNextMonth}
+              onClick={() =>
+                handleMonthChange(1)
+              }
               className={navigationClass}
             >
               <svg
@@ -515,14 +896,16 @@ export default function DateTimePicker({
             ))}
 
             {calendarDays.map((date) => {
-              const dateValue = dateOnly
-                ? getCalendarDateValue(date)
-                : getDateValue(date);
+              const dateValue =
+                dateOnly || disableFuture
+                  ? getCalendarDateValue(date)
+                  : getDateValue(date);
 
               const isSelected =
                 dateValue === selectedDate;
 
-              const isToday = dateValue === today;
+              const isToday =
+                dateValue === today;
 
               const isCurrentMonth =
                 date.getMonth() === month;
@@ -535,12 +918,16 @@ export default function DateTimePicker({
                   key={dateValue}
                   type="button"
                   disabled={isDisabled}
-                  aria-label={date.toLocaleDateString("vi-VN")}
+                  aria-label={
+                    date.toLocaleDateString("vi-VN")
+                  }
                   aria-pressed={isSelected}
                   aria-current={
                     isToday ? "date" : undefined
                   }
-                  onClick={() => handleDateChange(date)}
+                  onClick={() =>
+                    handleDateChange(date)
+                  }
                   title={
                     isDisabled
                       ? "Ngày không nằm trong khoảng cho phép"
@@ -548,7 +935,7 @@ export default function DateTimePicker({
                   }
                   className={`flex h-9 items-center justify-center rounded-md text-sm transition-colors ${
                     isDisabled
-                      ? "cursor-not-allowed text-slate-300 line-through"
+                      ? "cursor-not-allowed text-slate-300"
                       : isSelected
                         ? "bg-[#2563EB] font-medium text-white"
                         : isToday
@@ -575,12 +962,20 @@ export default function DateTimePicker({
                   aria-label="Giờ"
                   value={selectedHour}
                   onChange={(event) =>
-                    setSelectedHour(event.target.value)
+                    handleHourChange(
+                      event.target.value
+                    )
                   }
                   className={selectClass}
                 >
                   {hours.map((hour) => (
-                    <option key={hour} value={hour}>
+                    <option
+                      key={hour}
+                      value={hour}
+                      disabled={
+                        !isHourAllowed(hour)
+                      }
+                    >
                       {hour} giờ
                     </option>
                   ))}
@@ -594,12 +989,20 @@ export default function DateTimePicker({
                   aria-label="Phút"
                   value={selectedMinute}
                   onChange={(event) =>
-                    setSelectedMinute(event.target.value)
+                    handleMinuteChange(
+                      event.target.value
+                    )
                   }
                   className={selectClass}
                 >
                   {minutes.map((minute) => (
-                    <option key={minute} value={minute}>
+                    <option
+                      key={minute}
+                      value={minute}
+                      disabled={
+                        !isMinuteAllowed(minute)
+                      }
+                    >
                       {minute} phút
                     </option>
                   ))}
@@ -622,7 +1025,9 @@ export default function DateTimePicker({
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                disabled={!isDateAllowed(today)}
+                disabled={
+                  !isDateAllowed(today)
+                }
                 onClick={handleToday}
                 className="text-sm font-medium text-[#2563EB] hover:underline disabled:cursor-not-allowed disabled:text-slate-300"
               >
@@ -651,10 +1056,7 @@ export default function DateTimePicker({
 
               <button
                 type="button"
-                disabled={
-                  !selectedDate ||
-                  !isDateAllowed(selectedDate)
-                }
+                disabled={!canApply}
                 onClick={handleApply}
                 className="h-8 rounded-md bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >

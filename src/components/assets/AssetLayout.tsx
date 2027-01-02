@@ -133,7 +133,7 @@ const groups: MenuGroup[] = [
       {
         icon: "repair",
         label: "Sửa chữa",
-        href: "",
+        href: "/repairs",
       },
     ],
   },
@@ -169,7 +169,11 @@ const groups: MenuGroup[] = [
   },
 ];
 
-function SidebarIcon({ name }: { name: IconName }) {
+function SidebarIcon({
+  name,
+}: {
+  name: IconName;
+}) {
   const commonProps = {
     width: 18,
     height: 18,
@@ -323,6 +327,7 @@ function UserAvatar() {
         strokeLinejoin="round"
       >
         <circle cx="12" cy="8" r="3.5" />
+
         <path d="M5 20v-1.5a7 7 0 0 1 14 0V20" />
       </svg>
     </span>
@@ -346,10 +351,13 @@ function LoginGate({
       <h1 className="mb-2 text-xl font-bold text-slate-900">
         Đăng nhập hệ thống
       </h1>
+
       <p className="mb-6 text-sm text-slate-500">
         Sử dụng tài khoản nội bộ để tiếp tục.
       </p>
+
       <LoginForm onSuccess={onSuccess} />
+
       <Link
         href={loginHref}
         className="mt-4 block text-center text-xs text-blue-600 hover:underline"
@@ -361,7 +369,9 @@ function LoginGate({
 }
 
 const emptySubscribe = () => () => {};
-const getServerAuthSnapshot = (): AuthSession | null => null;
+
+const getServerAuthSnapshot =
+  (): AuthSession | null => null;
 
 export default function AssetLayout({
   children,
@@ -376,7 +386,9 @@ export default function AssetLayout({
         </div>
       }
     >
-      <AssetLayoutContent>{children}</AssetLayoutContent>
+      <AssetLayoutContent>
+        {children}
+      </AssetLayoutContent>
     </Suspense>
   );
 }
@@ -400,8 +412,11 @@ function AssetLayoutContent({
     () => false
   );
 
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const accessToken = session?.accessToken ?? null;
+  const [isLoggingOut, setIsLoggingOut] =
+    useState(false);
+
+  const accessToken =
+    session?.accessToken ?? null;
 
   useEffect(() => {
     if (!accessToken) return;
@@ -413,6 +428,7 @@ function AssetLayoutContent({
 
   async function handleLogout() {
     if (isLoggingOut) return;
+
     setIsLoggingOut(true);
 
     try {
@@ -422,10 +438,12 @@ function AssetLayoutContent({
     }
   }
 
-  const isCreatePage = pathname === "/assets/new";
+  const isCreatePage =
+    pathname === "/assets/new";
 
   const isDetailPage =
-    pathname.startsWith("/assets/") && !isCreatePage;
+    pathname.startsWith("/assets/") &&
+    !isCreatePage;
 
   const isAllocationPage =
     pathname === "/allocations" ||
@@ -447,12 +465,14 @@ function AssetLayoutContent({
     pathname === "/notifications" ||
     pathname.startsWith("/notifications/");
 
-  // FR-06: Nhận diện các trang bảo trì.
   const isMaintenancePage =
     pathname === "/maintenance" ||
     pathname.startsWith("/maintenance/");
 
-  // FR-06: Tên trang bảo trì.
+  const isRepairPage =
+    pathname === "/repairs" ||
+    pathname.startsWith("/repairs/");
+
   const maintenancePageName =
     pathname === "/maintenance"
       ? "Danh sách công việc bảo trì"
@@ -460,7 +480,8 @@ function AssetLayoutContent({
         ? "Danh sách kế hoạch bảo trì"
         : pathname === "/maintenance/plans/new"
           ? "Tạo kế hoạch bảo trì"
-          : pathname.startsWith("/maintenance/plans/") && pathname.endsWith("/edit")
+          : pathname.startsWith("/maintenance/plans/") &&
+              pathname.endsWith("/edit")
             ? "Chỉnh sửa kế hoạch bảo trì"
             : pathname.startsWith("/maintenance/plans/")
               ? "Chi tiết kế hoạch bảo trì"
@@ -480,42 +501,58 @@ function AssetLayoutContent({
                             ? "Chi tiết kiểm tra tình trạng"
                             : "Quản lý bảo trì";
 
+  const repairPageName =
+    pathname === "/repairs"
+      ? "Danh sách phiếu sửa chữa"
+      : pathname === "/repairs/new"
+        ? "Tạo phiếu sửa chữa"
+        : /^\/repairs\/[^/]+\/results\/new\/?$/.test(pathname)
+          ? "Ghi nhận kết quả sửa chữa"
+          : pathname.startsWith("/repairs/") &&
+              pathname.endsWith("/edit")
+            ? "Chỉnh sửa phiếu sửa chữa"
+            : pathname.startsWith("/repairs/")
+              ? "Chi tiết phiếu sửa chữa"
+              : "Quản lý sửa chữa";
+
   const pageName =
     pathname === "/permissions"
       ? "Quản lý quyền"
       : isMaintenancePage
         ? maintenancePageName
-        : isMovementPage
-          ? pathname === "/movements"
-            ? "Quản lý biến động"
-            : pathname === "/movements/transfers/new"
-              ? "Tạo phiếu điều chuyển"
-              : pathname.startsWith("/movements/transfers/")
-                ? "Chi tiết phiếu điều chuyển"
-                : pathname === "/movements/recalls/new"
-                  ? "Tạo phiếu thu hồi"
-                  : pathname.startsWith("/movements/recalls/")
-                    ? "Chi tiết phiếu thu hồi"
-                    : "Chi tiết phiếu biến động"
-          : isAllocationPage
-            ? pathname === "/allocations"
-              ? "Chọn tài sản phân bổ"
-              : pathname === "/allocations/new"
-                ? "Tạo phân bổ"
-                : "Chi tiết phân bổ"
-            : isHandoverPage
-              ? pathname === "/handovers"
-                ? "Danh sách phiếu bàn giao"
-                : pathname === "/handovers/new"
-                  ? "Tạo phiếu bàn giao"
-                  : pathname === "/handovers/history"
-                    ? "Lịch sử phân bổ / bàn giao"
-                    : "Chi tiết phiếu bàn giao"
-              : isCreatePage
-                ? "Ghi nhận tài sản"
-                : isDetailPage
-                  ? "Chi tiết hồ sơ tài sản"
-                  : "Hồ sơ tài sản";
+        : isRepairPage
+          ? repairPageName
+          : isMovementPage
+            ? pathname === "/movements"
+              ? "Quản lý biến động"
+              : pathname === "/movements/transfers/new"
+                ? "Tạo phiếu điều chuyển"
+                : pathname.startsWith("/movements/transfers/")
+                  ? "Chi tiết phiếu điều chuyển"
+                  : pathname === "/movements/recalls/new"
+                    ? "Tạo phiếu thu hồi"
+                    : pathname.startsWith("/movements/recalls/")
+                      ? "Chi tiết phiếu thu hồi"
+                      : "Chi tiết phiếu biến động"
+            : isAllocationPage
+              ? pathname === "/allocations"
+                ? "Chọn tài sản phân bổ"
+                : pathname === "/allocations/new"
+                  ? "Tạo phân bổ"
+                  : "Chi tiết phân bổ"
+              : isHandoverPage
+                ? pathname === "/handovers"
+                  ? "Danh sách phiếu bàn giao"
+                  : pathname === "/handovers/new"
+                    ? "Tạo phiếu bàn giao"
+                    : pathname === "/handovers/history"
+                      ? "Lịch sử phân bổ / bàn giao"
+                      : "Chi tiết phiếu bàn giao"
+                : isCreatePage
+                  ? "Ghi nhận tài sản"
+                  : isDetailPage
+                    ? "Chi tiết hồ sơ tài sản"
+                    : "Hồ sơ tài sản";
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-[#0F172A]">
@@ -537,114 +574,136 @@ function AssetLayoutContent({
           aria-label="Điều hướng chức năng"
           className="min-h-0 flex-1 overflow-y-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {groups.map((group, groupIndex) => (
-            <div key={groupIndex} className="mb-3">
-              {group.title && (
-                <div className="mb-1.5 flex items-center gap-3 px-3 max-md:hidden">
-                  <span className="whitespace-nowrap text-[12px] font-semibold text-slate-400">
-                    {group.title}
-                  </span>
+          {groups.map(
+            (group, groupIndex) => (
+              <div
+                key={groupIndex}
+                className="mb-3"
+              >
+                {group.title && (
+                  <div className="mb-1.5 flex items-center gap-3 px-3 max-md:hidden">
+                    <span className="whitespace-nowrap text-[12px] font-semibold text-slate-400">
+                      {group.title}
+                    </span>
 
-                  <span className="h-px flex-1 bg-slate-600/60" />
-                </div>
-              )}
+                    <span className="h-px flex-1 bg-slate-600/60" />
+                  </div>
+                )}
 
-              <div className="space-y-0.5">
-                {group.items
-                  .filter((item) => {
-                    if (
-                      !item.requiredAnyPermissions ||
-                      !session ||
-                      !Array.isArray(session.permissions)
-                    ) {
-                      return true;
-                    }
+                <div className="space-y-0.5">
+                  {group.items
+                    .filter((item) => {
+                      if (
+                        !item.requiredAnyPermissions ||
+                        !session ||
+                        !Array.isArray(
+                          session.permissions
+                        )
+                      ) {
+                        return true;
+                      }
 
-                    return hasAnyPermission(
-                      item.requiredAnyPermissions,
-                      session.permissions
-                    );
-                  })
-                  .map((item) => {
-                    const canManageQr =
-                      Array.isArray(session?.permissions) &&
-                      hasAllPermissions(
-                        ["asset.read", "asset.qr.read"],
+                      return hasAnyPermission(
+                        item.requiredAnyPermissions,
                         session.permissions
                       );
+                    })
+                    .map((item) => {
+                      const canManageQr =
+                        Array.isArray(
+                          session?.permissions
+                        ) &&
+                        hasAllPermissions(
+                          [
+                            "asset.read",
+                            "asset.qr.read",
+                          ],
+                          session.permissions
+                        );
 
-                    const effectiveHref =
-                      item.href === "/qr" &&
-                      Array.isArray(session?.permissions) &&
-                      !canManageQr
-                        ? "/qr/scan"
-                        : item.href;
+                      const effectiveHref =
+                        item.href === "/qr" &&
+                        Array.isArray(
+                          session?.permissions
+                        ) &&
+                        !canManageQr
+                          ? "/qr/scan"
+                          : item.href;
 
-                    const effectiveLabel =
-                      item.href === "/qr" &&
-                      Array.isArray(session?.permissions) &&
-                      !canManageQr
-                        ? "Quét QR"
-                        : item.label;
+                      const effectiveLabel =
+                        item.href === "/qr" &&
+                        Array.isArray(
+                          session?.permissions
+                        ) &&
+                        !canManageQr
+                          ? "Quét QR"
+                          : item.label;
 
-                    const active =
-                      (item.href === "/assets" &&
-                        pathname.startsWith("/assets")) ||
-                      (item.href === "/allocations" &&
-                        (isAllocationPage || isHandoverPage)) ||
-                      (item.href === "/movements" &&
-                        isMovementPage) ||
-                      (item.href === "/qr" && isQRPage) ||
-                      (item.href === "/maintenance" &&
-                        isMaintenancePage) ||
-                      (item.href === "/notifications" &&
-                        isNotificationPage) ||
-                      (item.href === "/permissions" &&
-                        pathname === "/permissions");
+                      const active =
+                        (item.href === "/assets" &&
+                          pathname.startsWith("/assets")) ||
+                        (item.href === "/allocations" &&
+                          (isAllocationPage ||
+                            isHandoverPage)) ||
+                        (item.href === "/movements" &&
+                          isMovementPage) ||
+                        (item.href === "/qr" &&
+                          isQRPage) ||
+                        (item.href === "/maintenance" &&
+                          isMaintenancePage) ||
+                        (item.href === "/repairs" &&
+                          isRepairPage) ||
+                        (item.href === "/notifications" &&
+                          isNotificationPage) ||
+                        (item.href === "/permissions" &&
+                          pathname === "/permissions");
 
-                    const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
-                      active
-                        ? "bg-[#214D83] font-semibold text-white"
-                        : "text-slate-200"
-                    }`;
+                      const itemClass = `flex min-h-9 items-center gap-3 rounded-md px-3 text-[14px] transition-colors ${
+                        active
+                          ? "bg-[#214D83] font-semibold text-white"
+                          : "text-slate-200"
+                      }`;
 
-                    const content = (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="flex h-5 w-5 shrink-0 items-center justify-center"
+                      const content = (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="flex h-5 w-5 shrink-0 items-center justify-center"
+                          >
+                            <SidebarIcon
+                              name={item.icon}
+                            />
+                          </span>
+
+                          <span className="max-md:hidden">
+                            {effectiveLabel}
+                          </span>
+                        </>
+                      );
+
+                      return effectiveHref ? (
+                        <Link
+                          key={item.label}
+                          href={effectiveHref}
+                          className={`${itemClass} hover:bg-[#214D83]`}
+                          title={effectiveLabel}
                         >
-                          <SidebarIcon name={item.icon} />
-                        </span>
-
-                        <span className="max-md:hidden">
-                          {effectiveLabel}
-                        </span>
-                      </>
-                    );
-
-                    return effectiveHref ? (
-                      <Link
-                        key={item.label}
-                        href={effectiveHref}
-                        className={`${itemClass} hover:bg-[#214D83]`}
-                        title={effectiveLabel}
-                      >
-                        {content}
-                      </Link>
-                    ) : (
-                      <div
-                        key={item.label}
-                        className={`${itemClass} cursor-default opacity-75`}
-                        title={`${effectiveLabel} (chưa triển khai)`}
-                      >
-                        {content}
-                      </div>
-                    );
-                  })}
+                          {content}
+                        </Link>
+                      ) : (
+                        <div
+                          key={item.label}
+                          className={`${itemClass} cursor-default opacity-75`}
+                          title={`${effectiveLabel} (chưa triển khai)`}
+                        >
+                          {content}
+                        </div>
+                      );
+                    })}
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          )}
         </nav>
 
         <div className="shrink-0 border-t border-slate-600/50 px-2 py-3">
@@ -653,11 +712,13 @@ function AssetLayoutContent({
 
             <div className="min-w-0 flex-1 max-md:hidden">
               <p className="truncate text-[14px] font-semibold leading-5 text-white">
-                {session?.user.fullName || "Chưa đăng nhập"}
+                {session?.user.fullName ||
+                  "Chưa đăng nhập"}
               </p>
 
               <p className="truncate text-[12px] leading-4 text-slate-400">
-                {session?.user.email || "Quản lý tài sản"}
+                {session?.user.email ||
+                  "Quản lý tài sản"}
               </p>
             </div>
 
@@ -704,7 +765,9 @@ function AssetLayoutContent({
               Tổng quan
             </Link>
 
-            <span className="text-[#94A3B8]">›</span>
+            <span className="text-[#94A3B8]">
+              ›
+            </span>
 
             {isMaintenancePage ? (
               pathname === "/maintenance" ? (
@@ -720,10 +783,35 @@ function AssetLayoutContent({
                     Bảo trì
                   </Link>
 
-                  <span className="text-[#94A3B8]">›</span>
+                  <span className="text-[#94A3B8]">
+                    ›
+                  </span>
 
                   <span className="truncate font-semibold">
                     {maintenancePageName}
+                  </span>
+                </>
+              )
+            ) : isRepairPage ? (
+              pathname === "/repairs" ? (
+                <span className="truncate font-semibold">
+                  Sửa chữa
+                </span>
+              ) : (
+                <>
+                  <Link
+                    href="/repairs"
+                    className="text-[#64748B] hover:text-blue-600"
+                  >
+                    Sửa chữa
+                  </Link>
+
+                  <span className="text-[#94A3B8]">
+                    ›
+                  </span>
+
+                  <span className="truncate font-semibold">
+                    {repairPageName}
                   </span>
                 </>
               )
@@ -738,9 +826,14 @@ function AssetLayoutContent({
                 </span>
               ) : (
                 <>
-                  {Array.isArray(session?.permissions) &&
+                  {Array.isArray(
+                    session?.permissions
+                  ) &&
                   hasAllPermissions(
-                    ["asset.read", "asset.qr.read"],
+                    [
+                      "asset.read",
+                      "asset.qr.read",
+                    ],
                     session.permissions
                   ) ? (
                     <Link
@@ -755,7 +848,9 @@ function AssetLayoutContent({
                     </span>
                   )}
 
-                  <span className="text-[#94A3B8]">›</span>
+                  <span className="text-[#94A3B8]">
+                    ›
+                  </span>
 
                   <span className="truncate font-semibold">
                     {pathname === "/qr/scan"
@@ -778,7 +873,9 @@ function AssetLayoutContent({
                     Luân chuyển tài sản
                   </Link>
 
-                  <span className="text-[#94A3B8]">›</span>
+                  <span className="text-[#94A3B8]">
+                    ›
+                  </span>
 
                   <span className="truncate font-semibold">
                     {pageName}
@@ -794,7 +891,10 @@ function AssetLayoutContent({
                   Phân bổ và bàn giao
                 </Link>
 
-                <span className="text-[#94A3B8]">›</span>
+                <span className="text-[#94A3B8]">
+                  ›
+                </span>
+
                 <span className="truncate font-semibold">
                   {pageName}
                 </span>
@@ -808,7 +908,10 @@ function AssetLayoutContent({
                   Hồ sơ tài sản
                 </Link>
 
-                <span className="text-[#94A3B8]">›</span>
+                <span className="text-[#94A3B8]">
+                  ›
+                </span>
+
                 <span className="truncate font-semibold">
                   {pageName}
                 </span>
@@ -834,12 +937,20 @@ function AssetLayoutContent({
                 Đang kiểm tra phiên đăng nhập...
               </div>
             ) : !session ? (
-              <LoginGate pathname={pathname} onSuccess={() => {}} />
-            ) : !Array.isArray(session.permissions) ? (
+              <LoginGate
+                pathname={pathname}
+                onSuccess={() => {}}
+              />
+            ) : !Array.isArray(
+                session.permissions
+              ) ? (
               <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
                 Đang tải quyền truy cập RBAC...
               </div>
-            ) : !isRouteAllowed(pathname, session.permissions) ? (
+            ) : !isRouteAllowed(
+                pathname,
+                session.permissions
+              ) ? (
               <section
                 role="alert"
                 className="mx-auto mt-8 max-w-xl rounded-xl border border-red-200 bg-white p-8 text-center shadow-sm"
@@ -855,7 +966,9 @@ function AssetLayoutContent({
                 <p className="mt-2 text-sm text-[#64748B]">
                   Theo ma trận phân quyền RBAC của hệ thống (G1GO-76),
                   tài khoản{" "}
-                  <strong>{session.user.fullName}</strong>{" "}
+                  <strong>
+                    {session.user.fullName}
+                  </strong>{" "}
                   chưa được cấp quyền thực hiện thao tác hoặc xem lộ trình{" "}
                   <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
                     {pathname}
@@ -864,7 +977,9 @@ function AssetLayoutContent({
                 </p>
 
                 <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  {session.permissions.includes("asset.read") && (
+                  {session.permissions.includes(
+                    "asset.read"
+                  ) && (
                     <Link
                       href="/assets"
                       className="rounded-md bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
