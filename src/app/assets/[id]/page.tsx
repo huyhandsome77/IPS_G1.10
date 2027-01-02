@@ -9,13 +9,14 @@ import {
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-import { QrCode } from "lucide-react";
+import { QrCode, Wrench } from "lucide-react";
 
 import AssetLayout from "@/components/assets/AssetLayout";
 import HandoverHistory from "@/components/handovers/HandoverHistory";
 import AssetMaintenanceHistory from "@/components/maintenance/AssetMaintenanceHistory";
+import AssetRepairHistory from "@/components/repairs/AssetRepairHistory";
 import Preview from "@/components/qr/Preview";
-import { hasAllPermissions, hasAnyPermission } from "@/lib/api/auth";
+import { hasAllPermissions, hasAnyPermission, hasPermission } from "@/lib/api/auth";
 
 import {
   conditionLabels,
@@ -91,6 +92,7 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
   const activeTab = searchParams.get("tab");
   const isHistoryTab = activeTab === "allocation-history";
   const isMaintenanceHistoryTab = activeTab === "maintenance-history";
+  const isRepairHistoryTab = activeTab === "repair-history";
   const detailUrl = `/assets/${encodeURIComponent(assetId)}`;
 
   const [asset, setAsset] = useState<Asset | null>(null);
@@ -108,6 +110,8 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
     "maintenance.read",
     "maintenance.work.read",
   ]);
+  const canViewRepairHistory = hasPermission("repair.read");
+  const canCreateRepair = hasPermission("repair.create");
 
   useEffect(() => {
     let isMounted = true;
@@ -214,6 +218,19 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {isReady &&
+              asset &&
+              canCreateRepair &&
+              asset.lifecycle_status !== "RETIRED" && (
+                <Link
+                  href={`/repairs/new?assetId=${encodeURIComponent(asset.id)}`}
+                  className="inline-flex h-10 items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-4 text-sm font-medium text-amber-800 hover:bg-amber-100"
+                >
+                  <Wrench size={16} />
+                  Báo hỏng / Sửa chữa
+                </Link>
+              )}
+
             {isReady && asset && canManageQr && (
               <button
                 type="button"
@@ -243,9 +260,17 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
             <Link
               href={detailUrl}
               scroll={false}
-              aria-current={!isHistoryTab && !isMaintenanceHistoryTab ? "page" : undefined}
+              aria-current={
+                !isHistoryTab &&
+                !isMaintenanceHistoryTab &&
+                !isRepairHistoryTab
+                  ? "page"
+                  : undefined
+              }
               className={`border-b-[3px] px-3 pb-3 text-sm ${
-                !isHistoryTab && !isMaintenanceHistoryTab
+                !isHistoryTab &&
+                !isMaintenanceHistoryTab &&
+                !isRepairHistoryTab
                   ? "border-[#2563EB] font-semibold text-[#2563EB]"
                   : "border-transparent text-[#64748B] hover:text-[#2563EB]"
               }`}
@@ -280,6 +305,21 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
                 Lịch sử bảo trì
               </Link>
             )}
+
+            {canViewRepairHistory && (
+              <Link
+                href={`${detailUrl}?tab=repair-history`}
+                scroll={false}
+                aria-current={isRepairHistoryTab ? "page" : undefined}
+                className={`border-b-[3px] px-3 pb-3 text-sm ${
+                  isRepairHistoryTab
+                    ? "border-[#2563EB] font-semibold text-[#2563EB]"
+                    : "border-transparent text-[#64748B] hover:text-[#2563EB]"
+                }`}
+              >
+                Lịch sử sửa chữa
+              </Link>
+            )}
           </nav>
         )}
 
@@ -308,6 +348,12 @@ function AssetDetailContent({ assetId }: { assetId: string }) {
           <HandoverHistory key={asset.id} asset={asset} />
         ) : isMaintenanceHistoryTab ? (
           <AssetMaintenanceHistory key={asset.id} assetId={asset.id} />
+        ) : isRepairHistoryTab ? (
+          <AssetRepairHistory
+            key={asset.id}
+            assetId={asset.id}
+            assetRetired={asset.lifecycle_status === "RETIRED"}
+          />
         ) : (
           <>
             <section className="rounded-lg border border-[#E2E8F0] bg-white p-5">

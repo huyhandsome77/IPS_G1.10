@@ -47,6 +47,8 @@ function ResultDetailScreen() {
   const access = useAccess();
   const canRead = access.hasPermission("maintenance.work.read");
   const canReadAsset = access.hasPermission("asset.read");
+  const canReadRepair = access.hasPermission("repair.read");
+  const canCreateRepair = access.hasPermission("repair.create");
 
   const [refreshTick, setRefreshTick] = useState(0);
   const triggerRefresh = useCallback(() => setRefreshTick((t) => t + 1), []);
@@ -230,11 +232,29 @@ function ResultDetailScreen() {
           )}
 
           {result.defectDescription && (
-            <div className="space-y-1 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+            <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
               <p className="font-semibold">
-                Phát hiện hư hỏng (chờ tiếp nhận sửa chữa FR-07)
+                Phát hiện hư hỏng (chuyển tiếp sửa chữa FR-07)
               </p>
               <p>{result.defectDescription}</p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {canCreateRepair && (
+                  <Link
+                    href={`/repairs/new?assetId=${encodeURIComponent(result.assetId)}&description=${encodeURIComponent(result.defectDescription)}`}
+                    className="inline-flex items-center rounded-md bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700"
+                  >
+                    Lập phiếu sửa chữa (FR-07)
+                  </Link>
+                )}
+                {canReadRepair && (
+                  <Link
+                    href={`/assets/${encodeURIComponent(result.assetId)}?tab=repair-history`}
+                    className="inline-flex items-center rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                  >
+                    Xem lịch sử sửa chữa thiết bị →
+                  </Link>
+                )}
+              </div>
             </div>
           )}
 

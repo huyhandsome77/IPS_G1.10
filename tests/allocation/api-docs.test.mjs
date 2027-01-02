@@ -47,11 +47,11 @@ test('Docs HTML loads spec-driven navigation and versioned UI assets without a p
   assert.match(html, /\/api-docs\.js\?v=[a-f0-9]{16}/);
   assert.match(html, /\/api-docs\.css\?v=[a-f0-9]{16}/);
   const catalog = docs.operations(spec);
-  // Preserve the earlier groups while adding the Repair core contract.
+  // Preserve the earlier groups while adding the Repair core + results/history contract.
   assert.equal(catalog.filter(op => !['Maintenance', 'Sửa chữa tài sản'].includes(op.tag)).length, 58);
   assert.equal(catalog.filter(op => op.tag === 'Maintenance').length, 28);
-  assert.equal(catalog.filter(op => op.tag === 'Sửa chữa tài sản').length, 14);
-  assert.equal(catalog.length, 100);
+  assert.equal(catalog.filter(op => op.tag === 'Sửa chữa tài sản').length, 16);
+  assert.equal(catalog.length, 102);
   assert.equal(docs.groups(spec, catalog).length, 18);
   assert.deepEqual(spec.paths['/api/assets/eligible-for-allocation'].get['x-required-permissions'], ['asset.allocation.create']);
   assert.equal(spec.paths['/api/assets/eligible-for-allocation'].get['x-implementation-status'], 'IMPLEMENTED');

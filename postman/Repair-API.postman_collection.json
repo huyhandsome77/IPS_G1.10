@@ -2,7 +2,7 @@
   "info": {
     "name": "Sửa chữa tài sản",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "**Môi trường dùng chung:** import IPS-Shared.postman_environment.json và điền authEmail/authPassword ở giá trị local. Tự đăng nhập trước request, dùng lại token còn hạn; tài khoản khác dùng cặp email/mật khẩu tương ứng. Xem postman/README.md. Không nhập token thủ công nếu đã điền tài khoản. Mặc định chặn ghi nghiệp vụ; chỉ bật trên DB localhost cô lập đã xác nhận. Các ca noauth/token sai giữ nguyên.\n\nKịch bản 14 API Repair core trên PostgreSQL cô lập. Điền repairAssetId và repairClaimAssetId là hai tài sản đủ điều kiện, chưa có phiếu mở, cùng phạm vi NVQLTS và NVKT. repairTechnicianId là ID nội bộ của tài khoản NVKT. Dùng hai token profile NVKT/NVQLTS của environment chung."
+    "description": "**Môi trường dùng chung:** import IPS-Shared.postman_environment.json và điền authEmail/authPassword ở giá trị local. Tự đăng nhập trước request, dùng lại token còn hạn; tài khoản khác dùng cặp email/mật khẩu tương ứng. Xem postman/README.md. Không nhập token thủ công nếu đã điền tài khoản. Mặc định chặn ghi nghiệp vụ; chỉ bật trên DB localhost cô lập đã xác nhận. Các ca noauth/token sai giữ nguyên.\n\nKịch bản 14 API Repair core trên PostgreSQL cô lập. Điền repairAssetId và repairClaimAssetId là hai tài sản đủ điều kiện, chưa có phiếu mở, cùng phạm vi NVQLTS và NVKT. repairTechnicianId là ID nội bộ của tài khoản NVKT. Dùng hai token profile NVKT/NVQLTS của environment chung.\\n\\nKịch bản gồm 14 API Core và hai API kết quả/lịch sử. Hai tài sản cô lập cùng phạm vi NVKT/NVQLTS. Mặc định kịch bản xác nhận kiểm 503 ASSESSMENT_UNAVAILABLE. Chọn repairResultExpectedStatus=201 trên fixture có Common Assessment."
   },
   "item": [
     {
@@ -1192,6 +1192,215 @@
               "pm.test(\"[D\\u1EEF li\\u1EC7u] Tr\\u1EA1ng th\\u00E1i phi\\u1EBFu\", () => pm.expect(response.data.status).to.eql('IN_PROGRESS'));",
               "if (response.success)",
               "    pm.environment.set('repairVersion', response.data.version);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-17: GET | Chi tiết chuẩn bị xác nhận kết quả",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}"
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const detail = pm.response.json().data;",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Phiếu đang xử lý và có phát hiện ban đầu\", () => { pm.expect(detail.status).to.eql('IN_PROGRESS'); pm.expect(detail.observations).to.have.lengthOf(1); });",
+              "if (detail?.observations?.length === 1)",
+              "    pm.environment.set('repairResultObservationId', detail.observations[0].id);",
+              "if (detail?.version)",
+              "    pm.environment.set('repairVersion', detail.version);",
+              "pm.environment.set('repairResultAssetVersion', detail?.assessmentContext?.assetVersion ?? '1');",
+              "pm.environment.set('repairResultAssessedAt', new Date(Date.now() - 2000).toISOString());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-18: POST | Xác nhận kết quả sửa chữa",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/repairs/{{repairId}}/results",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "repairs",
+            "{{repairId}}",
+            "results"
+          ]
+        },
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "repair-{{repairRunKey}}-18"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"expectedVersion\": \"{{repairVersion}}\",\n  \"expectedAssetVersion\": \"{{repairResultAssetVersion}}\",\n  \"content\": \"Khắc phục đầu nối, kiểm tra chức năng đạt.\",\n  \"outcome\": \"REPAIRED\",\n  \"hasRepairActivity\": true,\n  \"functionalCheckPassed\": true,\n  \"observationDispositions\": [\n    {\n      \"observationId\": \"{{repairResultObservationId}}\",\n      \"disposition\": \"RESOLVED\",\n      \"evidence\": \"Kiểm tra tín hiệu đạt.\"\n    }\n  ],\n  \"assessment\": {\n    \"mode\": \"NEW\",\n    \"conditionAfter\": \"GOOD\",\n    \"assessedAt\": \"{{repairResultAssessedAt}}\",\n    \"evidence\": \"Tín hiệu ổn định khi kiểm tra.\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const expected = Number(pm.environment.get('repairResultExpectedStatus') || 503);",
+              "pm.test(\"[HTTP] HTTP đúng trạng thái Common Assessment\", () => pm.response.to.have.status(expected));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Kết quả hoặc lý do bị chặn\", () => {",
+              "    if (expected === 201) {",
+              "        pm.expect(response.data.repair.status).to.eql('CLOSED');",
+              "        pm.expect(response.data.result.effectiveOutcome).to.eql('REPAIRED');",
+              "    }",
+              "    else {",
+              "        pm.expect(response.error.code).to.eql('ASSESSMENT_UNAVAILABLE');",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "REPAIR-19: GET | Lịch sử sửa chữa theo tài sản",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{nvktToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/assets/{{repairClaimAssetId}}/repairs?page=1&limit=20",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assets",
+            "{{repairClaimAssetId}}",
+            "repairs"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Chuẩn bị/xác thực và kiểm tra chung nằm ở cấp collection."
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"[HTTP] HTTP 200\", () => pm.response.to.have.status(200));",
+              "const response = pm.response.json();",
+              "pm.test(\"[D\\u1EEF li\\u1EC7u] Phân trang và phiếu thuộc đúng tài sản\", () => { pm.expect(response.pagination.total).to.eql(1); pm.expect(response.data[0].assetId).to.eql(pm.environment.get('repairClaimAssetId')); pm.expect(response.data[0].repairId).to.eql(pm.environment.get('repairId')); });"
             ]
           }
         }

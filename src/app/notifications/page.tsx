@@ -31,6 +31,7 @@ import {
   emitNotificationsChanged,
   fetchMaintenanceDeadlineAlerts,
   fetchNotifications,
+  fetchRepairAttentionAlerts,
   fetchUnreadNotificationCount,
   formatNotificationDateTime,
   getNotificationIconKind,
@@ -42,6 +43,7 @@ import {
   type NotificationDto,
   type NotificationPagination,
   type NotificationReadStatus,
+  type RepairAttentionAlertItem,
 } from "@/lib/api/notifications";
 
 const PAGE_SIZE = 8;
@@ -59,6 +61,7 @@ function NotificationIcon({ eventType }: { eventType: string }) {
     case "recovery":
       return <RotateCcw {...props} />;
     case "maintenance_work":
+    case "repair":
       return <Wrench {...props} />;
     case "maintenance_alert":
       return <AlertTriangle {...props} />;
@@ -85,6 +88,7 @@ function NotificationsContent() {
   );
   const perms = Array.isArray(session?.permissions) ? session.permissions : [];
   const canReadMaintenance = perms.includes("maintenance.read");
+  const canReadRepair = perms.includes("repair.read");
   const canReadAsset = perms.includes("asset.read");
 
   const [statusFilter, setStatusFilter] =
@@ -95,6 +99,9 @@ function NotificationsContent() {
   const [items, setItems] = useState<NotificationDto[]>([]);
   const [deadlineAlerts, setDeadlineAlerts] = useState<
     MaintenanceDeadlineAlertItem[]
+  >([]);
+  const [repairAlerts, setRepairAlerts] = useState<
+    RepairAttentionAlertItem[]
   >([]);
   const [pagination, setPagination] = useState<NotificationPagination>({
     page: 1,
@@ -144,7 +151,7 @@ function NotificationsContent() {
                 signal: controller.signal,
               });
 
-        const [listRes, unread, allRes, alerts] = await Promise.all([
+        const [listRes, unread, allRes, alerts, rAlerts] = await Promise.all([
           listPromise,
           unreadPromise,
           totalAllPromise,
@@ -155,10 +162,17 @@ function NotificationsContent() {
                 signal: controller.signal,
               }).catch(() => [])
             : Promise.resolve([]),
+          canReadRepair
+            ? fetchRepairAttentionAlerts({
+                limit: 10,
+                signal: controller.signal,
+              }).catch(() => [])
+            : Promise.resolve([]),
         ]);
 
         if (!active) return;
         setDeadlineAlerts(alerts);
+        setRepairAlerts(rAlerts);
 
         // Nếu đang ở trang vượt quá totalPages (vd: vừa đánh dấu đọc mục cuối trang UNREAD)
         if (
@@ -202,7 +216,7 @@ function NotificationsContent() {
       active = false;
       controller.abort();
     };
-  }, [page, statusFilter, refreshTick, canReadMaintenance, canReadAsset]);
+  }, [page, statusFilter, refreshTick, canReadMaintenance, canReadRepair, canReadAsset]);
 
   // Lọc cục bộ trên trang hiện tại khi người dùng gõ từ khóa
   const visibleNotifications = useMemo(() => {
@@ -295,7 +309,7 @@ function NotificationsContent() {
 
           <p className="mt-1 text-sm text-[#64748B]">
             Theo dõi các thông báo nghiệp vụ phân bổ, bàn giao, điều chuyển,
-            thu hồi và bảo trì thiết bị dành cho tài khoản của bạn.
+            thu hồi, bảo trì và sửa chữa thiết bị dành cho tài khoản của bạn.
           </p>
         </div>
 
@@ -355,6 +369,46 @@ function NotificationsContent() {
                         : "bg-amber-100 text-amber-800"
                   }`}
                 >
+                  {alert.eventCode}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-slate-900">
+                    {alert.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-600">
+                    {alert.message}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {repairAlerts.length > 0 && (
+        <section className="overflow-hidden rounded-xl border border-rose-200 bg-rose-50/50">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-200 px-5 py-3.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-rose-900">
+              <Wrench size={18} />
+              Cảnh báo sửa chữa cần chú ý ({repairAlerts.length}) — Khẩn cấp / Cần điều phối
+            </div>
+            <Link
+              href="/repairs"
+              className="text-xs font-semibold text-blue-600 hover:underline"
+            >
+              Mở quản lý sửa chữa →
+            </Link>
+          </div>
+
+          <div className="divide-y divide-rose-100">
+            {repairAlerts.map((alert) => (
+              <button
+                key={alert.key}
+                type="button"
+                onClick={() => router.push(alert.href)}
+                className="flex w-full items-start gap-3 px-5 py-3.5 text-left transition-colors hover:bg-rose-100/60"
+              >
+                <span className="mt-0.5 inline-flex shrink-0 rounded-md bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
                   {alert.eventCode}
                 </span>
                 <span className="min-w-0 flex-1">

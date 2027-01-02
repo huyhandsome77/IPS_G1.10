@@ -8,6 +8,7 @@ import { readBoundedJsonBody } from "../../lib/http-body";
 import { createSupabaseIdentityProvider, type IdentityProvider } from "../../lib/security/supabase";
 import { RepairId, Empty, RequestKey } from "./repair.schema";
 import { type RepairActor } from "./repair.policy";
+import { createPrismaRepairAssessment } from "./repair-assessment";
 import { RepairService, type RepairAction } from "./repair.service";
 
 type Context = { params: Promise<{ id?: string; oid?: string }> };
@@ -72,6 +73,16 @@ export function createRepairController(service: RepairService, authenticate = cr
     list: route(false, async (request, actor) => NextResponse.json({ success: true, ...await service.list(actor, query(request)) })),
     detail: route(false, async (request, actor, context) =>
       successResponse(await service.detail(actor, BigInt(RepairId.parse((await context.params).id)), query(request)))),
+    assetHistory: route(false, async (request, actor, context) =>
+      NextResponse.json({ success: true, ...await service.assetHistory(actor, BigInt(RepairId.parse((await context.params).id)), query(request)) })),
+    confirmResult: route(true, async (request, actor, context) => {
+      Empty.parse(query(request));
+      const id = BigInt(RepairId.parse((await context.params).id));
+      const key = RequestKey.parse(request.headers.get("idempotency-key"));
+      const result = await service.confirmResult(actor, id, key, await readBoundedJsonBody(request, bodyLimit, { requireObject: true }));
+      return successResponse(result.data, result.replayed ? "Yêu cầu đã được xử lý." : "Đã xác nhận kết quả sửa chữa",
+        result.replayed ? 200 : 201);
+    }),
     create: route(true, async (request, actor) => {
       Empty.parse(query(request));
       const key = RequestKey.parse(request.headers.get("idempotency-key"));
@@ -82,4 +93,11 @@ export function createRepairController(service: RepairService, authenticate = cr
   };
 }
 
-export const repairController = createRepairController(new RepairService(prisma));
+const defaultRepairAssessment =
+  process.env.REPAIR_ASSESSMENT_ENABLED === "true"
+    ? createPrismaRepairAssessment()
+    : undefined;
+
+export const repairController = createRepairController(
+  new RepairService(prisma, undefined, undefined, defaultRepairAssessment)
+);

@@ -442,6 +442,41 @@ export function isRouteAllowed(
     );
   }
 
+  if (pathname === "/repairs/new") {
+    return permissions.includes("repair.create");
+  }
+  if (
+    pathname.startsWith("/repairs/") &&
+    pathname.endsWith("/edit")
+  ) {
+    return permissions.includes("repair.edit");
+  }
+  if (/^\/repairs\/[^/]+\/results\/new\/?$/.test(pathname)) {
+    return hasAllPermissions(
+      ["repair.execute", "repair.result.create", "repair.assessment.update"],
+      permissions
+    );
+  }
+  if (pathname === "/repairs" || pathname.startsWith("/repairs/")) {
+    return hasAnyPermission(
+      [
+        "repair.read",
+        "repair.create",
+        "repair.claim",
+        "repair.assign",
+        "repair.execute",
+        "repair.edit",
+        "repair.observe",
+        "repair.observe.exclude",
+        "repair.coordinate",
+        "repair.cancel",
+        "repair.result.create",
+        "repair.assessment.update",
+      ],
+      permissions
+    );
+  }
+
   return true;
 }
 

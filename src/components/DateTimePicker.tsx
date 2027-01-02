@@ -185,7 +185,7 @@ export default function DateTimePicker({
   const [selectedMinute, setSelectedMinute] =
     useState("00");
 
-  const [, setClockTick] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -212,7 +212,7 @@ export default function DateTimePicker({
       )
   );
 
-  const now = new Date();
+  const now = new Date(nowMs);
 
   const today = getDateValue(now);
 
@@ -256,7 +256,7 @@ export default function DateTimePicker({
 
     if (
       disableFuture &&
-      dateValue > getDateValue(new Date())
+      dateValue > today
     ) {
       return false;
     }
@@ -279,7 +279,7 @@ export default function DateTimePicker({
 
     if (!date) return false;
 
-    return date.getTime() <= Date.now();
+    return date.getTime() <= nowMs;
   }
 
   function isHourAllowed(hour: string) {
@@ -302,7 +302,7 @@ export default function DateTimePicker({
     if (!isOpen || !disableFuture) return;
 
     const timer = window.setInterval(() => {
-      setClockTick((current) => current + 1);
+      setNowMs(Date.now());
     }, 1000);
 
     return () => {

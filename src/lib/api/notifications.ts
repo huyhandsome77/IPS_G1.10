@@ -10,6 +10,7 @@ import {
   fetchMaintenancePeriods,
   type MaintenancePeriodDto,
 } from "@/lib/api/maintenance";
+import { fetchRepairsApi, type ApiRepairListItem } from "@/lib/api/repairs";
 
 export type NotificationEventType =
   | "ALLOCATION_HANDOVER_PENDING"
@@ -34,7 +35,18 @@ export type NotificationReferenceType =
   | "RECOVERY"
   | "MAINTENANCE_WORK"
   | "MAINTENANCE_RESULT"
-  | "MAINTENANCE_INSPECTION";
+  | "MAINTENANCE_INSPECTION"
+  | "REPAIR";
+
+export interface RepairAttentionAlertItem {
+  key: string;
+  eventCode: "NT07-07" | "NT07-08";
+  severity: "URGENT" | "COORDINATION";
+  title: string;
+  message: string;
+  href: string;
+  repairCode: string;
+}
 
 export type MaintenanceDeadlineSeverity = "OVERDUE" | "DUE" | "UPCOMING";
 
@@ -321,6 +333,10 @@ export function resolveNotificationHref(
     return null;
   }
 
+  if (item.referenceType === "REPAIR") {
+    return `/repairs/${encodedId}`;
+  }
+
   return null;
 }
 
@@ -331,6 +347,7 @@ export type NotificationIconKind =
   | "maintenance_work"
   | "maintenance_alert"
   | "maintenance_completed"
+  | "repair"
   | "info";
 
 export function getNotificationIconKind(
@@ -348,6 +365,7 @@ export function getNotificationIconKind(
     return "maintenance_alert";
   }
   if (eventType.startsWith("MAINTENANCE_")) return "maintenance_work";
+  if (eventType.startsWith("REPAIR_")) return "repair";
   return "info";
 }
 
@@ -452,6 +470,66 @@ export async function fetchMaintenanceDeadlineAlerts(
     if (!mapped || seen.has(mapped.key)) continue;
     seen.add(mapped.key);
     alerts.push(mapped);
+  }
+
+  return alerts;
+}
+
+function mapRepairToAlert(
+  item: ApiRepairListItem,
+  kind: "URGENT" | "COORDINATION"
+): RepairAttentionAlertItem {
+  const isCoord = kind === "COORDINATION";
+  return {
+    key: `repair:${item.id}:${kind}`,
+    eventCode: isCoord ? "NT07-07" : "NT07-08",
+    severity: kind,
+    title: isCoord
+      ? "Phiếu sửa chữa cần điều phối"
+      : "Phiếu sửa chữa ưu tiên Khẩn cấp",
+    message: `${item.repairCode}${item.description ? ` · ${item.description}` : ""}`,
+    href: `/repairs/${encodeURIComponent(item.id)}`,
+    repairCode: item.repairCode,
+  };
+}
+
+/**
+ * Truy vấn nhanh các phiếu sửa chữa đang mở cần chú ý (Khẩn cấp NT07-08
+ * & Cần điều phối NT07-07) từ GET /api/repairs theo đúng quyền/phạm vi.
+ */
+export async function fetchRepairAttentionAlerts(
+  options: { limit?: number; signal?: AbortSignal } = {}
+): Promise<RepairAttentionAlertItem[]> {
+  const limit = Math.min(20, Math.max(1, options.limit ?? 5));
+  const [coordRes, urgentRes] = await Promise.all([
+    fetchRepairsApi(
+      { page: 1, limit, needsCoordination: true },
+      options.signal
+    ).catch(() => null),
+    fetchRepairsApi(
+      { page: 1, limit, priority: "URGENT" },
+      options.signal
+    ).catch(() => null),
+  ]);
+
+  const seen = new Set<string>();
+  const alerts: RepairAttentionAlertItem[] = [];
+
+  for (const row of coordRes?.data ?? []) {
+    if (row.status === "CLOSED" || row.status === "CANCELLED") continue;
+    const mapped = mapRepairToAlert(row, "COORDINATION");
+    if (!seen.has(mapped.key)) {
+      seen.add(mapped.key);
+      alerts.push(mapped);
+    }
+  }
+  for (const row of urgentRes?.data ?? []) {
+    if (row.status === "CLOSED" || row.status === "CANCELLED") continue;
+    const mapped = mapRepairToAlert(row, "URGENT");
+    if (!seen.has(mapped.key)) {
+      seen.add(mapped.key);
+      alerts.push(mapped);
+    }
   }
 
   return alerts;

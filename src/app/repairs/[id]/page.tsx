@@ -43,6 +43,7 @@ import {
   repairService,
   type RepairContext,
 } from "@/components/repairs/repairService";
+import { isCanonicalRepairId } from "@/lib/api/repairs";
 
 import type {
   RepairTicket,
@@ -190,7 +191,7 @@ function getUserName(
   return (
     access.users.find(
       (user) => user.id === userId
-    )?.name || "Không xác định"
+    )?.name || `Người dùng #${userId}`
   );
 }
 
@@ -335,9 +336,21 @@ function RepairActionDialog({
   function validate() {
     const next: Record<string, string> = {};
 
-    if (isAssignment && !values.assigneeId) {
-      next.assigneeId =
-        "Vui lòng chọn nhân viên kỹ thuật.";
+    if (isAssignment) {
+      const trimmedId = values.assigneeId.trim();
+      if (!trimmedId) {
+        next.assigneeId =
+          "Vui lòng nhập ID nhân viên kỹ thuật.";
+      } else if (!isCanonicalRepairId(trimmedId)) {
+        next.assigneeId =
+          "ID nhân viên kỹ thuật phải là số nguyên dương hợp lệ (VD: 14).";
+      } else if (
+        action === "CHANGE_ASSIGNEE" &&
+        ticket.assigneeId === trimmedId
+      ) {
+        next.assigneeId =
+          "Nhân viên mới trùng với người đang được phân công.";
+      }
     }
 
     if (
@@ -654,16 +667,19 @@ function RepairActionDialog({
               )}
 
               <RepairField
-                label="Người thực hiện"
+                label="ID nhân viên kỹ thuật (NVKT)"
                 required
                 error={errors.assigneeId}
                 htmlFor="repair-action-assignee"
               >
-                <select
+                <input
                   id="repair-action-assignee"
+                  type="text"
+                  inputMode="numeric"
                   className={inputClass(
                     errors.assigneeId
                   )}
+                  placeholder="Nhập users.id của NVKT (VD: 14)"
                   value={values.assigneeId}
                   onChange={(event) =>
                     updateField(
@@ -672,25 +688,35 @@ function RepairActionDialog({
                     )
                   }
                   disabled={isSaving}
-                >
-                  <option value="">
-                    Chọn nhân viên kỹ thuật...
-                  </option>
+                />
 
-                  {technicians.map((user) => (
-                    <option
-                      key={user.id}
-                      value={user.id}
-                    >
-                      {user.name}
-                    </option>
-                  ))}
-                </select>
+                {technicians.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {technicians.map((user) => (
+                      <button
+                        key={user.id}
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() =>
+                          updateField("assigneeId", user.id)
+                        }
+                        className={`rounded-md border px-2.5 py-1 text-xs transition-colors ${
+                          values.assigneeId === user.id
+                            ? "border-blue-500 bg-blue-50 font-medium text-blue-700"
+                            : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-300 hover:bg-blue-50"
+                        }`}
+                      >
+                        #{user.id} · {user.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </RepairField>
 
               <p className="text-sm text-slate-500">
-                Phân công không làm thay đổi trạng thái
-                hiện tại của phiếu.
+                Phân công không làm thay đổi trạng thái hiện tại của phiếu. Backend sẽ
+                xác minh tài khoản hoạt động, có quyền <code>repair.execute</code> và
+                đúng phạm vi tài sản.
               </p>
             </>
           )}
@@ -861,13 +887,12 @@ function RepairActionDialog({
                 />
               </div>
 
-              {access.role === "NVQLTS" &&
-                textArea(
-                  "verificationEvidence",
-                  "Căn cứ xác minh",
-                  "Nhập căn cứ xác minh...",
-                  true
-                )}
+              {textArea(
+                "verificationEvidence",
+                "Căn cứ xác minh chưa làm kỹ thuật",
+                "Nhập căn cứ xác minh chưa thực hiện hoạt động kỹ thuật...",
+                access.role === "NVQLTS"
+              )}
             </>
           )}
 
